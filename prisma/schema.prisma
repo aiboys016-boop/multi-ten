@@ -125,6 +125,7 @@ model Organization {
   subscription       Subscription?
   invoices           Invoice[]
   payments           Payment[]
+  store              Store?
 }
 
 model Membership {
@@ -1082,4 +1083,100 @@ model Coupon {
   expiresAt      DateTime?
   isActive       Boolean   @default(true)
   createdAt      DateTime  @default(now())
+}
+
+// ───────────────────────────── Mini Digital Store (QuickCart) ─────────────────────────────
+
+enum StoreOrderStatus {
+  PENDING
+  SENT_TO_WHATSAPP
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+model Store {
+  id             String          @id @default(cuid())
+  orgId          String          @unique
+  org            Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name           String
+  slug           String          @unique
+  description    String?
+  logoUrl        String?
+  coverUrl       String?
+  currency       String          @default("INR")
+  whatsappNumber String
+  isActive       Boolean         @default(true)
+  categories     StoreCategory[]
+  products       StoreProduct[]
+  orders         StoreOrder[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([slug])
+}
+
+model StoreCategory {
+  id        String         @id @default(cuid())
+  storeId   String
+  store     Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name      String
+  slug      String
+  products  StoreProduct[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([storeId, slug])
+  @@index([storeId])
+}
+
+model StoreProduct {
+  id             String           @id @default(cuid())
+  storeId        String
+  store          Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  categoryId     String?
+  category       StoreCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name           String
+  description    String?
+  price          Int
+  compareAtPrice Int?
+  images         String[]
+  variants       String[]
+  isAvailable    Boolean          @default(true)
+  orderItems     StoreOrderItem[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([storeId, isAvailable])
+  @@index([categoryId])
+}
+
+model StoreOrder {
+  id            String           @id @default(cuid())
+  orderNumber   Int              @default(autoincrement())
+  storeId       String
+  store         Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  totalAmount   Int
+  status        StoreOrderStatus @default(SENT_TO_WHATSAPP)
+  customerName  String?
+  customerPhone String?
+  customerNote  String?
+  items         StoreOrderItem[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([storeId, createdAt])
+}
+
+model StoreOrderItem {
+  id        String       @id @default(cuid())
+  orderId   String
+  order     StoreOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   StoreProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant   String?
+  quantity  Int
+  price     Int
+
+  @@index([orderId])
 }
