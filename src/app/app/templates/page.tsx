@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { TemplatesManager } from "./templates-manager";
 
-export const metadata: Metadata = { title: "Templates" };
+export const generateMetadata = pageTitle("nav.templates");
 
 export default async function TemplatesPage({ searchParams }: PageProps<"/app/templates">) {
   const session = await requireOrg();

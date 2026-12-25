@@ -17,6 +17,8 @@ export interface ConversationItem {
   account: { id: string; name: string; channel: "OFFICIAL" | "QR"; phone: string | null; status: string };
   assignee: { id: string; name: string } | null;
   window: { open: boolean; expiresAt: string | null } | null;
+  // Shop orders waiting to be confirmed; only in the list
+  newOrders?: number;
 }
 
 export interface MessageItem {

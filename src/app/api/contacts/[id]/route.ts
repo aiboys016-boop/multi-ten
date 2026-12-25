@@ -18,7 +18,7 @@ type Ctx = RouteContext<"/api/contacts/[id]">;
 export const GET = route<Ctx>(async (_req, ctx) => {
   const session = await requireApiOrg("AGENT");
   const { id } = await ctx.params;
-  const detail = await contactDetail(orgDb(session.org.id), id);
+  const detail = await contactDetail(orgDb(session.org.id), session.org.id, id);
   if (!detail) throw new ApiError(404, "Contact not found.");
   return NextResponse.json(detail);
 });
@@ -88,7 +88,7 @@ export const PATCH = route<Ctx>(async (req, ctx) => {
   }
   await logActivity(activities);
   await publish(`org:${session.org.id}`, "contact.updated", { contactId: id });
-  return NextResponse.json(await contactDetail(tdb, id));
+  return NextResponse.json(await contactDetail(tdb, session.org.id, id));
 });
 
 export const DELETE = route<Ctx>(async (req, ctx) => {

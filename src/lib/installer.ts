@@ -244,7 +244,7 @@ export async function install(input: InstallInput) {
     await setSetting("branding", { ...DEFAULT_BRANDING, appName: input.appName });
     if (input.demo) {
       const { seedDemo } = await import("@/lib/demo/seed");
-      await seedDemo(admin.id, { currency: "USD" });
+      await seedDemo(admin.id);
     }
     writeInstallLock({ appUrl: input.appUrl, admin: admin.email });
     return { loginUrl: "/login", email: admin.email };

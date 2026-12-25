@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { fieldDefs } from "@/lib/crm/contacts";
 import { orgDb } from "@/lib/tenancy";
 import { SegmentsManager } from "./segments-manager";
 
-export const metadata: Metadata = { title: "Segments" };
+export const generateMetadata = pageTitle("segments.title");
 
 export default async function SegmentsPage() {
   const session = await requireOrg();

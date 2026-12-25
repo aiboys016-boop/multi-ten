@@ -1,32 +1,64 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { NextIntlClientProvider } from "next-intl";
+import { MessageCircle } from "lucide-react";
+import { LanguageSwitch } from "@/components/language-switch";
+import { Signboard } from "@/components/store/signboard";
+import { shopTranslator } from "@/i18n/shop";
+import { env } from "@/lib/env";
+import { formatPrice } from "@/lib/store/format";
+import { getPublicStore } from "@/lib/store/public";
+import { shopTexts } from "@/lib/store/visitor";
 import { Storefront } from "./storefront";
 
-export const revalidate = 30;
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[] }> };
 
-export default async function PublicStorePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const store = await db.store.findUnique({
-    where: { slug },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      description: true,
-      logoUrl: true,
-      coverUrl: true,
-      currency: true,
-      whatsappNumber: true,
-      isActive: true,
-      categories: { orderBy: { name: "asc" }, select: { id: true, name: true, slug: true } },
-      products: {
-        where: { isAvailable: true },
-        orderBy: { createdAt: "desc" },
-        select: { id: true, name: true, description: true, price: true, compareAtPrice: true, images: true, variants: true, categoryId: true },
-      },
-    },
-  });
+/** The shop's (or a shared product's) name and photo in the browser tab and in the WhatsApp link preview */
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ slug }, { p }] = await Promise.all([params, searchParams]);
+  const store = await getPublicStore(slug);
+  if (!store) return {};
+  const t = await shopTranslator(store.language);
+  const product = store.open ? store.products.find((x) => x.id === p) : undefined;
+  const title = product ? `${product.name}, ${formatPrice(product.price, store.currency)}` : store.name;
+  const description = product ? product.description || t("orderFrom", { shop: store.name }) : store.description || t("browse", { shop: store.name });
+  const image = product?.images[0] || store.logoUrl || store.products.find((x) => x.images[0])?.images[0];
+  return {
+    metadataBase: new URL(env().APP_URL),
+    title: { absolute: product ? `${title} · ${store.name}` : store.name },
+    description,
+    openGraph: { title, description, siteName: store.name, type: "website", ...(image ? { images: [image] } : {}) },
+  };
+}
 
-  if (!store || !store.isActive) notFound();
-  return <Storefront store={store} />;
+export default async function PublicStorePage({ params }: Props) {
+  const store = await getPublicStore((await params).slug);
+  if (!store) notFound();
+  const texts = await shopTexts(store.language);
+  if (!store.open) {
+    const t = await shopTranslator(texts.locale);
+    return (
+      <main className="flex min-h-dvh flex-col" lang={texts.locale}>
+        <Signboard name={store.name} color={store.boardColor} as="h1" className="sm:px-10" />
+        <div className="shutter flex flex-1 items-center justify-center px-6 py-10">
+          <div className="slip-shadow w-full max-w-xs -rotate-2">
+            <div className="bg-white px-6 py-7 text-center">
+              <p className="text-3xl font-extrabold">{t("closed")}</p>
+              <p className="mt-2 text-base text-muted-foreground">{t("closedText")}</p>
+              <a href={`https://wa.me/${store.whatsappNumber}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-12 items-center gap-2 rounded-md bg-[#0c7a43] px-5 text-base font-bold text-white">
+                <MessageCircle className="size-5" /> {t("leaveMessage")}
+              </a>
+              <NextIntlClientProvider {...texts}><LanguageSwitch className="mt-2 block w-full" /></NextIntlClientProvider>
+            </div>
+          </div>
+        </div>
+        <div className="shutter-foot" />
+      </main>
+    );
+  }
+  return (
+    <NextIntlClientProvider {...texts}>
+      <Storefront store={store} />
+    </NextIntlClientProvider>
+  );
 }

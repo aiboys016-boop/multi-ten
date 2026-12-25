@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { TeamManager } from "./team-manager";
 
-export const metadata: Metadata = { title: "Team" };
+export const generateMetadata = pageTitle("settings.team");
 
 export default async function TeamPage() {
   const session = await requireOrg();

@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg } from "@/lib/auth/session";
 import { fieldDefs } from "@/lib/crm/contacts";
 import { ensureDefaultPipeline, listPipelines } from "@/lib/crm/pipelines";
@@ -7,7 +7,7 @@ import { flowView } from "@/lib/flows/schema";
 import { orgDb } from "@/lib/tenancy";
 import { Builder } from "./builder";
 
-export const metadata: Metadata = { title: "Flow builder" };
+export const generateMetadata = pageTitle("nav.automations");
 
 export default async function FlowBuilderPage({ params }: PageProps<"/app/automations/[id]">) {
   const session = await requireOrg("ADMIN");

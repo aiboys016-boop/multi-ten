@@ -23,6 +23,7 @@ describe("money", () => {
     expect([toMinor("1.234", "USD"), toMinor("abc", "USD"), toMinor("-5", "USD")]).toEqual([null, null, null]);
     expect([fromMinor(49950, "INR"), fromMinor(500, "JPY")]).toEqual(["499.50", "500"]);
     expect(formatMoney(49900, "INR")).toBe("₹499");
+    expect(formatMoney(19_990_000, "INR")).toBe("₹1,99,900");
     expect(formatMoney(129999, "USD")).toBe("$1,299.99");
   });
 

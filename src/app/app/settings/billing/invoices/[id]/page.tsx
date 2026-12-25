@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { pageTitle } from "@/i18n/page-title";
 import { InvoiceDocument } from "@/components/billing/invoice-document";
 import { requireOrg } from "@/lib/auth/session";
 import { getBranding } from "@/lib/settings";
 import { orgDb } from "@/lib/tenancy";
 
-export const metadata: Metadata = { title: "Invoice" };
+export const generateMetadata = pageTitle("invoice.title");
 
 export default async function InvoicePage({ params }: PageProps<"/app/settings/billing/invoices/[id]">) {
   const session = await requireOrg("ADMIN");

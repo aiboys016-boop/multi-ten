@@ -1,23 +1,14 @@
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg } from "@/lib/auth/session";
-import { db } from "@/lib/db";
+import { storeForDashboard } from "@/lib/store/dashboard";
 import { StoreDashboard } from "./store-dashboard";
 
+export const generateMetadata = pageTitle("nav.store");
 export const dynamic = "force-dynamic";
 
 export default async function StorePage() {
   const session = await requireOrg("AGENT");
-  const store = await db.store.findUnique({
-    where: { orgId: session.org.id },
-    include: {
-      categories: { orderBy: { name: "asc" }, include: { _count: { select: { products: true } } } },
-      products: { orderBy: { createdAt: "desc" }, include: { category: { select: { id: true, name: true } } } },
-      orders: {
-        orderBy: { createdAt: "desc" },
-        take: 100,
-        include: { items: { include: { product: { select: { name: true } } } } },
-      },
-    },
-  });
+  const store = await storeForDashboard(session.org.id);
 
   return (
     <StoreDashboard

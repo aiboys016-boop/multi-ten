@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { TasksView } from "./tasks-view";
 
-export const metadata: Metadata = { title: "Tasks" };
+export const generateMetadata = pageTitle("nav.tasks");
 
 export default async function TasksPage() {
   const session = await requireOrg();

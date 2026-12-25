@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { TagsManager } from "./tags-manager";
 
-export const metadata: Metadata = { title: "Tags" };
+export const generateMetadata = pageTitle("tagsSettings.title");
 
 export default async function TagsPage() {
   const session = await requireOrg();

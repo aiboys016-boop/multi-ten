@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { CannedManager } from "./canned-manager";
 
-export const metadata: Metadata = { title: "Canned replies" };
+export const generateMetadata = pageTitle("canned.title");
 
 export default async function CannedPage() {
   const session = await requireOrg();

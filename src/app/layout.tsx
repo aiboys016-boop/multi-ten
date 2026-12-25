@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Anek_Devanagari, Anek_Latin } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,12 +8,11 @@ import { RTL_LOCALES } from "@/i18n/config";
 import { getBranding } from "@/lib/settings";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
+// One family for English and Hindi, so shop names and products in either look the same. The width
+// axis sets signboards wide and price tags narrow. The Latin cut comes first because its line metrics
+// centre text in buttons; Hindi letters load only on pages that use them.
+const anek = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
+const anekHindi = Anek_Devanagari({ subsets: ["devanagari"], axes: ["wdth"], variable: "--font-anek-hindi", display: "swap", preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
@@ -33,9 +32,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Branding color from Admin > Settings (validated hex, so safe to inline)
   const color = brand && HEX_COLOR.test(brand.primaryColor) ? brand.primaryColor : null;
   return (
-    <html lang={locale} dir={RTL_LOCALES.includes(locale) ? "rtl" : "ltr"} className={`${jakarta.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang={locale} dir={RTL_LOCALES.includes(locale) ? "rtl" : "ltr"} className={`${anek.variable} ${anekHindi.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
-        {color && <style>{`:root{--primary:${color};--ring:${color};--sidebar-primary:${color}}`}</style>}
+        {color && <style>{`:root{--primary:${color};--ring:${color}}`}</style>}
       </head>
       <body className="min-h-full">
         <NextIntlClientProvider>

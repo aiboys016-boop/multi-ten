@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { ensureDefaultPipeline, listPipelines } from "@/lib/crm/pipelines";
 import { orgDb } from "@/lib/tenancy";
 import { PipelinesManager } from "./pipelines-manager";
 
-export const metadata: Metadata = { title: "Pipelines" };
+export const generateMetadata = pageTitle("pipelines.title");
 
 export default async function PipelinesPage() {
   const session = await requireOrg();

@@ -97,7 +97,7 @@ export const DEFAULT_BRANDING: BrandingSettings = {
   appName: "CRM for WhatsApp",
   logoUrl: null,
   faviconUrl: null,
-  primaryColor: "#16a34a",
+  primaryColor: "#1b3f95",
   supportEmail: null,
 };
 
@@ -148,7 +148,7 @@ export async function getBranding(): Promise<BrandingSettings> {
 
 export const DEFAULT_BILLING: BillingSettings = {
   enabled: false,
-  currency: "USD",
+  currency: "INR",
   signupPlanId: null,
   graceDays: 3,
   reminderDays: 3,

@@ -311,7 +311,7 @@ function Column({
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
   return (
     <section className={cn("flex w-72 shrink-0 flex-col rounded-xl bg-muted/50", isOver && "ring-2 ring-primary/30")} aria-label={stage.name}>
-      <header className="flex items-center gap-2 border-t-4 px-3 pt-2.5 pb-2" style={{ borderTopColor: stage.color, borderTopLeftRadius: "0.75rem", borderTopRightRadius: "0.75rem" }}>
+      <header className="flex items-center gap-2 rounded-t-xl border-t-4 border-foreground px-3 pt-2.5 pb-2">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{stage.name}</h2>
         <span className="text-xs text-muted-foreground tabular-nums">{total?.count ?? ids.length}</span>
       </header>

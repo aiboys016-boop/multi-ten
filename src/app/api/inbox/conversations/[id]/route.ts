@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import { conversationInclude, conversationView } from "@/lib/inbox";
 import { publish } from "@/lib/realtime";
 import { automationState } from "@/lib/flows/engine";
+import { customerShop } from "@/lib/store/customers";
 import { orgDb } from "@/lib/tenancy";
 
 type Ctx = RouteContext<"/api/inbox/conversations/[id]">;
@@ -23,6 +24,7 @@ export const GET = route<Ctx>(async (_req, ctx) => {
     conversation: conversationView(conversation),
     notes: notes.map((n) => ({ id: n.id, body: n.body, createdAt: n.createdAt, author: n.author?.name ?? null })),
     automation: await automationState(id),
+    shop: await customerShop(session.org.id, conversation.contact.phone),
   });
 });
 

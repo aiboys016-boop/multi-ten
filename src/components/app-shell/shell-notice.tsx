@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AlertTriangle, Clock, Eye, FlaskConical } from "lucide-react";
+import { formatDate } from "@/components/crm/format";
 import { apiFetch } from "@/lib/client/api-client";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ export function ShellNoticeBar({ notice, canManageBilling }: { notice: ShellNoti
 
   const tone =
     notice.kind === "impersonating"
-      ? "bg-violet-600 text-white"
+      ? "bg-foreground text-background"
       : notice.kind === "suspended" || notice.kind === "locked"
         ? "bg-destructive text-white"
         : notice.kind === "pastDue"
@@ -45,7 +46,7 @@ export function ShellNoticeBar({ notice, canManageBilling }: { notice: ShellNoti
   else if (notice.kind === "demo") message = t("demo", { hours: notice.hours });
   else if (notice.kind === "suspended") message = notice.reason ? t("suspendedReason", { reason: notice.reason }) : t("suspended");
   else if (notice.kind === "locked") message = t("locked");
-  else if (notice.kind === "pastDue") message = t("pastDue", { date: new Date(notice.graceEndsAt).toLocaleDateString() });
+  else if (notice.kind === "pastDue") message = t("pastDue", { date: formatDate(notice.graceEndsAt) });
   else message = t("trial", { days: notice.daysLeft });
 
   const action =

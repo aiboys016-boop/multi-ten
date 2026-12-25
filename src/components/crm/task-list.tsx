@@ -55,7 +55,7 @@ export function TaskList({
                   <span className={cn("inline-flex items-center gap-1", overdue && "font-medium text-destructive")}>
                     <Clock className="size-3" />
                     <LocalTime iso={task.dueAt} options={{ dateStyle: "medium", timeStyle: "short" }} />
-                    {overdue && ` · ${t("overdue")}`}
+                    {overdue && <span className="stamp px-1.5 text-[11px] font-semibold text-destructive">{t("overdue")}</span>}
                   </span>
                 )}
                 {task.assignee && <span>{task.assignee.name}</span>}

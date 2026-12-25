@@ -1,475 +1,291 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, ExternalLink, Package, Plus, ShoppingBag, Settings2, Trash2, Store as StoreIcon } from "lucide-react";
+import { flushSync } from "react-dom";
+import { useTranslations } from "next-intl";
+import { ExternalLink, QrCode } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { isMove } from "@/components/store/customer-orders";
+import { Signboard } from "@/components/store/signboard";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { apiFetch } from "@/lib/client/api-client";
+import { useRealtime } from "@/lib/client/realtime";
+import { formatPrice } from "@/lib/store/format";
+import { chatLink } from "@/lib/store/order-text";
 import { cn } from "@/lib/utils";
+import { OrdersCounter } from "./orders-counter";
+import { KiranaAdd } from "./kirana-add";
+import { ProductForm } from "./product-form";
+import { ProductShelf } from "./product-shelf";
+import { ShareShop } from "./share-shop";
+import { ShopSetup, type SettingsInput } from "./shop-setup";
+import type { Category, Order, OrderPayment, OrderStatus, Product, StoreData, StoreSettings } from "./types";
 
-interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  _count?: { products: number };
-}
-interface Product {
-  id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  compareAtPrice: number | null;
-  images: string[];
-  variants: string[];
-  isAvailable: boolean;
-  categoryId: string | null;
-  category: { id: string; name: string } | null;
-}
-interface Order {
-  id: string;
-  orderNumber: number;
-  totalAmount: number;
-  status: "PENDING" | "SENT_TO_WHATSAPP" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
-  customerName: string | null;
-  customerPhone: string | null;
-  customerNote: string | null;
-  createdAt: string;
-  items: { id: string; quantity: number; price: number; variant: string | null; product: { name: string } }[];
-}
-interface StoreData {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  whatsappNumber: string;
-  currency: string;
-  logoUrl: string | null;
-  coverUrl: string | null;
-  isActive: boolean;
-  categories: Category[];
-  products: Product[];
-  orders: Order[];
+type Tab = "orders" | "products" | "setup";
+type Pending = { kind: "product" | "category"; id: string; name: string };
+
+const isNew = (o: Order) => o.status === "PENDING" || o.status === "SENT_TO_WHATSAPP";
+const worth = (o: Order) => (o.status === "CANCELLED" ? 0 : o.totalAmount);
+
+/** Slips slide from one pile to the next, where the browser can */
+function slide(update: () => void) {
+  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
+  document.startViewTransition(() => flushSync(update));
 }
 
-const sym = (c: string) => (c === "INR" ? "₹" : `${c} `);
-
-export function StoreDashboard({
-  initialStore,
-  orgName,
-  orgSlug,
-  canEdit,
-}: {
-  initialStore: StoreData | null;
-  orgName: string;
-  orgSlug: string;
-  canEdit: boolean;
-}) {
+export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit }: { initialStore: StoreData | null; orgName: string; orgSlug: string; canEdit: boolean }) {
+  const t = useTranslations("counter");
   const [store, setStore] = useState<StoreData | null>(initialStore);
-  const [tab, setTab] = useState<"products" | "orders" | "settings">(initialStore ? "products" : "settings");
-  const [copied, setCopied] = useState(false);
+  // Orders waiting: that is what the shopkeeper came for
+  const [tab, setTab] = useState<Tab>(!initialStore ? "setup" : initialStore.orders.some(isNew) || !canEdit ? "orders" : "products");
+  const [adding, setAdding] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [kirana, setKirana] = useState(false);
+  const [deleting, setDeleting] = useState<Pending | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
-  // Settings form
-  const [name, setName] = useState(initialStore?.name ?? orgName);
-  const [slug, setSlug] = useState(initialStore?.slug ?? orgSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
-  const [description, setDescription] = useState(initialStore?.description ?? "");
-  const [whatsappNumber, setWhatsappNumber] = useState(initialStore?.whatsappNumber ?? "91");
-  const [currency, setCurrency] = useState(initialStore?.currency ?? "INR");
-  const [logoUrl, setLogoUrl] = useState(initialStore?.logoUrl ?? "");
-  const [savingSettings, setSavingSettings] = useState(false);
+  const price = (amount: number) => formatPrice(amount, store?.currency ?? "INR");
 
-  // Category form
-  const [catName, setCatName] = useState("");
-  const [addingCat, setAddingCat] = useState(false);
+  // An order placed right now drops onto the counter (the pop-up comes from the app shell)
+  const reload = async () => {
+    const res = await apiFetch<{ store: StoreData | null }>("/api/store");
+    if (res.data?.store) setStore(res.data.store);
+  };
+  useRealtime("store.order", reload);
+  // Confirmed or delivered from a chat, a contact page or another phone
+  useRealtime("store.order_moved", reload);
 
-  // Product form
-  const [pName, setPName] = useState("");
-  const [pPrice, setPPrice] = useState("");
-  const [pCompare, setPCompare] = useState("");
-  const [pDesc, setPDesc] = useState("");
-  const [pImage, setPImage] = useState("");
-  const [pVariants, setPVariants] = useState("");
-  const [pCat, setPCat] = useState("");
-  const [addingProduct, setAddingProduct] = useState(false);
-
-  const storeUrl = typeof window !== "undefined" && store ? `${window.location.origin}/store/${store.slug}` : store ? `/store/${store.slug}` : "";
-
-  async function saveSettings(e: React.FormEvent) {
-    e.preventDefault();
-    setSavingSettings(true);
-    try {
-      const res = await fetch("/api/store", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, slug, description, whatsappNumber, currency, logoUrl: logoUrl || null, isActive: true }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error?.message || json.error || "Could not save store");
-      setStore((prev) => ({
-        ...json.store,
-        categories: prev?.categories ?? [],
-        products: prev?.products ?? [],
-        orders: prev?.orders ?? [],
-      }));
-      toast.success("Store saved! Your link is live.");
-      setTab("products");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
-    } finally {
-      setSavingSettings(false);
+  async function put(input: Omit<SettingsInput, "language" | "upiId" | "upiBusiness"> & Partial<SettingsInput> & { isActive?: boolean }) {
+    const res = await apiFetch<{ store: StoreSettings }>("/api/store", { method: "PUT", body: { ...input, logoUrl: input.logoUrl || null } });
+    if (!res.data) {
+      toast.error(res.error);
+      return null;
     }
+    const saved = res.data.store;
+    setStore((prev) => ({ ...(prev ?? { categories: [], products: [], orders: [], orderCount: 0, orderValue: 0 }), ...saved }));
+    return saved;
   }
 
-  async function addCategory(e: React.FormEvent) {
-    e.preventDefault();
-    if (!catName.trim()) return;
-    setAddingCat(true);
-    try {
-      const res = await fetch("/api/store/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: catName.trim() }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error?.message || json.error || "Failed");
-      setStore((prev) => prev && { ...prev, categories: [...prev.categories.filter((c) => c.id !== json.category.id), json.category] });
-      setCatName("");
-      toast.success("Category added");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
-    } finally {
-      setAddingCat(false);
+  async function saveSettings(input: SettingsInput) {
+    const first = !store;
+    const saved = await put(input);
+    if (saved) {
+      toast.success(t(first ? "shopOpened" : "shopSaved"));
+      if (first) {
+        setTab("products");
+        setAdding(true);
+      }
     }
+    return saved;
   }
 
-  async function deleteCategory(id: string) {
-    await fetch(`/api/store/categories?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    setStore((prev) => prev && { ...prev, categories: prev.categories.filter((c) => c.id !== id) });
-    toast.success("Category removed");
+  async function setOpen(isActive: boolean) {
+    if (!store) return;
+    setSwitching(true);
+    const { name, slug, description, whatsappNumber, currency, logoUrl, boardColor } = store;
+    const saved = await put({ name, slug, description, whatsappNumber, currency, logoUrl, boardColor, isActive });
+    setSwitching(false);
+    if (saved) toast.success(t(isActive ? "shutterUp" : "shutterDown"));
   }
 
-  async function addProduct(e: React.FormEvent) {
-    e.preventDefault();
-    setAddingProduct(true);
-    try {
-      const variants = pVariants.split(",").map((s) => s.trim()).filter(Boolean);
-      const images = pImage.trim() ? [pImage.trim()] : [];
-      const res = await fetch("/api/store/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: pName.trim(),
-          price: Number(pPrice),
-          compareAtPrice: pCompare ? Number(pCompare) : null,
-          description: pDesc.trim() || null,
-          categoryId: pCat || null,
-          images,
-          variants,
-          isAvailable: true,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error?.message || json.error || "Failed to add product");
-      setStore((prev) => prev && { ...prev, products: [json.product, ...prev.products] });
-      setPName(""); setPPrice(""); setPCompare(""); setPDesc(""); setPImage(""); setPVariants("");
-      toast.success("Product added to your store!");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed");
-    } finally {
-      setAddingProduct(false);
+  async function addCategory(name: string) {
+    const res = await apiFetch<{ category: Category }>("/api/store/categories", { body: { name } });
+    if (!res.data) {
+      toast.error(res.error);
+      return false;
     }
+    const { category } = res.data;
+    setStore((prev) => prev && { ...prev, categories: [...prev.categories.filter((c) => c.id !== category.id), category] });
+    return true;
   }
 
-  async function toggleAvailability(p: Product) {
-    const res = await fetch("/api/store/products", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: p.id, isAvailable: !p.isAvailable }),
+  const replaceProduct = (product: Product) => setStore((prev) => prev && { ...prev, products: prev.products.map((x) => (x.id === product.id ? product : x)) });
+
+  async function patchProduct(p: Product, change: { price?: number; isAvailable?: boolean; stock?: number | null }) {
+    // The switch and the counter move at once and go back if saving fails
+    if (change.isAvailable !== undefined || change.stock !== undefined) replaceProduct({ ...p, ...change });
+    const res = await apiFetch<{ product: Product }>("/api/store/products", { method: "PATCH", body: { id: p.id, ...change } });
+    if (!res.data) {
+      replaceProduct(p);
+      toast.error(res.error);
+      return false;
+    }
+    replaceProduct(res.data.product);
+    toast.success(
+      change.price !== undefined
+        ? t("nowCosts", { name: p.name, price: price(res.data.product.price) })
+        : change.stock !== undefined
+          ? t("stockNow", { name: p.name, count: res.data.product.stock ?? 0 })
+          : t(change.isAvailable ? "backOnShelf" : "offShelf", { name: p.name }),
+    );
+    return true;
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    const { kind, id, name: deleted } = deleting;
+    setDeleteBusy(true);
+    const res = await apiFetch(`/api/store/${kind === "product" ? "products" : "categories"}?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    setDeleteBusy(false);
+    if (!res.ok) return void toast.error(res.error);
+    setStore((prev) => {
+      if (!prev) return prev;
+      if (kind === "product") return { ...prev, products: prev.products.filter((x) => x.id !== id) };
+      return { ...prev, categories: prev.categories.filter((c) => c.id !== id), products: prev.products.map((p) => (p.categoryId === id ? { ...p, categoryId: null, category: null } : p)) };
     });
-    if (res.ok) {
-      const json = await res.json();
-      setStore((prev) => prev && { ...prev, products: prev.products.map((x) => (x.id === p.id ? json.product : x)) });
-    }
+    setDeleting(null);
+    toast.success(t("deleted", { name: deleted }));
   }
 
-  async function deleteProduct(id: string) {
-    await fetch(`/api/store/products?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    setStore((prev) => prev && { ...prev, products: prev.products.filter((x) => x.id !== id) });
-    toast.success("Product deleted");
-  }
-
-  async function updateOrderStatus(id: string, status: Order["status"]) {
-    const res = await fetch("/api/store/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
+  async function moveOrder(o: Order, status: OrderStatus, undo = false) {
+    const res = await apiFetch<{ order: Order }>("/api/store/orders", { method: "PATCH", body: { id: o.id, status } });
+    if (!res.data) return void toast.error(res.error);
+    const { order } = res.data;
+    slide(() => setStore((prev) => prev && { ...prev, orders: prev.orders.map((x) => (x.id === o.id ? order : x)), orderValue: prev.orderValue + worth(order) - worth(o) }));
+    if (undo || !store || !isMove(status)) return;
+    toast.success(t(`moved.${status}`, { number: o.orderNumber }), {
+      duration: 8000,
+      action: { label: t("undo"), onClick: () => void moveOrder(order, o.status, true) },
+      ...(order.customerPhone && status !== "COMPLETED"
+        ? { description: <a className="font-semibold underline underline-offset-4" href={chatLink(order, store, window.location.origin)} target="_blank" rel="noreferrer">{t("tell", { name: order.customerName?.split(" ")[0] || t("theCustomer") })}</a> }
+        : {}),
     });
-    if (res.ok) {
-      const json = await res.json();
-      setStore((prev) => prev && { ...prev, orders: prev.orders.map((o) => (o.id === id ? json.order : o)) });
-      toast.success(`Order marked ${status}`);
-    }
   }
 
-  function copyLink() {
-    if (!storeUrl) return;
-    navigator.clipboard.writeText(storeUrl);
-    setCopied(true);
-    toast.success("Store link copied!");
-    setTimeout(() => setCopied(false), 1800);
+  async function payOrder(o: Order, payment: OrderPayment, undo = false) {
+    const res = await apiFetch<{ order: Order }>("/api/store/orders", { method: "PATCH", body: { id: o.id, payment } });
+    if (!res.data) return void toast.error(res.error);
+    const { order } = res.data;
+    setStore((prev) => prev && { ...prev, orders: prev.orders.map((x) => (x.id === o.id ? order : x)) });
+    if (undo) return;
+    toast.success(t(payment === "PAID" ? "payment.markedPaid" : "payment.markedUnpaid", { number: o.orderNumber }), { duration: 8000, action: { label: t("undo"), onClick: () => void payOrder(order, o.payment, true) } });
   }
 
-  const totalRevenue = (store?.orders ?? []).filter((o) => o.status !== "CANCELLED").reduce((s, o) => s + o.totalAmount, 0);
+  const waiting = store?.orders.filter(isNew).length ?? 0;
+  const tabs: { id: Tab; label: string; badge?: number }[] = [
+    { id: "orders", label: t("orders"), badge: waiting },
+    { id: "products", label: t("products") },
+    { id: "setup", label: t("setup") },
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <StoreIcon className="size-6 text-primary" />
-            Mini Digital Store
-          </h1>
-          <p className="text-sm text-muted-foreground">Share one link on WhatsApp — customers browse & send orders directly to your chat.</p>
-        </div>
-        {store && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={copyLink}>
-              {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
-              {copied ? "Copied!" : "Copy Link"}
-            </Button>
-            <a
-              href={`/store/${store.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <ExternalLink className="size-4" />
-              Open Live Store
-            </a>
+    <div className="grid gap-6">
+      {store ? (
+        <header className="overflow-hidden rounded-md">
+          <Signboard name={store.name} color={store.boardColor} as="h1" size="sm" />
+          {/* The shutter is the shop's state: rolled up when open, down when closed */}
+          <div className={cn("shutter transition-[height] duration-500 ease-in-out motion-reduce:transition-none", store.isActive ? "h-3" : "h-20")} aria-hidden />
+          <div className="shutter-foot" aria-hidden />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-x-2 border-b-2 bg-card px-4 py-3">
+            <label className="flex items-center gap-3">
+              <Switch checked={store.isActive} disabled={!canEdit || switching} onCheckedChange={setOpen} aria-label={t("shopIsOpen")} />
+              <span className="text-lg font-bold">{store.isActive ? t("open") : t("closed")}</span>
+            </label>
+            <p className="text-base text-muted-foreground">
+              {t.rich("worth", { count: store.orderCount, b: (c) => <strong className="text-foreground tabular-nums">{c}</strong>, v: () => <strong className="text-foreground tabular-nums">{price(store.orderValue)}</strong> })}
+            </p>
+            <div className="flex gap-2 max-sm:w-full sm:ms-auto">
+              <Button className="h-11 text-base max-sm:flex-1" onClick={() => setSharing(true)}><QrCode className="size-5" /> {t("share")}</Button>
+              <a href={`/store/${store.slug}`} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-11 text-base max-sm:flex-1")}><ExternalLink className="size-4" /> {t("see")}</a>
+            </div>
           </div>
-        )}
-      </div>
+        </header>
+      ) : (
+        <header>
+          <h1 className="text-3xl font-semibold">{t("putUp")}</h1>
+          <p className="mt-1 text-lg text-muted-foreground">{t("putUpText")}</p>
+        </header>
+      )}
 
-      {/* KPIs */}
       {store && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Card className="border-border/80 shadow-xs"><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Products</p><p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{store.products.length}</p></CardContent></Card>
-          <Card className="border-border/80 shadow-xs"><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Categories</p><p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{store.categories.length}</p></CardContent></Card>
-          <Card className="border-border/80 shadow-xs"><CardContent className="p-4"><p className="text-xs font-medium text-muted-foreground">Orders</p><p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{store.orders.length}</p></CardContent></Card>
-          <Card className="border-primary/20 bg-primary/5 shadow-xs"><CardContent className="p-4"><p className="text-xs font-medium text-primary">Order Value</p><p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight text-primary">{sym(store.currency)}{totalRevenue.toLocaleString("en-IN")}</p></CardContent></Card>
-        </div>
-      )}
-
-      {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto border-b pb-2">
-        {[
-          { id: "products" as const, label: "Products & Categories", icon: Package, disabled: !store },
-          { id: "orders" as const, label: `Orders (${store?.orders.length ?? 0})`, icon: ShoppingBag, disabled: !store },
-          { id: "settings" as const, label: "Store Setup", icon: Settings2, disabled: false },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              disabled={item.disabled}
-              onClick={() => setTab(item.id)}
-              className={cn(
-                "flex shrink-0 items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors",
-                tab === item.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
-                item.disabled && "cursor-not-allowed opacity-40",
-              )}
-            >
-              <Icon className="size-4" />
-              {item.label}
+        <div className="flex gap-6 border-b-2" role="group" aria-label={t("sections")}>
+          {tabs.map((x) => (
+            <button key={x.id} type="button" aria-pressed={tab === x.id} onClick={() => setTab(x.id)} className={cn("-mb-0.5 flex h-11 items-center gap-2 border-b-4 text-lg font-bold transition-colors", tab === x.id ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              {x.label}
+              {!!x.badge && <span className="min-w-6 rounded-full bg-[#c4202f] px-1.5 text-center text-sm leading-6 text-white tabular-nums">{x.badge}<span className="sr-only"> {t("badgeNew")}</span></span>}
             </button>
-          );
-        })}
-      </div>
-
-      {/* Settings Tab */}
-      {tab === "settings" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{store ? "Store Settings" : "Launch Your WhatsApp Store"}</CardTitle>
-            <CardDescription>Your public customer link will be <code>/store/{slug || "your-shop"}</code></CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={saveSettings} className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="st-name">Shop Name</Label>
-                <Input id="st-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Sharma Shoes" required disabled={!canEdit} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="st-slug">Store URL Slug</Label>
-                <Input id="st-slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="sharma-shoes" required disabled={!canEdit} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="st-wa">WhatsApp Number (with country code)</Label>
-                <Input id="st-wa" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="919876543210" required disabled={!canEdit} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="st-cur">Currency</Label>
-                <Input id="st-cur" value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase())} maxLength={3} required disabled={!canEdit} />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="st-logo">Logo Image URL (optional)</Label>
-                <Input id="st-logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." disabled={!canEdit} />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="st-desc">Short Description</Label>
-                <Textarea id="st-desc" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Fresh collection, same-day delivery!" rows={2} disabled={!canEdit} />
-              </div>
-              {canEdit && (
-                <div className="sm:col-span-2">
-                  <Button type="submit" disabled={savingSettings}>{savingSettings ? "Saving..." : store ? "Save Store Settings" : "Launch My Store"}</Button>
-                </div>
-              )}
-            </form>
-          </CardContent>
-        </Card>
+          ))}
+        </div>
       )}
 
-      {/* Products & Categories Tab */}
+      {tab === "orders" && store && <OrdersCounter orders={store.orders} orderCount={store.orderCount} shop={store} price={price} onMove={moveOrder} onPay={payOrder} />}
       {tab === "products" && store && (
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-1">
-            {canEdit && (
-              <Card>
-                <CardHeader><CardTitle className="text-base">Add Product / Service</CardTitle></CardHeader>
-                <CardContent>
-                  <form onSubmit={addProduct} className="space-y-3">
-                    <div><Label htmlFor="p-name">Name</Label><Input id="p-name" value={pName} onChange={(e) => setPName(e.target.value)} placeholder="Black Running Shoes" required /></div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div><Label htmlFor="p-price">Price ({sym(store.currency)})</Label><Input id="p-price" type="number" min={1} value={pPrice} onChange={(e) => setPPrice(e.target.value)} placeholder="999" required /></div>
-                      <div><Label htmlFor="p-cmp">MRP (optional)</Label><Input id="p-cmp" type="number" min={0} value={pCompare} onChange={(e) => setPCompare(e.target.value)} placeholder="1499" /></div>
-                    </div>
-                    <div>
-                      <Label htmlFor="p-cat">Category</Label>
-                      <select id="p-cat" value={pCat} onChange={(e) => setPCat(e.target.value)} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm">
-                        <option value="">Uncategorized</option>
-                        {store.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      </select>
-                    </div>
-                    <div><Label htmlFor="p-var">Sizes / Variants (comma separated)</Label><Input id="p-var" value={pVariants} onChange={(e) => setPVariants(e.target.value)} placeholder="UK 7, UK 8, UK 9" /></div>
-                    <div><Label htmlFor="p-img">Image URL (optional)</Label><Input id="p-img" value={pImage} onChange={(e) => setPImage(e.target.value)} placeholder="https://..." /></div>
-                    <div><Label htmlFor="p-desc">Description</Label><Textarea id="p-desc" value={pDesc} onChange={(e) => setPDesc(e.target.value)} rows={2} placeholder="Comfortable daily wear..." /></div>
-                    <Button type="submit" className="w-full" disabled={addingProduct}><Plus className="size-4" />{addingProduct ? "Adding..." : "Add Product"}</Button>
-                  </form>
-                </CardContent>
-              </Card>
-            )}
+        <ProductShelf
+          products={store.products}
+          categories={store.categories}
+          price={price}
+          currency={store.currency}
+          canEdit={canEdit}
+          onAdd={() => setAdding(true)}
+          onKirana={() => setKirana(true)}
+          onEdit={setEditing}
+          onDelete={(p) => setDeleting({ kind: "product", id: p.id, name: p.name })}
+          onDeleteCategory={(c) => setDeleting({ kind: "category", id: c.id, name: c.name })}
+          onAddCategory={addCategory}
+          onPatch={patchProduct}
+        />
+      )}
+      {tab === "setup" && <ShopSetup store={store} defaults={{ name: orgName, slug: orgSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-") }} products={store?.products ?? []} price={price} canEdit={canEdit} onSave={saveSettings} />}
 
-            <Card>
-              <CardHeader><CardTitle className="text-base">Categories</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                {canEdit && (
-                  <form onSubmit={addCategory} className="flex gap-2">
-                    <Input value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="e.g. Sneakers, Bridal" />
-                    <Button type="submit" size="sm" disabled={addingCat}>Add</Button>
-                  </form>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {store.categories.length === 0 && <p className="text-xs text-muted-foreground">No categories yet.</p>}
-                  {store.categories.map((c) => (
-                    <Badge key={c.id} variant="secondary" className="flex items-center gap-1.5 py-1">
-                      {c.name}
-                      {canEdit && (
-                        <button type="button" onClick={() => deleteCategory(c.id)} className="hover:text-destructive" aria-label={`Delete ${c.name}`}>×</button>
-                      )}
-                    </Badge>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+      <Sheet open={adding || !!editing} onOpenChange={(open) => { if (!open) { setAdding(false); setEditing(null); } }}>
+        <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+          <SheetHeader className="border-b"><SheetTitle className="text-xl font-bold">{editing ? t("product.edit") : t("product.add")}</SheetTitle></SheetHeader>
+          <div className="flex-1 overflow-y-auto p-4">
+            {store && (editing ? (
+              <ProductForm key={editing.id} product={editing} categories={store.categories} currency={store.currency} onSaved={(product) => { replaceProduct(product); setEditing(null); }} />
+            ) : adding ? (
+              <ProductForm categories={store.categories} currency={store.currency} onDone={() => setAdding(false)} onSaved={(product) => setStore((prev) => prev && { ...prev, products: [product, ...prev.products] })} />
+            ) : null)}
           </div>
+        </SheetContent>
+      </Sheet>
 
-          <div className="lg:col-span-2">
-            {store.products.length === 0 ? (
-              <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">No products added yet. Add your first item on the left to go live!</CardContent></Card>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {store.products.map((p) => (
-                  <Card key={p.id} className={cn(!p.isAvailable && "opacity-60")}>
-                    <CardContent className="flex gap-3 p-3">
-                      <div className="size-20 shrink-0 overflow-hidden rounded-md bg-muted">
-                        {p.images[0] ? (
-                          <img src={p.images[0]} alt={p.name} className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Package className="size-6" /></div>
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="truncate text-sm font-semibold">{p.name}</h3>
-                          {canEdit && (
-                            <button type="button" onClick={() => deleteProduct(p.id)} className="text-muted-foreground hover:text-destructive" aria-label="Delete product"><Trash2 className="size-4" /></button>
-                          )}
-                        </div>
-                        <p className="text-sm font-bold text-primary">
-                          {sym(store.currency)}{p.price.toLocaleString("en-IN")}
-                          {p.compareAtPrice ? <span className="ms-1.5 text-xs font-normal text-muted-foreground line-through">{sym(store.currency)}{p.compareAtPrice.toLocaleString("en-IN")}</span> : null}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          {p.category && <Badge variant="outline" className="text-[11px]">{p.category.name}</Badge>}
-                          {canEdit && (
-                            <button
-                              type="button"
-                              onClick={() => toggleAvailability(p)}
-                              className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", p.isAvailable ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-muted text-muted-foreground")}
-                            >
-                              {p.isAvailable ? "In Stock" : "Out of Stock"}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+      <Sheet open={kirana} onOpenChange={setKirana}>
+        <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+          <SheetHeader className="border-b"><SheetTitle className="text-xl font-bold">{t("kirana.title")}</SheetTitle></SheetHeader>
+          <div className="flex-1 overflow-y-auto p-4">
+            {store && (
+              <KiranaAdd
+                products={store.products}
+                categories={store.categories}
+                language={store.language}
+                price={price}
+                onAdded={(made) => {
+                  setStore((prev) => prev && { ...prev, products: [...made, ...prev.products] });
+                  setKirana(false);
+                }}
+              />
             )}
           </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
 
-      {/* Orders Tab */}
-      {tab === "orders" && store && (
-        <div className="space-y-3">
-          {store.orders.length === 0 ? (
-            <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">No store orders yet. Share your link on WhatsApp to start receiving orders!</CardContent></Card>
-          ) : (
-            store.orders.map((o) => (
-              <Card key={o.id}>
-                <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">Order #{o.orderNumber}</span>
-                      <Badge variant={o.status === "COMPLETED" ? "default" : o.status === "CANCELLED" ? "destructive" : "secondary"}>{o.status}</Badge>
-                      <span className="text-sm font-bold text-primary">{sym(store.currency)}{o.totalAmount.toLocaleString("en-IN")}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {o.customerName || "Guest"} {o.customerPhone ? `· ${o.customerPhone}` : ""} · {new Date(o.createdAt).toLocaleString("en-IN")}
-                    </p>
-                    <p className="text-xs">{o.items.map((i) => `${i.product.name}${i.variant ? ` (${i.variant})` : ""} × ${i.quantity}`).join(", ")}</p>
-                    {o.customerNote && <p className="text-xs italic text-muted-foreground">Note: {o.customerNote}</p>}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(["CONFIRMED", "COMPLETED", "CANCELLED"] as const).map((st) => (
-                      <Button key={st} size="sm" variant={o.status === st ? "default" : "outline"} onClick={() => updateOrderStatus(o.id, st)}>
-                        {st === "CONFIRMED" ? "Confirm" : st === "COMPLETED" ? "Complete" : "Cancel"}
-                      </Button>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </div>
-      )}
+      <Sheet open={sharing} onOpenChange={setSharing}>
+        <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+          <SheetHeader className="border-b"><SheetTitle className="text-xl font-bold">{t("shareShop.title")}</SheetTitle></SheetHeader>
+          {store && sharing && <ShareShop name={store.name} color={store.boardColor} url={`${window.location.origin}/store/${store.slug}`} />}
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">{t("remove.title", { name: deleting?.name ?? "" })}</DialogTitle>
+            <DialogDescription className="text-base">
+              {t(deleting?.kind === "product" ? "remove.product" : "remove.category")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" className="h-10" onClick={() => setDeleting(null)}>{t("remove.keep")}</Button>
+            <Button variant="destructive" className="h-10" disabled={deleteBusy} onClick={confirmDelete}>{deleteBusy ? t("remove.deleting") : t("remove.delete")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

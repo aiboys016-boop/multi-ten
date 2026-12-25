@@ -41,7 +41,7 @@ export function fromMinor(amount: number, currency: string): string {
 export function formatMoney(amount: number, currency: string, locale = "en"): string {
   const decimals = currencyDecimals(currency);
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: amount % 10 ** decimals === 0 ? 0 : decimals }).format(amount / 10 ** decimals);
+    return new Intl.NumberFormat(currency === "INR" && locale === "en" ? "en-IN" : locale, { style: "currency", currency, minimumFractionDigits: amount % 10 ** decimals === 0 ? 0 : decimals }).format(amount / 10 ** decimals);
   } catch {
     return `${fromMinor(amount, currency)} ${currency}`;
   }

@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { Inbox } from "./inbox";
 
-export const metadata: Metadata = { title: "Inbox" };
+export const generateMetadata = pageTitle("nav.inbox");
 
 export default async function InboxPage({ searchParams }: PageProps<"/app/inbox">) {
   const session = await requireOrg();

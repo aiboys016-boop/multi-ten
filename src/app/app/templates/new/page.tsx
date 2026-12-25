@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { TEMPLATE_LANGUAGES } from "@/lib/whatsapp/templates";
 import { TemplateBuilder } from "./template-builder";
 
-export const metadata: Metadata = { title: "New template" };
+export const generateMetadata = pageTitle("nav.templates");
 
 export default async function NewTemplatePage({ searchParams }: PageProps<"/app/templates/new">) {
   const session = await requireOrg("ADMIN");

@@ -1,0 +1,8 @@
+-- AlterTable
+ALTER TABLE `Store` ADD COLUMN `language` VARCHAR(191) NOT NULL DEFAULT 'en',
+    ADD COLUMN `upiBusiness` BOOLEAN NOT NULL DEFAULT false,
+    ADD COLUMN `upiId` TEXT NULL;
+
+-- AlterTable
+ALTER TABLE `StoreOrder` ADD COLUMN `payment` ENUM('UNPAID', 'CLAIMED', 'PAID') NOT NULL DEFAULT 'UNPAID',
+    ADD COLUMN `paymentRef` TEXT NULL;

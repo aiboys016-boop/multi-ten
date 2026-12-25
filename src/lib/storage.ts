@@ -63,6 +63,44 @@ export async function deleteMedia(storageKey: string): Promise<void> {
   await fs.rm(resolveKey(storageKey), { force: true });
 }
 
+// Store photos are public, so they live in their own folder: the public route can't reach chat
+// attachments, which stay members-only.
+const STORE_IMAGE_URL = "/api/public/store-media";
+export const MAX_STORE_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/** JPG, PNG or WebP by the file's own bytes (the browser's type can be wrong or faked) */
+export function imageTypeOf(data: Buffer): "jpg" | "png" | "webp" | null {
+  if (data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "jpg";
+  if (data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "png";
+  if (data.toString("latin1", 0, 4) === "RIFF" && data.toString("latin1", 8, 12) === "WEBP") return "webp";
+  return null;
+}
+
+/** Saves a product photo or logo and returns its public URL */
+export async function saveStoreImage(orgId: string, data: Buffer, ext: "jpg" | "png" | "webp"): Promise<string> {
+  const file = `${crypto.randomBytes(16).toString("hex")}.${ext}`;
+  const full = resolveKey(`${orgId}/store/${file}`);
+  await fs.mkdir(path.dirname(full), { recursive: true });
+  await fs.writeFile(full, data);
+  return `${STORE_IMAGE_URL}/${orgId}/${file}`;
+}
+
+export const STORE_IMAGE_FILE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
+
+export async function readStoreImage(orgId: string, file: string): Promise<Buffer | null> {
+  if (!/^[A-Za-z0-9_-]+$/.test(orgId) || !STORE_IMAGE_FILE.test(file)) return null;
+  return fs.readFile(resolveKey(`${orgId}/store/${file}`)).catch(() => null);
+}
+
+/** Removes uploaded photos that are no longer used; links to other sites or workspaces are left alone */
+export async function deleteStoreImages(orgId: string, urls: (string | null)[]): Promise<void> {
+  const prefix = `${STORE_IMAGE_URL}/${orgId}/`;
+  for (const url of urls) {
+    const file = url?.startsWith(prefix) ? url.slice(prefix.length) : "";
+    if (STORE_IMAGE_FILE.test(file)) await deleteMedia(`${orgId}/store/${file}`).catch(() => {});
+  }
+}
+
 /** WhatsApp message type for an uploaded file */
 export function messageTypeForMime(mimeType: string): "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT" {
   const m = mimeType.toLowerCase();

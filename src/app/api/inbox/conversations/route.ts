@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, parseBody, requireApiOrg, route } from "@/lib/api";
 import { conversationInclude, conversationView } from "@/lib/inbox";
+import { orderTotals } from "@/lib/store/customers";
 import { orgDb } from "@/lib/tenancy";
 import { isValidPhone, normalizePhone } from "@/lib/whatsapp/phone";
 import type { Prisma } from "@/generated/prisma/client";
@@ -47,7 +48,8 @@ export const GET = route(async (req) => {
 
   const hasMore = rows.length > PAGE_SIZE;
   const page = rows.slice(0, PAGE_SIZE);
-  return NextResponse.json({ conversations: page.map(conversationView), nextCursor: hasMore ? page[page.length - 1].id : null });
+  const { totals } = await orderTotals(session.org.id, page.map((c) => c.contact.phone));
+  return NextResponse.json({ conversations: page.map((c) => ({ ...conversationView(c), newOrders: totals.get(c.contact.phone)?.waiting ?? 0 })), nextCursor: hasMore ? page[page.length - 1].id : null });
 });
 
 const startBody = z.object({

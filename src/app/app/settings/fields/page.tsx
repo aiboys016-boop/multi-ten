@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { FieldsManager } from "./fields-manager";
 
-export const metadata: Metadata = { title: "Custom fields" };
+export const generateMetadata = pageTitle("fields.title");
 
 export default async function FieldsPage() {
   const session = await requireOrg();

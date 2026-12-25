@@ -120,7 +120,7 @@ export function AiSettings({ canManage, suggestedModels }: { canManage: boolean;
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="size-4 text-fuchsia-600" />
+            <Sparkles className="size-4 text-muted-foreground" />
             {t("title")}
           </CardTitle>
           <CardDescription>{t("subtitle")}</CardDescription>

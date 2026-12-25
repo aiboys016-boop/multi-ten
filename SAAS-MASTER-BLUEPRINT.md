@@ -107,28 +107,31 @@ Cloned **`saidMounaim/quickcart`** to inspect its exact Next.js + Prisma storefr
   - `Store` (`orgId` unique, `slug` unique, `whatsappNumber`, `currency` default `INR`, `isActive`)
   - `StoreCategory` (`storeId + slug` unique)
   - `StoreProduct` (`price`, `compareAtPrice`, `images[]`, `variants[]`, `isAvailable`)
-  - `StoreOrder` (`orderNumber` autoincrement, `totalAmount`, `status`, customer fields)
-  - `StoreOrderItem` (`quantity`, `variant`, server-verified `price`)
+  - `StoreOrder` (`orderNumber` per store, `totalAmount`, `status`, customer fields)
+  - `StoreOrderItem` (`productName`, `quantity`, `variant`, server-verified `price`; stays when the product is deleted)
   - `StoreOrderStatus` enum (`PENDING`, `SENT_TO_WHATSAPP`, `CONFIRMED`, `COMPLETED`, `CANCELLED`)
 - **Backend API Routes:**
   - `GET/PUT /api/store` — workspace store settings & overview
   - `POST/DELETE /api/store/categories` — category management
   - `POST/PATCH/DELETE /api/store/products` — product CRUD & availability toggle
   - `PATCH /api/store/orders` — order status updates
+  - `POST /api/store/media` — photo upload (JPG/PNG/WebP, max 5 MB), served by `/api/public/store-media/[orgId]/[file]`
   - `POST /api/public/store/[slug]/order` — **public checkout** that:
     - Verifies every product price **server-side from PostgreSQL** (never trusts client totals)
     - Saves `StoreOrder` + `StoreOrderItem`
-    - Auto-upserts the buyer into CRM **`Contact`** (`orgId + phone`) with `optedInAt`
+    - Refuses the order with `409` and the reasons when an item, size or price has changed, so nothing is dropped silently
+    - Adds new buyers to CRM **`Contact`** (`orgId + phone`); an existing contact is never renamed, and `optedInAt` is set only when the buyer ticks the offers box
+    - Is rate limited per phone number, visitor and store, and refuses orders while the store is closed or the workspace is locked
     - Returns a formatted `https://wa.me/<number>?text=...` order message link
 - **Frontend Pages:**
   - `/app/store` ([`src/app/app/store/page.tsx`](src/app/app/store/page.tsx), [`store-dashboard.tsx`](src/app/app/store/store-dashboard.tsx)) — KPIs, Products & Categories manager, Orders list, Store Setup, Copy Link & Open Live Store. Added **Store** entry in sidebar ([`src/components/app-shell/nav.ts`](src/components/app-shell/nav.ts)) and label in [`messages/en.json`](messages/en.json).
-  - `/store/[slug]` ([`src/app/store/[slug]/page.tsx`](src/app/store/[slug]/page.tsx), [`storefront.tsx`](src/app/store/[slug]/storefront.tsx)) — public mobile-first storefront with `export const revalidate = 30` (ISR cached for high traffic).
+  - `/store/[slug]` ([`src/app/store/[slug]/page.tsx`](src/app/store/[slug]/page.tsx), [`storefront.tsx`](src/app/store/[slug]/storefront.tsx)) — public mobile-first storefront. The page is rendered per request; its data is cached for 30 seconds ([`src/lib/store/public.ts`](src/lib/store/public.ts)) and refreshed at once after a dashboard change.
 
 ### C. UI / UX Craft Upgrade (Zero AI-Slop, Design System Lock)
 Applied `ui-consistency` + `ui-ux-pro-max` rules across the app:
 - **Typography Lock:** Loaded **`Plus Jakarta Sans`** (`400–800`) via `next/font/google` in [`src/app/layout.tsx`](src/app/layout.tsx); enforced `>= 11px` minimum label size and `tabular-nums` for `₹` prices and KPIs.
 - **Color & Surface Tokens ([`src/app/globals.css`](src/app/globals.css)):** Crisp slate canvas (`#0F172A`-family ink), WhatsApp-trust Emerald primary, calibrated 5-color chart tokens, `0.75rem` radius.
-- **Customer Storefront Polish:** Verified store badge (`BadgeCheck`), `aspect-[4/5]` e-commerce cards with hover zoom, comfortable `h-9` mobile touch targets, variant chips, sticky WhatsApp cart bar, and trust footer strip.
+- **Customer Storefront Polish:** `aspect-[4/5]` e-commerce cards with hover zoom, full-width Add buttons on mobile, variant chips, sticky WhatsApp cart bar, and trust footer strip.
 - **SaaS Landing Page Redesign ([`src/app/page.tsx`](src/app/page.tsx)):** Sticky glass navbar, split hero with realistic Sharma Shoes live phone mockup, shopkeeper categories strip, 6-feature grid (highlighting `NEW: Mini Digital Store`), 3-step How It Works, dynamic `Most Popular` pricing cards, bottom CTA, and clean footer.
 
 ### D. Real End-to-End Test Results
@@ -141,7 +144,7 @@ Applied `ui-consistency` + `ui-ux-pro-max` rules across the app:
   - `POST /api/public/store/sharma-shoes/order` → `201 OK` (`Order #1`, `₹2,298`, WhatsApp URL + CRM Contact auto-saved)
   - `GET /` → `200 OK`
   - `GET /app/store` → `200 OK`
-  - `GET /store/sharma-shoes` → `200 OK` (**`276 ms`** with ISR caching!)
+  - `GET /store/sharma-shoes` → `200 OK` (`276 ms`)
 - **Mobile Responsiveness:** Verified in [`app-shell.tsx`](src/components/app-shell/app-shell.tsx) (hamburger slide-over drawer, `100dvh`), [`inbox.tsx`](src/app/app/inbox/inbox.tsx) (auto-hiding list on open chat), and [`storefront.tsx`](src/app/store/[slug]/storefront.tsx) (2-col mobile / 4-col desktop grid + sticky bottom cart).
 
 ---
@@ -153,7 +156,8 @@ Applied `ui-consistency` + `ui-ux-pro-max` rules across the app:
 - [x] Integrated Mini Digital Store (`/app/store`, `/store/[slug]`, WhatsApp checkout)
 - [x] Redesigned SaaS Landing Page & UI Design System Lock
 - [ ] Add `tenant_type` enum (`STORE | BOOKING | TRAVEL | JEWELRY`) on `Organization`
-- [ ] Add direct image upload (Cloudinary / S3 / local storage) inside `/app/store`
+- [x] Direct image upload inside `/app/store` (local disk under `storage/`)
+- [ ] Cloudinary / S3 for photos, needed on hosts without a permanent disk (e.g. Vercel)
 - [ ] Auto-create a `Deal` card on the CRM Kanban (`New Order → Packed → Delivered`) on every store order
 - [ ] Deploy app + PostgreSQL in the **same region** (e.g., both Mumbai or both Singapore) for `50–120 ms` latency
 - [ ] Enable `npm run worker` (background process) for campaigns, reminders, and QR WhatsApp sessions
@@ -175,7 +179,7 @@ Applied `ui-consistency` + `ui-ux-pro-max` rules across the app:
 1. **Same-Region Deployment (`50–120 ms` Target):**
    - Local testing against a remote Singapore Neon DB incurs ~60–100 ms per DB round-trip. Hosting the Next.js server in the same cloud region as PostgreSQL cuts dynamic page loads from ~700 ms to ~50–120 ms.
 2. **High-Traffic Storefronts:**
-   - `/store/[slug]` already uses Next.js ISR (`revalidate = 30`), shielding PostgreSQL during viral WhatsApp/Instagram traffic spikes. Add CDN caching (Cloudflare) + read replicas when scaling to tens of thousands of daily shops.
+   - `/store/[slug]` keeps its data in the Next.js cache for 30 seconds, shielding PostgreSQL during viral WhatsApp/Instagram traffic spikes. Add CDN caching (Cloudflare) + read replicas when scaling to tens of thousands of daily shops.
 3. **WhatsApp Connection Risk:**
    - **Official Meta Cloud API:** Recommended for all paying business numbers and bulk broadcast campaigns.
    - **QR Code (Baileys):** Unofficial WhatsApp Web client — keep warm-up pacing/limits on and warn customers never to spam unknown contacts.

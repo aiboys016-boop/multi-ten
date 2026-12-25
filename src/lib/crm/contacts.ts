@@ -5,6 +5,7 @@ import type { OrgDb } from "@/lib/tenancy";
 import { compileSegment, segmentFilterSchema, SegmentError } from "./segments";
 import type { FieldDef } from "./fields";
 import { insensitive } from "@/lib/db-dialect";
+import { buyerPhones } from "@/lib/store/customers";
 
 export const contactInclude = {
   tags: { select: { tag: { select: { id: true, name: true, color: true } } } },
@@ -52,13 +53,14 @@ export const contactQuerySchema = z.object({
   segmentId: z.string().optional(),
   ownerId: z.string().optional(), // a user id, or "none"
   consent: z.enum(["opted_in", "opted_out", "unknown"]).optional(),
+  orders: z.enum(["any", "new"]).optional(), // bought from the shop / has an order waiting
 });
 
 export type ContactQuery = z.infer<typeof contactQuerySchema>;
 
 export function parseContactQuery(params: URLSearchParams): ContactQuery {
   const raw: Record<string, string> = {};
-  for (const key of ["q", "tagId", "segmentId", "ownerId", "consent"]) {
+  for (const key of ["q", "tagId", "segmentId", "ownerId", "consent", "orders"]) {
     const v = params.get(key);
     if (v) raw[key] = v;
   }
@@ -84,6 +86,10 @@ export async function contactWhere(tdb: OrgDb, query: ContactQuery): Promise<Pri
   if (query.consent === "opted_out") and.push({ optedOut: true });
   if (query.consent === "opted_in") and.push({ optedOut: false, optedInAt: { not: null } });
   if (query.consent === "unknown") and.push({ optedOut: false, optedInAt: null });
+  if (query.orders) {
+    const store = await tdb.store.findFirst({ select: { id: true } });
+    and.push({ phone: { in: store ? await buyerPhones(store.id, query.orders) : [] } });
+  }
   if (query.segmentId) {
     const segment = await tdb.segment.findUnique({ where: { id: query.segmentId } });
     if (!segment) throw new SegmentError("Segment not found.");

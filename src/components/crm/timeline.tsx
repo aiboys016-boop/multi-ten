@@ -103,16 +103,16 @@ export function Timeline({
   return (
     <div className="grid gap-4">
       <form onSubmit={addNote} className="grid gap-2">
-        <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("notePlaceholder")} rows={2} maxLength={4000} aria-label={t("addNote")} />
+        <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("notePlaceholder")} rows={2} maxLength={4000} aria-label={t("addNote")} className="bg-card text-base md:text-base" />
         <div className="flex justify-end">
-          <Button type="submit" size="sm" disabled={saving || !note.trim()}>
+          <Button type="submit" className="h-10 px-4 text-[15px] font-semibold" disabled={saving || !note.trim()}>
             {t("addNote")}
           </Button>
         </div>
       </form>
 
       {entries.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{t("noHistory")}</p>}
-      <ol className="relative grid gap-4 border-s ps-5">
+      <ol className="relative ms-3 grid gap-4 border-s ps-6">
         {entries.map((e) => {
           let Icon = ACTIVITY_ICON[e.kind === "activity" ? e.type : ""] ?? Briefcase;
           if (e.kind === "note") Icon = StickyNote;
@@ -129,12 +129,12 @@ export function Timeline({
                 <Icon className="size-3.5" />
               </span>
               {e.kind === "note" && (
-                <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/40">
+                <div className="rounded-sm bg-amber-100 px-3 py-2 text-base text-amber-950">
                   <p className="whitespace-pre-wrap break-words">{e.body}</p>
                 </div>
               )}
               {e.kind === "message" && (
-                <div className="text-sm">
+                <div className="text-base">
                   <span className="text-muted-foreground">{e.direction === "INBOUND" ? t("received", { number: e.accountName }) : t("sent", { number: e.accountName })} </span>
                   <Link href={`/app/inbox?c=${e.conversationId}`} className="inline-flex items-center gap-1 font-medium hover:underline">
                     <MessageSquare className="size-3" />
@@ -144,11 +144,11 @@ export function Timeline({
                 </div>
               )}
               {e.kind === "activity" && (
-                <p className="text-sm">
+                <p className="text-base">
                   <ActivityText entry={e} />
                 </p>
               )}
-              <div className="mt-0.5 text-xs text-muted-foreground">
+              <div className="mt-0.5 text-sm text-muted-foreground">
                 {e.kind === "note" && e.author ? `${e.author} · ` : ""}
                 {e.kind === "activity" && e.actor ? `${e.actor} · ` : ""}
                 <LocalTime iso={e.at} options={{ dateStyle: "medium", timeStyle: "short" }} />

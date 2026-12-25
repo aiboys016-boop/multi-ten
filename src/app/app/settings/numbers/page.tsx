@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { publicAccount } from "@/lib/whatsapp/accounts";
 import { NumbersManager } from "./numbers-manager";
 
-export const metadata: Metadata = { title: "WhatsApp numbers" };
+export const generateMetadata = pageTitle("numbers.title");
 
 export default async function NumbersPage() {
   const session = await requireOrg();

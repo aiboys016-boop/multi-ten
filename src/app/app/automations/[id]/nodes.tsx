@@ -35,7 +35,7 @@ export const STEP_META: Record<StepType, { icon: LucideIcon; color: string }> = 
   setField: { icon: PenLine, color: "#0d9488" },
   deal: { icon: Briefcase, color: "#9333ea" },
   webhook: { icon: Webhook, color: "#475569" },
-  ai: { icon: Sparkles, color: "#c026d3" },
+  ai: { icon: Sparkles, color: "#1d4ed8" },
   end: { icon: Flag, color: "#dc2626" },
 };
 

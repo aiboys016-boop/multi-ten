@@ -17,18 +17,26 @@ const MAX_FILE_BYTES = 16 * 1024 * 1024;
 export function Composer({
   conversation,
   canned,
+  draft,
   replyTo,
   onCancelReply,
   onSent,
 }: {
   conversation: ConversationItem;
   canned: InboxContext["canned"];
+  /** Text to put in the box, unless something is being written already */
+  draft: { text: string } | null;
   replyTo: MessageItem | null;
   onCancelReply: () => void;
   onSent: () => void;
 }) {
   const t = useTranslations("inbox");
   const [text, setText] = useState("");
+  const [usedDraft, setUsedDraft] = useState(draft);
+  if (draft !== usedDraft) {
+    setUsedDraft(draft);
+    if (draft && !text.trim()) setText(draft.text);
+  }
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
   const [templateMode, setTemplateMode] = useState(false);
@@ -127,7 +135,16 @@ export function Composer({
           ))}
         </div>
       )}
-      <div className="flex items-end gap-2">
+      {!text && !file && canned.length > 0 && (
+        <div className="-mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none]" role="group" aria-label={t("quickReplies")}>
+          {canned.map((c) => (
+            <button key={c.id} type="button" onClick={() => setText(c.body)} title={c.body} className="h-9 shrink-0 rounded-md border-2 border-border bg-card px-3 text-[15px] font-semibold hover:border-foreground/40">
+              {c.title}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex items-end gap-1 sm:gap-2">
         <input
           ref={fileInput}
           type="file"
@@ -141,7 +158,7 @@ export function Composer({
             setFile(f);
           }}
         />
-        <Button type="button" variant="ghost" size="icon" onClick={() => fileInput.current?.click()} aria-label={t("attach")}>
+        <Button type="button" variant="ghost" size="icon" className="size-11" onClick={() => fileInput.current?.click()} aria-label={t("attach")}>
           <Paperclip className="size-5" />
         </Button>
         {/* field-sizing-content textareas don't grow as flex items; the wrapper takes the width */}
@@ -161,18 +178,18 @@ export function Composer({
             rows={1}
             maxLength={4096}
             placeholder={file ? t("captionPlaceholder") : t("messagePlaceholder")}
-            className="max-h-40 min-h-9 resize-none"
+            className="max-h-40 min-h-11 resize-none bg-card py-2.5 text-base md:text-base"
             aria-label={t("messagePlaceholder")}
           />
         </div>
         <AiMenu conversationId={conversation.id} text={text} onText={setText} />
         {official && (
-          <Button type="button" variant="ghost" size="icon" onClick={() => setTemplateMode(true)} aria-label={t("templateButton")} title={t("templateButton")}>
+          <Button type="button" variant="ghost" size="icon" className="size-11" onClick={() => setTemplateMode(true)} aria-label={t("templateButton")} title={t("templateButton")}>
             <LayoutTemplate className="size-5" />
           </Button>
         )}
-        <Button type="button" size="icon" onClick={() => void send()} disabled={sending || (!text.trim() && !file)} aria-label={t("send")}>
-          {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+        <Button type="button" size="icon" className="size-11" onClick={() => void send()} disabled={sending || (!text.trim() && !file)} aria-label={t("send")}>
+          {sending ? <Loader2 className="size-5 animate-spin" /> : <Send className="size-5" />}
         </Button>
       </div>
     </div>
@@ -224,7 +241,7 @@ function TemplateSender({
   return (
     <form onSubmit={submit} className="grid gap-3 border-t bg-background p-3">
       <div className="flex items-start gap-2">
-        <p className="flex-1 text-xs text-muted-foreground">{windowClosed ? t("windowClosed") : t("templateHelp")}</p>
+        <p className="flex-1 text-[15px] text-muted-foreground">{windowClosed ? t("windowClosed") : t("templateHelp")}</p>
         {onClose && (
           <button type="button" onClick={onClose} aria-label={t("cancel")}>
             <X className="size-4 text-muted-foreground" />
@@ -240,7 +257,7 @@ function TemplateSender({
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+            className="h-11 rounded-md border border-input bg-card px-3 text-base"
             aria-label={t("chooseTemplate")}
             required
           >
@@ -253,7 +270,7 @@ function TemplateSender({
           </select>
           {selected && (
             <>
-              <p className="whitespace-pre-wrap rounded-lg bg-muted/60 p-3 text-sm">{selected.preview}</p>
+              <p className="whitespace-pre-wrap rounded-lg bg-[#d8f3cf] p-3 text-base text-[#12240f]">{selected.preview}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {Array.from({ length: selected.headerVariables }, (_, i) => (
                   <Input key={`h${i}`} name={`h${i}`} placeholder={t("headerVariable", { n: i + 1 })} required maxLength={60} />
@@ -262,7 +279,7 @@ function TemplateSender({
                   <Input key={`b${i}`} name={`b${i}`} placeholder={t("bodyVariable", { n: i + 1 })} required maxLength={1024} />
                 ))}
               </div>
-              <Button type="submit" disabled={sending} className="justify-self-end">
+              <Button type="submit" disabled={sending} className="h-11 justify-self-end px-4 text-[15px] font-bold">
                 <Send className="size-4" />
                 {t("sendTemplate")}
               </Button>

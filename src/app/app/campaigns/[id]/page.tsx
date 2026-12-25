@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { launchProblems } from "@/lib/campaigns/validate";
 import { campaignInclude, campaignStats, campaignView } from "@/lib/campaigns/view";
@@ -8,7 +8,7 @@ import { orgDb } from "@/lib/tenancy";
 import { templateSpec } from "@/lib/whatsapp/templates";
 import { CampaignPage } from "./campaign-page";
 
-export const metadata: Metadata = { title: "Campaign" };
+export const generateMetadata = pageTitle("nav.campaigns");
 
 export default async function Page({ params }: PageProps<"/app/campaigns/[id]">) {
   const session = await requireOrg();

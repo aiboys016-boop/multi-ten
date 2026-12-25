@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { pageTitle } from "@/i18n/page-title";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, isDemo } from "@/lib/demo/mode";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const generateMetadata = pageTitle("auth.signIn");
 
 export default async function LoginPage() {
   const t = await getTranslations("auth");

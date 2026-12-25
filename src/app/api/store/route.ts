@@ -1,70 +1,47 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
-import { ApiError, requireApiOrg, route } from "@/lib/api";
+import { NextResponse } from "next/server";
+import { ApiError, parseBody, requireApiOrg, route } from "@/lib/api";
 import { db } from "@/lib/db";
-
-const storeSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  slug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-]+$/, "Slug can only contain lowercase letters, numbers, and hyphens"),
-  description: z.string().trim().max(300).optional().nullable(),
-  whatsappNumber: z.string().trim().min(8).max(20),
-  currency: z.string().trim().min(3).max(3).default("INR"),
-  logoUrl: z.string().trim().max(500).optional().nullable(),
-  coverUrl: z.string().trim().max(500).optional().nullable(),
-  isActive: z.boolean().default(true),
-});
+import { deleteStoreImages } from "@/lib/storage";
+import { storeForDashboard } from "@/lib/store/dashboard";
+import { refreshPublicStore } from "@/lib/store/public";
+import { DEMO_STORE_PHONE, storePhone, storeSettingsSchema } from "@/lib/store/schema";
 
 export const GET = route(async () => {
   const session = await requireApiOrg("AGENT");
-  const store = await db.store.findUnique({
-    where: { orgId: session.org.id },
-    include: {
-      categories: { orderBy: { name: "asc" }, include: { _count: { select: { products: true } } } },
-      products: { orderBy: { createdAt: "desc" }, include: { category: { select: { id: true, name: true } } } },
-      orders: {
-        orderBy: { createdAt: "desc" },
-        take: 100,
-        include: { items: { include: { product: { select: { name: true } } } } },
-      },
-    },
-  });
-  return NextResponse.json({ store, orgName: session.org.name, orgSlug: session.org.slug });
+  return NextResponse.json({ store: await storeForDashboard(session.org.id), orgName: session.org.name, orgSlug: session.org.slug });
 });
 
-export const PUT = route(async (req: NextRequest) => {
+/** Creates or updates the workspace's store */
+export const PUT = route(async (req) => {
   const session = await requireApiOrg("ADMIN");
-  const parsed = storeSchema.safeParse(await req.json());
-  if (!parsed.success) throw new ApiError(400, parsed.error.issues[0]?.message || "Invalid store settings");
-  const data = parsed.data;
-  const cleanPhone = data.whatsappNumber.replace(/\D/g, "");
-  if (cleanPhone.length < 10) throw new ApiError(400, "Enter a valid WhatsApp number with country code (e.g. 919876543210)");
+  const orgId = session.org.id;
+  const input = await parseBody(req, storeSettingsSchema);
+  const indian = input.currency === "INR";
+  // The demo shop keeps its placeholder number when its other settings are saved
+  const whatsappNumber = input.whatsappNumber === DEMO_STORE_PHONE ? DEMO_STORE_PHONE : storePhone(input.whatsappNumber, indian);
+  if (!whatsappNumber) throw new ApiError(400, indian ? "Enter a valid 10-digit WhatsApp number, e.g. 98765 43210." : "Enter your WhatsApp number with its country code.");
 
-  const taken = await db.store.findFirst({ where: { slug: data.slug, NOT: { orgId: session.org.id } }, select: { id: true } });
-  if (taken) throw new ApiError(409, "This store link is already taken. Try another slug.");
+  const taken = await db.store.findFirst({ where: { slug: input.slug, NOT: { orgId } }, select: { id: true } });
+  if (taken) throw new ApiError(409, "This store link is already taken. Try another one.");
 
-  const store = await db.store.upsert({
-    where: { orgId: session.org.id },
-    update: {
-      name: data.name,
-      slug: data.slug,
-      description: data.description || null,
-      whatsappNumber: cleanPhone,
-      currency: data.currency.toUpperCase(),
-      logoUrl: data.logoUrl || null,
-      coverUrl: data.coverUrl || null,
-      isActive: data.isActive,
-    },
-    create: {
-      orgId: session.org.id,
-      name: data.name,
-      slug: data.slug,
-      description: data.description || null,
-      whatsappNumber: cleanPhone,
-      currency: data.currency.toUpperCase(),
-      logoUrl: data.logoUrl || null,
-      coverUrl: data.coverUrl || null,
-      isActive: data.isActive,
-    },
-  });
+  const before = await db.store.findUnique({ where: { orgId }, select: { slug: true, logoUrl: true } });
+  const data = {
+    name: input.name,
+    slug: input.slug,
+    description: input.description || null,
+    whatsappNumber,
+    currency: input.currency,
+    logoUrl: input.logoUrl || null,
+    ...(input.coverUrl !== undefined ? { coverUrl: input.coverUrl || null } : {}),
+    ...(input.language ? { language: input.language } : {}),
+    // UPI pays in rupees only
+    ...(!indian ? { upiId: null } : input.upiId !== undefined ? { upiId: input.upiId || null } : {}),
+    ...(input.upiBusiness !== undefined ? { upiBusiness: input.upiBusiness } : {}),
+    ...(input.boardColor ? { boardColor: input.boardColor } : {}),
+    ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+  };
+  const store = await db.store.upsert({ where: { orgId }, update: data, create: { orgId, ...data } });
+  if (before && before.logoUrl !== store.logoUrl) await deleteStoreImages(orgId, [before.logoUrl]);
+  refreshPublicStore(store.slug, ...(before ? [before.slug] : []));
   return NextResponse.json({ store });
 });

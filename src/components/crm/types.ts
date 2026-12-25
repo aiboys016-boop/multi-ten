@@ -38,6 +38,8 @@ export interface ContactItem {
   fields: Record<string, string | number | boolean>;
   tags: TagItem[];
   createdAt: string;
+  // Shop orders, only in the contact list
+  orders?: { count: number; spent: number; waiting: number } | null;
 }
 
 export interface StageItem {

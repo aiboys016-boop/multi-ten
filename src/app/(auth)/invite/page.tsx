@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { pageTitle } from "@/i18n/page-title";
 import { FormMessage } from "@/components/forms";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { hashToken } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { AcceptInviteButton } from "./accept-button";
 
-export const metadata: Metadata = { title: "Invitation" };
+export const generateMetadata = pageTitle("invite.title");
 
 export default async function InvitePage({ searchParams }: PageProps<"/invite">) {
   const t = await getTranslations("invite");

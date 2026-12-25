@@ -67,8 +67,8 @@ export function AiMenu({ conversationId, text, onText }: { conversationId: strin
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" aria-label={t("menu")} title={t("menu")} disabled={busy} />}>
-        {busy ? <Loader2 className="size-5 animate-spin" /> : <Sparkles className="size-5 text-fuchsia-600" />}
+      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" className="size-11" aria-label={t("menu")} title={t("menu")} disabled={busy} />}>
+        {busy ? <Loader2 className="size-5 animate-spin" /> : <Sparkles className="size-5 text-muted-foreground" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="w-56">
         <DropdownMenuGroup>
@@ -116,7 +116,7 @@ export function TranslateMessage({ messageId }: { messageId: string }) {
   if (result) {
     return (
       <div className="mt-1.5 border-t pt-1.5 text-sm">
-        <div className="mb-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
+        <div className="mb-0.5 flex items-center gap-1 text-[13px] text-muted-foreground">
           <Languages className="size-3" />
           {t("translatedTo", { language: lang })}
         </div>
@@ -125,7 +125,7 @@ export function TranslateMessage({ messageId }: { messageId: string }) {
     );
   }
   return (
-    <div className="mt-1 flex items-center gap-0.5 whitespace-nowrap text-[11px] text-muted-foreground">
+    <div className="mt-1 flex items-center gap-0.5 whitespace-nowrap text-[13px] text-muted-foreground">
       <button
         type="button"
         onClick={() => void translate(lang)}
@@ -141,7 +141,7 @@ export function TranslateMessage({ messageId }: { messageId: string }) {
         aria-label={t("translateLanguage")}
         value={lang}
         onChange={(e) => setLang(e.target.value)}
-        className="h-5 max-w-24 cursor-pointer appearance-none rounded border-none bg-transparent px-0.5 text-[11px] hover:text-foreground"
+        className="h-5 max-w-24 cursor-pointer appearance-none rounded border-none bg-transparent px-0.5 text-[13px] hover:text-foreground"
       >
         {LANGUAGES.map((l) => (
           <option key={l} value={l}>
@@ -177,7 +177,7 @@ export function SummaryButton({ conversationId, onNoteSaved }: { conversationId:
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => void summarize()} disabled={busy}>
-        {busy ? <Loader2 className="animate-spin" /> : <Sparkles className="text-fuchsia-600" />}
+        {busy ? <Loader2 className="animate-spin" /> : <Sparkles className="text-muted-foreground" />}
         {t("summarize")}
       </Button>
       <Dialog open={summary !== null} onOpenChange={(o) => !o && setSummary(null)}>

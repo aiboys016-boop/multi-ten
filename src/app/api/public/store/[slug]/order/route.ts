@@ -1,103 +1,29 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { NextResponse } from "next/server";
+import { shopTranslator } from "@/i18n/shop";
+import { ApiError, clientIp, parseBody, route } from "@/lib/api";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
+import { buyerPhone, placeOrder } from "@/lib/store/orders";
+import { orderSchema } from "@/lib/store/schema";
 
-const orderSchema = z.object({
-  customerName: z.string().trim().min(1).max(80).optional().default(""),
-  customerPhone: z.string().trim().min(8).max(20).optional().default(""),
-  customerNote: z.string().trim().max(300).optional().default(""),
-  items: z
-    .array(
-      z.object({
-        productId: z.string().min(1),
-        quantity: z.number().int().min(1).max(99),
-        variant: z.string().trim().max(40).optional().nullable(),
-      }),
-    )
-    .min(1)
-    .max(50),
+const WINDOW = 10 * 60_000;
+
+/** Public checkout: saves the order and returns the WhatsApp link that sends it to the shop */
+export const POST = route<{ params: Promise<{ slug: string }> }>(async (req, ctx) => {
+  const { slug } = await ctx.params;
+  // Several buyers can share one address (mobile networks), so this is not too tight
+  const allowed = rateLimit(`store-order-ip:${slug}:${clientIp(req)}`, 15, WINDOW).ok;
+  const input = await parseBody(req, orderSchema);
+  const store = allowed ? await db.store.findUnique({ where: { slug }, select: { id: true, orgId: true, name: true, currency: true, language: true, whatsappNumber: true, isActive: true } }) : null;
+  const t = await shopTranslator(input.language ?? store?.language);
+  if (!allowed) throw new ApiError(429, t("error.manyFromHere"));
+  if (!store) throw new ApiError(404, "Store not found.");
+  // One number can't flood a shop, and neither can many addresses together
+  if (!rateLimit(`store-order-phone:${store.id}:${buyerPhone(input.customerPhone, store.whatsappNumber, t)}`, 5, WINDOW).ok) throw new ApiError(429, t("error.manyFromYou"));
+  if (!rateLimit(`store-order:${store.id}`, 120, WINDOW).ok) throw new ApiError(429, t("error.busy"));
+
+  const result = await placeOrder(store, input, t);
+  if (result.status === "closed") throw new ApiError(403, t("error.closed"), "closed");
+  if (result.status === "changed") return NextResponse.json({ error: t("error.changed"), code: "cart_changed", issues: result.issues }, { status: 409 });
+  return NextResponse.json({ orderId: result.orderId, orderNumber: result.orderNumber, totalAmount: result.totalAmount, whatsappUrl: result.whatsappUrl }, { status: 201 });
 });
-
-export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
-  try {
-    const { slug } = await ctx.params;
-    const store = await db.store.findUnique({ where: { slug }, select: { id: true, orgId: true, name: true, currency: true, whatsappNumber: true, isActive: true } });
-    if (!store || !store.isActive) {
-      return NextResponse.json({ error: "Store not found or paused" }, { status: 404 });
-    }
-    const parsed = orderSchema.safeParse(await req.json());
-    if (!parsed.success) {
-      return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid cart" }, { status: 400 });
-    }
-
-    const productIds = [...new Set(parsed.data.items.map((i) => i.productId))];
-    const products = await db.storeProduct.findMany({ where: { id: { in: productIds }, storeId: store.id, isAvailable: true } });
-    const pMap = new Map(products.map((p) => [p.id, p]));
-
-    const resolvedItems: { productId: string; name: string; variant: string | null; quantity: number; price: number }[] = [];
-    let totalAmount = 0;
-    for (const item of parsed.data.items) {
-      const p = pMap.get(item.productId);
-      if (!p) continue;
-      totalAmount += p.price * item.quantity;
-      resolvedItems.push({ productId: p.id, name: p.name, variant: item.variant || null, quantity: item.quantity, price: p.price });
-    }
-    if (!resolvedItems.length) {
-      return NextResponse.json({ error: "Selected items are unavailable" }, { status: 400 });
-    }
-
-    const order = await db.storeOrder.create({
-      data: {
-        storeId: store.id,
-        totalAmount,
-        status: "SENT_TO_WHATSAPP",
-        customerName: parsed.data.customerName || null,
-        customerPhone: parsed.data.customerPhone || null,
-        customerNote: parsed.data.customerNote || null,
-        items: {
-          create: resolvedItems.map((i) => ({
-            productId: i.productId,
-            variant: i.variant,
-            quantity: i.quantity,
-            price: i.price,
-          })),
-        },
-      },
-    });
-
-    const cleanPhone = parsed.data.customerPhone.replace(/\D/g, "");
-    if (cleanPhone.length >= 10) {
-      const phoneE164 = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-      await db.contact
-        .upsert({
-          where: { orgId_phone: { orgId: store.orgId, phone: phoneE164 } },
-          update: parsed.data.customerName ? { name: parsed.data.customerName } : {},
-          create: {
-            orgId: store.orgId,
-            phone: phoneE164,
-            name: parsed.data.customerName || `Store Customer ${phoneE164.slice(-4)}`,
-            optedInAt: new Date(),
-          },
-        })
-        .catch(() => { /* contact upsert never blocks order */ });
-    }
-
-    const sym = store.currency === "INR" ? "₹" : `${store.currency} `;
-    const lines = [
-      `Hi *${store.name}*! I'd like to place an order (*#${order.orderNumber}*):`,
-      "",
-      ...resolvedItems.map((i, idx) => `${idx + 1}. ${i.name}${i.variant ? ` (${i.variant})` : ""} × ${i.quantity} = ${sym}${i.price * i.quantity}`),
-      "",
-      `*Total: ${sym}${totalAmount}*`,
-    ];
-    if (parsed.data.customerName) lines.push(`Name: ${parsed.data.customerName}`);
-    if (parsed.data.customerPhone) lines.push(`Phone: ${parsed.data.customerPhone}`);
-    if (parsed.data.customerNote) lines.push(`Note: ${parsed.data.customerNote}`);
-
-    const whatsappUrl = `https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
-    return NextResponse.json({ orderId: order.id, orderNumber: order.orderNumber, totalAmount, whatsappUrl }, { status: 201 });
-  } catch (err) {
-    console.error("[public/store/order]", err);
-    return NextResponse.json({ error: "Could not place order. Please try again." }, { status: 500 });
-  }
-}

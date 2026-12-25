@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { FlowsList } from "./flows-list";
 
-export const metadata: Metadata = { title: "Automations" };
+export const generateMetadata = pageTitle("nav.automations");
 
 export default async function AutomationsPage() {
   const session = await requireOrg();

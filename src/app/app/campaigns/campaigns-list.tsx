@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { apiFetch } from "@/lib/client/api-client";
 import { debounce, useRealtime } from "@/lib/client/realtime";
 import { cn } from "@/lib/utils";
-import { pct, STATUS_STYLE, type CampaignItem } from "./types";
+import { STATUS_STYLE, type CampaignItem } from "./types";
 
 type Account = { id: string; name: string; phone: string | null; channel: "OFFICIAL" | "QR" };
 
@@ -110,7 +110,7 @@ export function CampaignsList({ accounts, canManage }: { accounts: Account[]; ca
                     </div>
                     {s && s.total > 0 && c.status !== "DRAFT" && (
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full bg-primary" style={{ width: pct(done, s.total) }} />
+                        <div className="h-full w-full origin-left bg-primary transition-transform" style={{ transform: `scaleX(${s.total ? done / s.total : 0})` }} />
                       </div>
                     )}
                   </div>

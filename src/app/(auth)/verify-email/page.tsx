@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { MailCheck } from "lucide-react";
+import { pageTitle } from "@/i18n/page-title";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSession } from "@/lib/auth/session";
 import { ConfirmToken, ResendButton, SignOutLink } from "./verify-client";
 
-export const metadata: Metadata = { title: "Verify email" };
+export const generateMetadata = pageTitle("auth.verifyTitle");
 
 export default async function VerifyEmailPage({ searchParams }: PageProps<"/verify-email">) {
   const t = await getTranslations("auth");

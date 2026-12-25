@@ -308,7 +308,7 @@ function Progress({ item, onAnother }: { item: ImportItem; onAnother: () => void
       </CardHeader>
       <CardContent className="grid gap-4">
         <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full bg-primary transition-all" style={{ width: `${done ? 100 : pct}%` }} />
+          <div className="h-full w-full origin-left bg-primary transition-transform" style={{ transform: `scaleX(${(done ? 100 : pct) / 100})` }} />
         </div>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {(["created", "updated", "skipped", "failed"] as const).map((k) => (

@@ -3,6 +3,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { NextResponse, type NextRequest } from "next/server";
 import { z, ZodError } from "zod";
 import type { OrgRole } from "@/generated/prisma/client";
+import { LOCALE_COOKIE } from "@/i18n/config";
+import { translateError } from "@/i18n/api-errors";
 import { getSession, roleAtLeast, type Session } from "@/lib/auth/session";
 import { assertWritable } from "@/lib/billing/entitlements";
 import { demoBlocked } from "@/lib/demo/mode";
@@ -40,23 +42,24 @@ export function route<Ctx = unknown>(handler: Handler<Ctx>): Handler<Ctx> {
       if (demo) throw new ApiError(403, demo, "demo");
       return await currentRequest.run({ method: req.method, path: req.nextUrl.pathname }, () => handler(req, ctx));
     } catch (err) {
+      const say = (message: string) => translateError(message, req.cookies?.get(LOCALE_COOKIE)?.value);
       if (err instanceof ApiError) {
-        return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
+        return NextResponse.json({ error: await say(err.message), code: err.code }, { status: err.status });
       }
       if (err instanceof PlanError) {
-        return NextResponse.json({ error: err.message, code: err.code }, { status: 402 });
+        return NextResponse.json({ error: await say(err.message), code: err.code }, { status: 402 });
       }
       if (err instanceof UserInputError) {
-        return NextResponse.json({ error: err.message, ...err.details }, { status: 400 });
+        return NextResponse.json({ error: await say(err.message), ...err.details }, { status: 400 });
       }
       if (err instanceof ZodError) {
         return NextResponse.json(
-          { error: err.issues[0]?.message ?? "Invalid input", issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
+          { error: await say(err.issues[0]?.message ?? "Invalid input"), issues: err.issues.map((i) => ({ path: i.path.join("."), message: i.message })) },
           { status: 400 },
         );
       }
       console.error(`[api] ${req.method} ${req.nextUrl.pathname}`, err);
-      return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+      return NextResponse.json({ error: await say("Something went wrong. Please try again.") }, { status: 500 });
     }
   };
 }

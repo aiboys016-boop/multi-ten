@@ -79,9 +79,9 @@ model Organization {
   id              String    @id @default(cuid())
   name            String
   slug            String    @unique
-  timezone        String    @default("UTC")
+  timezone        String    @default("Asia/Kolkata")
   locale          String    @default("en")
-  currency        String    @default("USD") // ISO 4217, used for deal values
+  currency        String    @default("INR") // ISO 4217, used for deal values
   // Shown on invoices
   billingName     String?
   billingEmail    String?
@@ -1087,6 +1087,13 @@ model Coupon {
 
 // ───────────────────────────── Mini Digital Store (QuickCart) ─────────────────────────────
 
+// The app never sees the bank: a buyer says "I have paid" (CLAIMED) and the shop confirms it (PAID)
+enum StoreOrderPayment {
+  UNPAID
+  CLAIMED
+  PAID
+}
+
 enum StoreOrderStatus {
   PENDING
   SENT_TO_WHATSAPP
@@ -1096,22 +1103,28 @@ enum StoreOrderStatus {
 }
 
 model Store {
-  id             String          @id @default(cuid())
-  orgId          String          @unique
-  org            Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  name           String
-  slug           String          @unique
-  description    String?
-  logoUrl        String?
-  coverUrl       String?
-  currency       String          @default("INR")
-  whatsappNumber String
-  isActive       Boolean         @default(true)
-  categories     StoreCategory[]
-  products       StoreProduct[]
-  orders         StoreOrder[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id              String          @id @default(cuid())
+  orgId           String          @unique
+  org             Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name            String
+  slug            String          @unique
+  description     String?
+  logoUrl         String?
+  coverUrl        String?
+  currency        String          @default("INR")
+  whatsappNumber  String // digits with country code, e.g. 919876543210
+  isActive        Boolean         @default(true) // false = the owner closed the shop for now
+  boardColor      String          @default("neel") // signboard colour, a key of BOARDS in src/lib/store/theme.ts
+  language        String          @default("en") // what a new visitor reads, one of LOCALES in src/i18n/config.ts
+  upiId           String? // buyers pay this UPI ID directly; null = no online payment
+  upiBusiness     Boolean         @default(false) // a business UPI ID: UPI apps accept links to it, not only QR and typing
+  // Order numbers count up per store (#1, #2…), taken with an atomic increment
+  lastOrderNumber Int             @default(0)
+  categories      StoreCategory[]
+  products        StoreProduct[]
+  orders          StoreOrder[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([slug])
 }
@@ -1143,6 +1156,8 @@ model StoreProduct {
   images         String[]
   variants       String[]
   isAvailable    Boolean          @default(true)
+  // How many are left; null means the shop doesn't count stock
+  stock          Int?
   orderItems     StoreOrderItem[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
@@ -1152,31 +1167,38 @@ model StoreProduct {
 }
 
 model StoreOrder {
-  id            String           @id @default(cuid())
-  orderNumber   Int              @default(autoincrement())
+  id            String            @id @default(cuid())
+  orderNumber   Int // per store, see Store.lastOrderNumber
   storeId       String
-  store         Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store         Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
   totalAmount   Int
-  status        StoreOrderStatus @default(SENT_TO_WHATSAPP)
+  status        StoreOrderStatus  @default(SENT_TO_WHATSAPP)
   customerName  String?
   customerPhone String?
   customerNote  String?
+  payment       StoreOrderPayment @default(UNPAID)
+  paymentRef    String? // the UPI transaction number the buyer typed
   items         StoreOrderItem[]
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
+  @@unique([storeId, orderNumber])
   @@index([storeId, createdAt])
+  @@index([storeId, customerPhone]) // a customer's orders in the inbox and on their contact page
 }
 
 model StoreOrderItem {
-  id        String       @id @default(cuid())
-  orderId   String
-  order     StoreOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId String
-  product   StoreProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variant   String?
-  quantity  Int
-  price     Int
+  id          String        @id @default(cuid())
+  orderId     String
+  order       StoreOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // Deleting a product keeps it in past orders: the name and price are copied when ordering
+  productId   String?
+  product     StoreProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName String
+  variant     String?
+  quantity    Int
+  price       Int
 
   @@index([orderId])
+  @@index([productId])
 }

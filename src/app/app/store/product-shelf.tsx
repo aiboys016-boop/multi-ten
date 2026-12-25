@@ -1,0 +1,189 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Minus, Package, Pencil, Plus, Search, ShoppingBasket, Trash2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { currencySymbol } from "@/lib/store/format";
+import { cn } from "@/lib/utils";
+import type { Category, Product } from "./types";
+
+/** The price, changed right where it is: tap, type, Enter */
+function PriceEdit({ product: p, price, currency, canEdit, onSave }: { product: Product; price: (n: number) => string; currency: string; canEdit: boolean; onSave: (price: number) => Promise<boolean> }) {
+  const t = useTranslations("counter.shelf");
+  const [value, setValue] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    if (value === null || saving) return;
+    const next = Number(value);
+    if (!Number.isInteger(next) || next < 1 || next === p.price) return setValue(null);
+    setSaving(true);
+    const ok = await onSave(next);
+    setSaving(false);
+    if (ok) setValue(null);
+  }
+
+  if (value !== null) {
+    return (
+      <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <span className="text-lg font-bold">{currencySymbol(currency).trim()}</span>
+        <Input autoFocus type="number" inputMode="numeric" min={1} step={1} value={value} disabled={saving} aria-label={t("newPrice", { name: p.name })} className="h-9 w-24 text-lg font-bold" onChange={(e) => setValue(e.target.value)} onFocus={(e) => e.target.select()} onBlur={save} onKeyDown={(e) => e.key === "Escape" && setValue(null)} />
+      </form>
+    );
+  }
+  const text = (
+    <>
+      <span className="narrow text-xl font-extrabold tabular-nums">{price(p.price)}</span>
+      {p.compareAtPrice ? <s className="ms-1.5 text-sm text-muted-foreground tabular-nums">{price(p.compareAtPrice)}</s> : null}
+    </>
+  );
+  if (!canEdit) return <p>{text}</p>;
+  return <button type="button" title={t("priceTitle")} aria-label={t("priceLabel", { name: p.name, price: price(p.price) })} onClick={() => setValue(String(p.price))} className="-mx-1.5 rounded px-1.5 text-start underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 hover:bg-accent">{text}</button>;
+}
+
+/** How many are left, with a stepper; products the shop doesn't count don't show one */
+function StockCount({ p, canEdit, onSave }: { p: Product; canEdit: boolean; onSave: (stock: number) => Promise<boolean> }) {
+  const t = useTranslations("counter.shelf");
+  if (p.stock === null) return null;
+  const step = (delta: number) => {
+    const next = p.stock! + delta;
+    if (next >= 0) void onSave(next);
+  };
+  return (
+    <span className="flex h-9 items-center gap-0.5 rounded-md border bg-card px-1" role="group" aria-label={t("stockNamed", { name: p.name })}>
+      <button type="button" className="flex size-7 items-center justify-center rounded hover:bg-accent disabled:opacity-40" disabled={!canEdit || p.stock === 0} aria-label={t("lessStock", { name: p.name })} onClick={() => step(-1)}><Minus className="size-3.5" /></button>
+      <span className={cn("narrow w-7 text-center text-[15px] font-bold tabular-nums", p.stock === 0 && "text-destructive")}>{p.stock}</span>
+      <button type="button" className="flex size-7 items-center justify-center rounded hover:bg-accent disabled:opacity-40" disabled={!canEdit} aria-label={t("moreStock", { name: p.name })} onClick={() => step(1)}><Plus className="size-3.5" /></button>
+    </span>
+  );
+}
+
+export function ProductShelf({
+  products,
+  categories,
+  price,
+  currency,
+  canEdit,
+  onAdd,
+  onKirana,
+  onEdit,
+  onDelete,
+  onDeleteCategory,
+  onAddCategory,
+  onPatch,
+}: {
+  products: Product[];
+  categories: Category[];
+  price: (n: number) => string;
+  currency: string;
+  canEdit: boolean;
+  onAdd: () => void;
+  onEdit: (p: Product) => void;
+  onDelete: (p: Product) => void;
+  onDeleteCategory: (c: Category) => void;
+  onAddCategory: (name: string) => Promise<boolean>;
+  onKirana: () => void;
+  onPatch: (p: Product, change: { price?: number; isAvailable?: boolean; stock?: number | null }) => Promise<boolean>;
+}) {
+  const t = useTranslations("counter.shelf");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const active = categories.find((c) => c.id === category);
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return products.filter((p) => (!active || p.categoryId === active.id) && (!q || p.name.toLowerCase().includes(q)));
+  }, [products, active, query]);
+
+  const chip = (on: boolean) => cn("h-10 shrink-0 rounded-md border-2 px-3 text-[15px] font-semibold transition-colors", on ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground/40");
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {canEdit && <Button className="h-11 px-4 text-base font-bold max-sm:w-full" onClick={onAdd}><Plus className="size-5" /> {t("add")}</Button>}
+        {canEdit && products.length > 0 && <Button variant="outline" className="h-11 px-4 text-base font-bold" onClick={onKirana}><ShoppingBasket className="size-5" /> {t("kirana")}</Button>}
+        {products.length > 6 && (
+          <div className="relative min-w-48 flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("find")} aria-label={t("find")} className="h-11 bg-card ps-9 text-base" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("categories")}>
+        <button type="button" aria-pressed={!active} className={chip(!active)} onClick={() => setCategory(null)}>{t("all", { count: products.length })}</button>
+        {categories.map((c) => (
+          <button key={c.id} type="button" aria-pressed={active?.id === c.id} className={chip(active?.id === c.id)} onClick={() => setCategory(c.id)}>
+            {c.name} {products.filter((p) => p.categoryId === c.id).length}
+          </button>
+        ))}
+        {canEdit && active && <Button variant="ghost" className="h-10 text-[15px] text-muted-foreground hover:text-destructive" onClick={() => onDeleteCategory(active)}><Trash2 className="size-4" /> {t("removeCategory", { name: active.name })}</Button>}
+        {canEdit && !active && (newCategory === null ? (
+          <button type="button" onClick={() => setNewCategory("")} className="h-10 px-2 text-[15px] font-semibold text-primary underline-offset-4 hover:underline">{t("newCategory")}</button>
+        ) : (
+          <form
+            className="flex items-center gap-1"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (newCategory.trim() && (await onAddCategory(newCategory.trim()))) setNewCategory(null);
+            }}
+          >
+            <Input autoFocus value={newCategory} onChange={(e) => setNewCategory(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setNewCategory(null)} placeholder={t("categoryPlaceholder")} aria-label={t("categoryName")} maxLength={60} className="h-10 w-36 bg-card text-base" />
+            <Button type="submit" className="h-10 text-[15px]">{t("save")}</Button>
+            <Button type="button" variant="ghost" className="size-10" aria-label={t("dontAdd")} onClick={() => setNewCategory(null)}><X className="size-4" /></Button>
+          </form>
+        ))}
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="rounded-md border-2 border-dashed px-6 py-14 text-center">
+          <p className="text-lg font-bold">{products.length ? t("nothing") : t("empty")}</p>
+          <p className="mt-1 text-base text-muted-foreground">{products.length ? t("nothingText") : t("emptyText")}</p>
+        </div>
+      ) : (
+        <ul className="divide-y border-y bg-card">
+          {visible.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 py-3 sm:gap-4 sm:px-3">
+              <div className={cn("size-16 shrink-0 overflow-hidden rounded-md bg-muted transition-[filter,opacity] sm:size-20", !p.isAvailable && "opacity-50 grayscale")}>
+                {p.images[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- uploaded or external photo
+                  <img src={p.images[0]} alt={p.name} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="flex h-full items-center justify-center text-muted-foreground"><Package className="size-6" /></span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-base font-semibold">{p.name}</h3>
+                <PriceEdit product={p} price={price} currency={currency} canEdit={canEdit} onSave={(next) => onPatch(p, { price: next })} />
+                <p className="truncate text-sm text-muted-foreground">{[p.category?.name, p.variants.join(", ")].filter(Boolean).join(": ")}</p>
+              </div>
+              {canEdit ? (
+                <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+                  <StockCount p={p} canEdit={canEdit} onSave={(stock) => onPatch(p, { stock })} />
+                  {(() => {
+                    const forSale = p.isAvailable && (p.stock === null || p.stock > 0);
+                    return (
+                      <label className="flex items-center gap-2 text-sm font-semibold">
+                        <span className={forSale ? "text-emerald-700" : "text-muted-foreground"}>{forSale ? t("inStock") : t("soldOut")}</span>
+                        <Switch checked={p.isAvailable} onCheckedChange={(on) => void onPatch(p, { isAvailable: on })} aria-label={t("inStockNamed", { name: p.name })} />
+                      </label>
+                    );
+                  })()}
+                  <div className="-me-2 flex">
+                    <Button variant="ghost" className="size-10" aria-label={t("edit", { name: p.name })} onClick={() => onEdit(p)}><Pencil className="size-4" /></Button>
+                    <Button variant="ghost" className="size-10 hover:text-destructive" aria-label={t("delete", { name: p.name })} onClick={() => onDelete(p)}><Trash2 className="size-4" /></Button>
+                  </div>
+                </div>
+              ) : (
+                (!p.isAvailable || p.stock === 0) && <span className="text-sm font-semibold text-muted-foreground">{t("soldOut")}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

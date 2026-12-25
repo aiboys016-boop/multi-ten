@@ -1,7 +1,10 @@
+/** Rupees are always grouped the Indian way, whatever the browser's language: 1,25,000 and 1.2L */
+const groupingFor = (currency: string, locale?: string) => (currency === "INR" && (!locale || locale.startsWith("en")) ? "en-IN" : locale);
+
 /** 125000 INR -> "₹1,25,000" (locale-aware grouping; whole numbers unless there are paise/cents) */
 export function formatMoney(value: number, currency: string, locale?: string): string {
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: value % 1 ? 2 : 0 }).format(value);
+    return new Intl.NumberFormat(groupingFor(currency, locale), { style: "currency", currency, maximumFractionDigits: value % 1 ? 2 : 0 }).format(value);
   } catch {
     return `${currency} ${value.toLocaleString(locale)}`;
   }
@@ -10,15 +13,18 @@ export function formatMoney(value: number, currency: string, locale?: string): s
 /** Short money for column headers: ₹1.2L / $12K */
 export function formatMoneyCompact(value: number, currency: string, locale?: string): string {
   try {
-    return new Intl.NumberFormat(locale, { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 }).format(value);
+    return new Intl.NumberFormat(groupingFor(currency, locale), { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 }).format(value);
   } catch {
     return formatMoney(value, currency, locale);
   }
 }
 
-export function formatDate(iso: string | null | undefined, opts: Intl.DateTimeFormatOptions = { dateStyle: "medium" }): string {
+/** Dates follow the browser, except when the app is in another language than English */
+const dateLocale = () => (typeof document === "undefined" || document.documentElement.lang.startsWith("en") ? undefined : document.documentElement.lang || undefined);
+
+export function formatDate(iso: string | null | undefined, opts: Intl.DateTimeFormatOptions = { dateStyle: "medium" }, locale?: string): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat(undefined, opts).format(new Date(iso));
+  return new Intl.DateTimeFormat(locale ?? dateLocale(), opts).format(new Date(iso));
 }
 
 export function formatDateTime(iso: string | null | undefined): string {

@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/client/api-client";
+import { formatDate } from "@/components/crm/format";
 import { formatMoney } from "@/lib/billing/money";
 import { FEATURE_KEYS, LIMIT_KEYS, UNLIMITED, type FeatureKey, type LimitKey, type PlanFeatures, type PlanLimits } from "@/lib/billing/plans";
 import { cn } from "@/lib/utils";
@@ -66,7 +67,7 @@ interface BillingData {
   details: { name: string; email: string; address: string; taxId: string };
 }
 
-const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtDate = (d: string | null) => formatDate(d, { day: "numeric", month: "short", year: "numeric" });
 
 export function BillingSettings() {
   const t = useTranslations("billing");

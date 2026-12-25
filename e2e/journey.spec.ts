@@ -75,7 +75,7 @@ test("an incoming message shows up in the inbox and the agent replies", async ()
   await expect(page.getByText("Hello, is my order shipped?")).toBeVisible();
 
   const reply = `Yes, it ships today (${run})`;
-  await page.getByPlaceholder("Type a message — / for canned replies").fill(reply);
+  await page.getByPlaceholder("Type a message").fill(reply);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText(reply)).toBeVisible();
   await expectSent((m) => m.to === customer.phone && m.text === reply, "the agent's reply reaches the Cloud API");

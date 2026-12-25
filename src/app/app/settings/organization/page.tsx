@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { CURRENCIES } from "@/lib/crm/pipelines";
 import { db } from "@/lib/db";
 import { OrganizationForm } from "./organization-form";
 
-export const metadata: Metadata = { title: "Organization settings" };
+export const generateMetadata = pageTitle("settings.organization");
 
 export default async function OrganizationSettingsPage() {
   const session = await requireOrg();

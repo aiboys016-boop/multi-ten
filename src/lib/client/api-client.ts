@@ -8,6 +8,9 @@ export interface ApiResult<T> {
   code?: string;
 }
 
+/** The two errors that don't come from the server, so it can't translate them */
+const local = (en: string, hi: string) => (document.documentElement.lang === "hi" ? hi : en);
+
 /** JSON fetch for our own API routes; never throws, always returns a result */
 export async function apiFetch<T = unknown>(path: string, init: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> {
   try {
@@ -22,11 +25,11 @@ export async function apiFetch<T = unknown>(path: string, init: { method?: strin
       ok: res.ok,
       status: res.status,
       data: res.ok ? (json as T) : null,
-      error: res.ok ? null : (json?.error ?? `Request failed (${res.status})`),
+      error: res.ok ? null : (json?.error ?? local(`Request failed (${res.status})`, `नहीं हो पाया (${res.status})। फिर कोशिश करें।`)),
       code: json?.code,
     };
   } catch {
-    return { ok: false, status: 0, data: null, error: "Network error. Check your connection and try again." };
+    return { ok: false, status: 0, data: null, error: local("Network error. Check your connection and try again.", "इंटरनेट नहीं चल रहा। कनेक्शन देखकर फिर कोशिश करें।") };
   }
 }
 

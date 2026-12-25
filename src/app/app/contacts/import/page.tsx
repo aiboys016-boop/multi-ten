@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg } from "@/lib/auth/session";
 import { fieldDefs } from "@/lib/crm/contacts";
 import { importView } from "@/lib/crm/imports";
 import { orgDb } from "@/lib/tenancy";
 import { ImportWizard } from "./import-wizard";
 
-export const metadata: Metadata = { title: "Import contacts" };
+export const generateMetadata = pageTitle("imports.title");
 
 export default async function ImportPage() {
   const session = await requireOrg("ADMIN");

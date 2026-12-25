@@ -5,6 +5,7 @@ import { ALL_FEATURES, UNLIMITED, type PlanFeatures, type PlanLimits } from "@/l
 import { DEFAULT_STAGES } from "@/lib/crm/pipelines";
 import { STARTERS } from "@/lib/flows/starters";
 import { slugify } from "@/lib/orgs";
+import { DEMO_STORE_PHONE } from "@/lib/store/schema";
 
 /**
  * Sample data so a fresh install has something to look at: a "Demo Store" workspace owned by
@@ -18,8 +19,8 @@ const LAST = ["Sharma", "Patel", "Iyer", "Reddy", "Singh", "Gupta", "Nair", "Meh
 const CITIES = ["Mumbai", "Delhi", "Bengaluru", "Pune", "Hyderabad", "Chennai", "Ahmedabad", "Jaipur", "Kolkata", "Lucknow"];
 
 const CHATS: { from: string[]; to: string[]; status: "OPEN" | "PENDING" | "CLOSED"; unread: number }[] = [
-  { from: ["Hi! Is the blue kurta in the new collection available in size L?", "Also do you deliver to Pune?"], to: ["Hi! Yes, size L is in stock 😊", "We deliver across Pune in 1-2 days, free above ₹999."], status: "OPEN", unread: 1 },
-  { from: ["My order #4821 hasn't arrived yet"], to: ["Sorry about that! Let me check with the courier and get back to you in a few minutes."], status: "OPEN", unread: 0 },
+  { from: ["Hi! Is the Black Runner available in UK 9?", "Also do you deliver to Pune?"], to: ["Hi! Yes, UK 9 is in stock 😊", "We deliver across Pune in 1-2 days, free above ₹999."], status: "OPEN", unread: 1 },
+  { from: ["My order #2 hasn't arrived yet"], to: ["Sorry about that! Let me check with the courier and get back to you in a few minutes."], status: "OPEN", unread: 0 },
   { from: ["Do you have a wholesale price list?", "We run 3 stores in Jaipur"], to: [], status: "OPEN", unread: 2 },
   { from: ["Thanks, received the parcel. Quality is great!"], to: ["So glad you liked it! Would you mind leaving us a review? 🙏"], status: "CLOSED", unread: 0 },
   { from: ["What are your shop timings on Sunday?"], to: ["We're open 11am to 7pm on Sundays."], status: "CLOSED", unread: 0 },
@@ -30,7 +31,7 @@ const CHATS: { from: string[]; to: string[]; status: "OPEN" | "PENDING" | "CLOSE
 
 function demoPrices(currency: string): [number, number][] {
   // [monthly, yearly] in the smallest unit for Free / Starter / Pro / Business
-  if (currency === "INR") return [[0, 0], [99_900, 999_000], [249_900, 2_499_000], [499_900, 4_999_000]];
+  if (currency === "INR") return [[0, 0], [49_900, 499_000], [99_900, 999_000], [199_900, 1_999_000]];
   return [[0, 0], [1_900, 19_000], [4_900, 49_000], [9_900, 99_000]];
 }
 
@@ -51,7 +52,7 @@ const pick = <T>(list: T[], i: number) => list[i % list.length]!;
 const ago = (now: number, minutes: number) => new Date(now - minutes * 60_000);
 
 export async function seedDemo(ownerId: string, opts: { currency?: string; teammateId?: string } = {}) {
-  await seedDefaultPlans(opts.currency ?? "USD");
+  await seedDefaultPlans(opts.currency ?? "INR");
   if (await db.organization.findFirst({ where: { name: "Demo Store", memberships: { some: { userId: ownerId } } } })) return null;
   const now = Date.now();
 
@@ -210,5 +211,55 @@ export async function seedDemo(ownerId: string, opts: { currency?: string; teamm
       { orgId, title: "Store timings", content: "Our Pune store (FC Road) is open 10am to 9pm Monday to Saturday and 11am to 7pm on Sunday." },
     ],
   });
+  await seedDemoStore(orgId, contacts.map((c) => c.id));
   return orgId;
+}
+
+/** Link of the demo shop; the landing page shows it when it exists */
+export const DEMO_STORE_SLUG = "sharma-shoes";
+/** No bank uses this ending, so a payment to it goes nowhere */
+const DEMO_UPI_ID = "sharmashoes@demo";
+
+async function seedDemoStore(orgId: string, contactIds: string[]) {
+  if (await db.store.findUnique({ where: { slug: DEMO_STORE_SLUG }, select: { id: true } })) return;
+  const store = await db.store.create({
+    data: { orgId, name: "Sharma Shoes", slug: DEMO_STORE_SLUG, description: "New collection, same-day delivery", whatsappNumber: DEMO_STORE_PHONE, currency: "INR", upiId: DEMO_UPI_ID },
+  });
+  const category = async (name: string) => (await db.storeCategory.create({ data: { storeId: store.id, name, slug: name.toLowerCase() } })).id;
+  const [sneakers, formal, ethnic] = [await category("Sneakers"), await category("Formal"), await category("Ethnic")];
+  const products = [
+    { name: "Kolhapuri Chappal", price: 749, compareAtPrice: 999, categoryId: ethnic, images: ["/demo/kolhapuri.jpg"], variants: ["UK 6", "UK 7", "UK 8"], description: "Handmade leather" },
+    { name: "Brown Leather Loafers", price: 1799, compareAtPrice: 2499, categoryId: formal, images: ["/demo/brown-loafer.jpg"], variants: ["UK 7", "UK 8", "UK 9"], description: "For office and weddings" },
+    { name: "Classic White Sneakers", price: 999, compareAtPrice: 1499, categoryId: sneakers, images: ["/demo/white-sneaker.jpg"], variants: ["UK 6", "UK 7", "UK 8", "UK 9"], stock: 3, description: "Everyday wear" },
+    { name: "Black Runner", price: 1299, compareAtPrice: 1999, categoryId: sneakers, images: ["/demo/black-runner.jpg"], variants: ["UK 7", "UK 8", "UK 9", "UK 10"], stock: 8, description: "Light running shoe" },
+  ];
+  const now = Date.now();
+  const rows: { id: string; name: string; price: number }[] = [];
+  for (const [i, p] of products.entries()) rows.push(await db.storeProduct.create({ data: { storeId: store.id, ...p, createdAt: ago(now, 60 * (products.length - i)) } }));
+  // The same people as in the inbox, so their chats show an order to confirm or deliver
+  const orders = [
+    { buyer: 0, status: "COMPLETED" as const, minutes: 60 * 24 * 9, payment: "PAID" as const, lines: [{ product: 2, variant: "UK 9", quantity: 2 }] },
+    { buyer: 1, status: "CONFIRMED" as const, minutes: 60 * 26, lines: [{ product: 0, variant: "UK 6", quantity: 1 }] },
+    { buyer: 7, status: "SENT_TO_WHATSAPP" as const, minutes: 95, payment: "CLAIMED" as const, paymentRef: "635812047719", lines: [{ product: 1, variant: "UK 8", quantity: 2 }] },
+    { buyer: 0, status: "SENT_TO_WHATSAPP" as const, minutes: 12, lines: [{ product: 3, variant: "UK 9", quantity: 1 }] },
+  ];
+  for (const [i, o] of orders.entries()) {
+    const buyer = await db.contact.findUniqueOrThrow({ where: { id: contactIds[o.buyer]! }, select: { name: true, phone: true } });
+    const items = o.lines.map((l) => ({ productId: rows[l.product]!.id, productName: rows[l.product]!.name, price: rows[l.product]!.price, variant: l.variant, quantity: l.quantity }));
+    await db.storeOrder.create({
+      data: {
+        storeId: store.id,
+        orderNumber: i + 1,
+        status: o.status,
+        totalAmount: items.reduce((sum, l) => sum + l.price * l.quantity, 0),
+        customerName: buyer.name,
+        customerPhone: buyer.phone,
+        payment: o.payment,
+        paymentRef: o.paymentRef,
+        createdAt: ago(now, o.minutes),
+        items: { create: items },
+      },
+    });
+  }
+  await db.store.update({ where: { id: store.id }, data: { lastOrderNumber: orders.length } });
 }

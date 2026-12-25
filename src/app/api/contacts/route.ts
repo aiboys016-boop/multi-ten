@@ -7,6 +7,7 @@ import { mergeFieldValues } from "@/lib/crm/fields";
 import { assertMember, isUniqueViolation } from "@/lib/crm/guards";
 import { db } from "@/lib/db";
 import { publish } from "@/lib/realtime";
+import { orderTotals } from "@/lib/store/customers";
 import { emitEvent } from "@/lib/webhooks";
 import { orgDb } from "@/lib/tenancy";
 import { isValidPhone, normalizePhone } from "@/lib/whatsapp/phone";
@@ -31,7 +32,8 @@ export const GET = route(async (req) => {
     tdb.contact.count({ where }),
   ]);
   const page = rows.slice(0, PAGE);
-  return NextResponse.json({ contacts: page.map(contactView), total, nextCursor: rows.length > PAGE ? page[page.length - 1]!.id : null });
+  const { currency, totals } = await orderTotals(session.org.id, page.map((c) => c.phone));
+  return NextResponse.json({ contacts: page.map((c) => ({ ...contactView(c), orders: totals.get(c.phone) ?? null })), currency, total, nextCursor: rows.length > PAGE ? page[page.length - 1]!.id : null });
 });
 
 export const POST = route(async (req) => {

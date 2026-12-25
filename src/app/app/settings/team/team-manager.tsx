@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { MailPlus, Trash2 } from "lucide-react";
+import { formatDate } from "@/components/crm/format";
 import { FormMessage } from "@/components/forms";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -178,7 +179,7 @@ export function TeamManager({
               <div key={i.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{i.email}</div>
-                  <div className="text-xs text-muted-foreground">{t("expires", { date: new Date(i.expiresAt).toLocaleDateString() })}</div>
+                  <div className="text-xs text-muted-foreground">{t("expires", { date: formatDate(i.expiresAt) })}</div>
                 </div>
                 <Badge variant="outline">{tr(i.role)}</Badge>
                 <Button variant="ghost" size="sm" onClick={() => act(`/api/team/invitations/${i.id}`, "DELETE", undefined, t("revoked"))}>

@@ -1,321 +1,249 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { BadgeCheck, MessageCircle, Minus, Package, Plus, Search, ShieldCheck, ShoppingBag, Sparkles, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { MessageCircle, Minus, Package, Plus, Search, Share2, X } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
+import { LanguageSwitch } from "@/components/language-switch";
+import { Signboard } from "@/components/store/signboard";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { formatPrice } from "@/lib/store/format";
+import type { PublicStore } from "@/lib/store/public";
+import { boardVars } from "@/lib/store/theme";
 import { cn } from "@/lib/utils";
+import { OrderSlip } from "./order-slip";
+import { ProductSheet, type StoreProduct } from "./product-sheet";
+import { cartKey, savingOf, useCart } from "./use-cart";
 
-interface StoreProduct {
-  id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  compareAtPrice: number | null;
-  images: string[];
-  variants: string[];
-  categoryId: string | null;
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Lets the shelf rearrange itself instead of jumping, where the browser can */
+function rearrange(update: () => void) {
+  if (!document.startViewTransition || calm()) return update();
+  document.startViewTransition(() => flushSync(update));
 }
 
-interface StorefrontProps {
-  store: {
-    id: string;
-    name: string;
-    slug: string;
-    description: string | null;
-    logoUrl: string | null;
-    currency: string;
-    whatsappNumber: string;
-    categories: { id: string; name: string; slug: string }[];
-    products: StoreProduct[];
-  };
-}
-
-interface CartItem {
-  key: string;
-  productId: string;
-  name: string;
-  variant: string | null;
-  price: number;
-  quantity: number;
-}
-
-const sym = (c: string) => (c === "INR" ? "₹" : `${c} `);
-
-export function Storefront({ store }: StorefrontProps) {
+export function Storefront({ store }: { store: PublicStore }) {
+  const t = useTranslations("shop");
+  const router = useRouter();
+  const params = useSearchParams();
+  const cart = useCart(store);
+  const price = (amount: number) => formatPrice(amount, store.currency);
   const [query, setQuery] = useState("");
-  const [activeCat, setActiveCat] = useState<string>("all");
-  const [selectedVariant, setSelectedVariant] = useState<Record<string, string>>({});
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerNote, setCustomerNote] = useState("");
-  const [placing, setPlacing] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
+  const slipBar = useRef<HTMLButtonElement>(null);
 
-  const filtered = useMemo(() => {
+  // What is open lives in the address, so the phone's back button closes it and a product can be shared
+  const slipOpen = params.get("order") === "1";
+  const product = slipOpen ? undefined : store.products.find((p) => p.id === params.get("p"));
+  const [shown, setShown] = useState<StoreProduct | undefined>(product);
+  // Stays while the sheet slides away
+  if (product && product !== shown) setShown(product);
+
+  const open = (search: string) => window.history.pushState({ opened: true }, "", search);
+  function close() {
+    if (window.history.state?.opened) window.history.back();
+    else window.history.replaceState(null, "", window.location.pathname);
+  }
+
+  /** "UK 7 to UK 10" for sizes in numbers, a plain list for the rest */
+  const variantsLine = (v: string[]) => (v.length > 2 && /\d/.test(v[0]!) && /\d/.test(v.at(-1)!) ? t("range", { from: v[0]!, to: v.at(-1)! }) : v.join(", "));
+
+  const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return store.products.filter((p) => {
-      if (activeCat !== "all" && p.categoryId !== activeCat) return false;
-      if (q && !`${p.name} ${p.description || ""}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [store.products, activeCat, query]);
+    return store.products.filter((p) => (!category || p.categoryId === category) && (!q || `${p.name} ${p.description ?? ""}`.toLowerCase().includes(q)));
+  }, [store.products, category, query]);
+  // Only shelves that have something on them
+  const categories = useMemo(() => store.categories.filter((c) => store.products.some((p) => p.categoryId === c.id)), [store]);
 
-  const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
-  const totalAmount = cart.reduce((s, i) => s + i.price * i.quantity, 0);
-
-  function addToCart(p: StoreProduct) {
-    const variant = p.variants.length ? selectedVariant[p.id] ?? p.variants[0]! : null;
-    const key = `${p.id}::${variant ?? ""}`;
-    setCart((prev) => {
-      const idx = prev.findIndex((i) => i.key === key);
-      if (idx >= 0) {
-        return prev.map((i, k) => (k === idx ? { ...i, quantity: Math.min(99, i.quantity + 1) } : i));
-      }
-      return [...prev, { key, productId: p.id, name: p.name, variant, price: p.price, quantity: 1 }];
-    });
+  async function share(p?: StoreProduct) {
+    const url = `${window.location.origin}/store/${store.slug}${p ? `?p=${p.id}` : ""}`;
+    const text = p ? t("shareProductText", { name: p.name, price: price(p.price), shop: store.name }) : t("shareText", { shop: store.name });
+    if (navigator.share) return void navigator.share({ title: p?.name ?? store.name, text, url }).catch(() => {});
+    await navigator.clipboard.writeText(url).then(() => toast.success(t("linkCopied")), () => toast.error(t("linkFailed")));
   }
 
-  function changeQty(key: string, delta: number) {
-    setCart((prev) =>
-      prev
-        .map((i) => (i.key === key ? { ...i, quantity: i.quantity + delta } : i))
-        .filter((i) => i.quantity > 0),
-    );
-  }
-
-  function itemQty(p: StoreProduct) {
-    const variant = p.variants.length ? selectedVariant[p.id] ?? p.variants[0]! : null;
-    return cart.find((i) => i.key === `${p.id}::${variant ?? ""}`)?.quantity ?? 0;
-  }
-
-  async function checkout(e: React.FormEvent) {
-    e.preventDefault();
-    if (!cart.length) return;
-    setPlacing(true);
-    try {
-      const res = await fetch(`/api/public/store/${encodeURIComponent(store.slug)}/order`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName: customerName.trim() || undefined,
-          customerPhone: customerPhone.trim() || undefined,
-          customerNote: customerNote.trim() || undefined,
-          items: cart.map((i) => ({ productId: i.productId, variant: i.variant, quantity: i.quantity })),
-        }),
+  function add(p: StoreProduct, variant: string | null, quantity: number, from: Element | null) {
+    cart.add(p, variant, quantity);
+    // The photo drops onto the slip at the bottom
+    const src = p.images[0];
+    if (!from || !src || calm()) return;
+    const a = from.getBoundingClientRect();
+    const ghost = Object.assign(document.createElement("img"), { src, alt: "" });
+    Object.assign(ghost.style, { position: "fixed", zIndex: "60", left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, objectFit: "cover", pointerEvents: "none", borderRadius: "6px" });
+    document.body.append(ghost);
+    const x = window.innerWidth / 2 - (a.left + a.width / 2);
+    const y = window.innerHeight - 40 - (a.top + a.height / 2);
+    ghost
+      .animate([{ transform: "none", opacity: 1 }, { transform: `translate(${x}px, ${y}px) scale(${44 / a.width}) rotate(-8deg)`, opacity: 0.6 }], { duration: 480, easing: "cubic-bezier(0.5, -0.1, 0.7, 1)" })
+      .finished.finally(() => {
+        ghost.remove();
+        slipBar.current?.animate([{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 300, easing: "ease-out" });
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Order failed");
-      toast.success(`Order #${json.orderNumber} ready! Opening WhatsApp...`);
-      setCart([]);
-      setCartOpen(false);
-      window.open(json.whatsappUrl, "_blank", "noopener,noreferrer");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not place order");
-    } finally {
-      setPlacing(false);
-    }
   }
+
+  const tab = (active: boolean) =>
+    cn("h-11 shrink-0 border-b-[3px] px-1 text-base font-semibold transition-colors", active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground");
 
   return (
-    <div className="min-h-screen bg-muted/25 pb-28">
-      {/* Header */}
-      <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
-          {store.logoUrl ? (
-            <img src={store.logoUrl} alt={store.name} className="size-11 rounded-xl border object-cover" />
-          ) : (
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">
-              {store.name.slice(0, 1).toUpperCase()}
-            </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-1.5 truncate text-base font-extrabold tracking-tight sm:text-lg">
-              <span className="truncate">{store.name}</span>
-              <BadgeCheck className="size-4 shrink-0 text-emerald-600" aria-label="Verified store" />
-            </h1>
-            {store.description && <p className="truncate text-xs text-muted-foreground">{store.description}</p>}
+    <div className="min-h-dvh bg-background pb-32" style={boardVars(store.boardColor)}>
+      <header>
+        <Signboard name={store.name} color={store.boardColor} as="h1" className="sm:px-10">
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pb-1">
+            {store.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- the shop's own logo, any host
+              <img src={store.logoUrl} alt="" className="size-9 rounded-full bg-white object-cover" />
+            )}
+            {store.description && <p className="text-lg leading-snug font-medium text-balance">{store.description}</p>}
           </div>
-          <a
-            href={`https://wa.me/${store.whatsappNumber}`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-          >
-            <MessageCircle className="size-3.5" />
-            <span className="hidden sm:inline">Chat</span>
-          </a>
-        </div>
+        </Signboard>
+        {/* The shutter, rolled up under the board */}
+        <div className="shutter h-4" aria-hidden />
+        <div className="shutter-foot" aria-hidden />
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-4 px-4 pt-4">
-        {/* Search */}
-        <div className="relative">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search in ${store.name}...`} className="bg-background ps-9" />
+      <div className="relative overflow-clip">
+        <div className="absolute inset-x-0 top-0 z-30 h-dvh shutter-up" aria-hidden>
+          <div className="shutter h-[calc(100%-16px)]" />
+          <div className="shutter-foot" />
         </div>
 
-        {/* Category pills */}
-        {store.categories.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => setActiveCat("all")}
-              className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors", activeCat === "all" ? "bg-foreground text-background" : "border bg-background text-muted-foreground")}
-            >
-              All ({store.products.length})
-            </button>
-            {store.categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setActiveCat(c.id)}
-                className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors", activeCat === c.id ? "bg-foreground text-background" : "border bg-background text-muted-foreground")}
-              >
-                {c.name}
-              </button>
-            ))}
+        <nav className="sticky top-0 z-20 border-b bg-background" aria-label={t("shelves")}>
+          <div className="mx-auto flex max-w-6xl items-center gap-1 px-4">
+            {searching ? (
+              <div className="flex h-12 flex-1 items-center gap-2">
+                <Search className="size-5 shrink-0 text-muted-foreground" />
+                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchPlaceholder")} aria-label={t("search")} className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none" />
+                <button type="button" className="flex size-11 items-center justify-center" aria-label={t("closeSearch")} onClick={() => rearrange(() => { setQuery(""); setSearching(false); })}><X className="size-5" /></button>
+              </div>
+            ) : (
+              <>
+                <div className="flex h-12 min-w-0 flex-1 items-end gap-5 overflow-x-auto [scrollbar-width:none]">
+                  <button type="button" aria-pressed={!category} className={tab(!category)} onClick={() => rearrange(() => setCategory(null))}>{t("all")}</button>
+                  {categories.map((c) => (
+                    <button key={c.id} type="button" aria-pressed={category === c.id} className={tab(category === c.id)} onClick={() => rearrange(() => setCategory(c.id))}>{c.name}</button>
+                  ))}
+                </div>
+                <button type="button" className="flex size-11 shrink-0 items-center justify-center" aria-label={t("search")} onClick={() => setSearching(true)}><Search className="size-5" /></button>
+                <LanguageSwitch />
+                <button type="button" className="flex size-11 shrink-0 items-center justify-center" aria-label={t("share")} onClick={() => share()}><Share2 className="size-5" /></button>
+                <a href={`https://wa.me/${store.whatsappNumber}`} target="_blank" rel="noreferrer" className="-me-2 flex size-11 shrink-0 items-center justify-center text-[#0c7a43]" aria-label={t("chat", { shop: store.name })}><MessageCircle className="size-6" /></a>
+              </>
+            )}
           </div>
-        )}
+        </nav>
 
-        {/* Product Grid */}
-        {filtered.length === 0 ? (
-          <div className="rounded-xl border bg-background py-16 text-center text-sm text-muted-foreground">No items found.</div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {filtered.map((p) => {
-              const qty = itemQty(p);
-              const activeVar = p.variants.length ? selectedVariant[p.id] ?? p.variants[0]! : null;
-              const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
-              return (
-                <div key={p.id} className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                  <div className="relative aspect-[4/5] overflow-hidden bg-muted">
-                    {p.images[0] ? (
-                      <img src={p.images[0]} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-muted-foreground"><Package className="size-8" /></div>
-                    )}
-                    {off > 0 && (
-                      <span className="absolute start-2.5 top-2.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-white shadow-xs">{off}% OFF</span>
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col gap-2.5 p-3.5">
-                    <div>
-                      <h2 className="line-clamp-2 text-[14px] font-semibold leading-snug tracking-tight">{p.name}</h2>
-                      {p.description && <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{p.description}</p>}
-                    </div>
-
-                    {p.variants.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {p.variants.map((v) => (
-                          <button
-                            key={v}
-                            type="button"
-                            onClick={() => setSelectedVariant((prev) => ({ ...prev, [p.id]: v }))}
-                            className={cn(
-                              "rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors",
-                              activeVar === v ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-foreground/30",
-                            )}
-                          >
-                            {v}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
-                      <div className="tabular-nums">
-                        <span className="text-[15px] font-extrabold text-foreground">{sym(store.currency)}{p.price.toLocaleString("en-IN")}</span>
-                        {p.compareAtPrice && p.compareAtPrice > p.price && (
-                          <span className="ms-1.5 text-xs text-muted-foreground line-through">{sym(store.currency)}{p.compareAtPrice.toLocaleString("en-IN")}</span>
+        <main className="mx-auto max-w-6xl sm:px-4 sm:pt-4">
+          {visible.length === 0 ? (
+            <div className="px-6 py-20 text-center">
+              <p className="text-xl font-bold">{store.products.length ? t("noMatch") : t("empty")}</p>
+              <p className="mt-1 text-base text-muted-foreground">{store.products.length ? t("noMatchText") : t("emptyText")}</p>
+              <a href={`https://wa.me/${store.whatsappNumber}${query.trim() ? `?text=${encodeURIComponent(t("askMessage", { query: query.trim() }))}` : ""}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-12 items-center gap-2 rounded-md bg-[#0c7a43] px-5 text-base font-bold text-white"><MessageCircle className="size-5" /> {t("ask")}</a>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 sm:bg-transparent lg:grid-cols-4">
+              {visible.map((p) => {
+                const count = cart.items.filter((i) => i.productId === p.id).reduce((s, i) => s + i.quantity, 0);
+                const saving = savingOf(p);
+                return (
+                  <li key={p.id} className="flex flex-col bg-background" style={{ viewTransitionName: `p-${p.id}` }}>
+                    <button type="button" onClick={() => open(`?p=${p.id}`)} className="group flex flex-1 flex-col text-start focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">
+                      <span className="relative block aspect-[4/5] w-full overflow-hidden bg-muted">
+                        {p.images[0] ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- photos come from any host the shop uses
+                          <img src={p.images[0]} alt="" loading="lazy" data-photo className="h-full w-full object-cover transition-transform duration-150 group-active:scale-[0.98]" />
+                        ) : (
+                          <span className="flex h-full items-center justify-center text-muted-foreground"><Package className="size-8" /></span>
                         )}
-                      </div>
-                      {qty === 0 ? (
-                        <Button size="sm" className="h-9 rounded-lg px-3 text-xs font-semibold" onClick={() => addToCart(p)}>
-                          <Plus className="size-3.5" /> Add
-                        </Button>
-                      ) : (
-                        <div className="flex h-9 items-center gap-1 rounded-lg border border-primary/30 bg-primary/5 px-1">
-                          <button type="button" onClick={() => changeQty(`${p.id}::${activeVar ?? ""}`, -1)} className="p-1.5 text-primary" aria-label="Decrease quantity"><Minus className="size-3.5" /></button>
-                          <span className="min-w-5 text-center text-xs font-bold tabular-nums">{qty}</span>
-                          <button type="button" onClick={() => changeQty(`${p.id}::${activeVar ?? ""}`, 1)} className="p-1.5 text-primary" aria-label="Increase quantity"><Plus className="size-3.5" /></button>
+                        <span className="absolute start-2 bottom-2 drop-shadow-md">
+                          <span className="price-tag flex items-baseline gap-1.5 text-foreground tabular-nums">
+                            <span className="narrow text-xl leading-7 font-extrabold">{price(p.price)}</span>
+                            {saving > 0 && <s className="narrow text-sm text-muted-foreground">{price(p.compareAtPrice!)}</s>}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="block px-3 pt-3 sm:px-0">
+                        <span className="line-clamp-2 text-base leading-snug font-semibold">{p.name}</span>
+                        <span className="block truncate text-sm text-muted-foreground">
+                          {p.variants.length ? variantsLine(p.variants) : p.description}
+                        </span>
+                        {p.stock !== null && p.stock <= 5 && (
+                          <span className="mt-0.5 block text-sm font-semibold text-destructive">{t("stockLeft", { count: p.stock })}</span>
+                        )}
+                      </span>
+                    </button>
+                    <div className="p-3 sm:px-0">
+                      {count > 0 && !p.variants.length ? (
+                        <div className="flex h-11 items-center justify-between rounded-md bg-primary text-primary-foreground">
+                          <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), -1)} className="flex h-full w-12 items-center justify-center" aria-label={t("lessNamed", { name: p.name })}><Minus className="size-4" /></button>
+                          <span className="text-lg font-bold tabular-nums" aria-live="polite">{count}</span>
+                          <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), 1)} className="flex h-full w-12 items-center justify-center" aria-label={t("moreNamed", { name: p.name })}><Plus className="size-4" /></button>
                         </div>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={t("addNamed", { name: p.name })}
+                          onClick={(e) => (p.variants.length ? open(`?p=${p.id}`) : add(p, null, 1, e.currentTarget.closest("li")!.querySelector("[data-photo]")))}
+                          className={cn("h-11 w-full rounded-md border-2 border-primary text-base font-bold transition-[background-color,color,transform] active:scale-[0.97]", count ? "bg-primary text-primary-foreground" : "text-primary hover:bg-primary hover:text-primary-foreground")}
+                        >
+                          {count ? t("addedMore", { count }) : t("add")}
+                        </button>
                       )}
                     </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </main>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </main>
+      </div>
 
-      {/* Trust Footer */}
-      <footer className="mx-auto mt-10 flex max-w-5xl flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t px-4 py-6 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-4 text-emerald-600" /> Verified WhatsApp Store</span>
-        <span className="inline-flex items-center gap-1.5"><Sparkles className="size-4 text-emerald-600" /> Direct Chat Ordering</span>
-        <span className="inline-flex items-center gap-1.5"><MessageCircle className="size-4 text-emerald-600" /> Zero Hidden Charges</span>
-      </footer>
-
-      {/* Sticky Bottom Cart Bar */}
-      {totalItems > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur">
-          <div className="mx-auto max-w-5xl">
-            <Button onClick={() => setCartOpen(true)} className="flex h-12 w-full items-center justify-between rounded-xl bg-emerald-600 px-4 text-white hover:bg-emerald-700">
-              <span className="flex items-center gap-2 text-sm font-semibold">
-                <ShoppingBag className="size-4" />
-                {totalItems} {totalItems === 1 ? "item" : "items"} · {sym(store.currency)}{totalAmount.toLocaleString("en-IN")}
+      {cart.count > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30">
+          <button ref={slipBar} type="button" onClick={() => open("?order=1")} className="slip-shadow slip-in mx-auto block w-full max-w-lg bg-white text-start" aria-label={t("openOrder", { items: t("items", { count: cart.count }), total: price(cart.total) })}>
+            <span className="slip-torn-top block -translate-y-[6px]" />
+            <span className="flex items-center gap-3 px-4 pt-1 pb-[max(0.9rem,env(safe-area-inset-bottom))]">
+              <span className="flex -space-x-4">
+                {cart.items.slice(-3).map((i) => (
+                  <span key={i.key} className="slip-in size-11 overflow-hidden rounded-md border-2 border-white bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- photos come from any host the shop uses */}
+                    {i.image && <img src={i.image} alt="" className="h-full w-full object-cover" />}
+                  </span>
+                ))}
               </span>
-              <span className="text-sm font-bold">Order on WhatsApp →</span>
-            </Button>
-          </div>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block text-sm text-muted-foreground">{t("items", { count: cart.count })}</span>
+                <span key={cart.total} className="slip-bump narrow inline-block text-2xl font-extrabold tabular-nums">{price(cart.total)}</span>
+              </span>
+              <span className="rounded-md bg-primary px-4 py-3 text-base font-bold text-primary-foreground">{t("seeOrder")}</span>
+            </span>
+          </button>
         </div>
       )}
 
-      {/* Checkout Sheet */}
-      <Sheet open={cartOpen} onOpenChange={setCartOpen}>
-        <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>Your Order ({totalItems})</SheetTitle>
-          </SheetHeader>
-          <div className="flex-1 space-y-3 overflow-y-auto py-4">
-            {cart.map((item) => (
-              <div key={item.key} className="flex items-center justify-between gap-2 rounded-lg border p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{item.name}</p>
-                  {item.variant && <p className="text-xs text-muted-foreground">{item.variant}</p>}
-                  <p className="text-xs font-medium text-primary">{sym(store.currency)}{item.price * item.quantity}</p>
-                </div>
-                <div className="flex items-center gap-1 rounded-md border px-1">
-                  <button type="button" onClick={() => changeQty(item.key, -1)} className="p-1"><Minus className="size-3.5" /></button>
-                  <span className="min-w-5 text-center text-xs font-bold">{item.quantity}</span>
-                  <button type="button" onClick={() => changeQty(item.key, 1)} className="p-1"><Plus className="size-3.5" /></button>
-                </div>
-                <button type="button" onClick={() => changeQty(item.key, -item.quantity)} className="text-muted-foreground hover:text-destructive"><X className="size-4" /></button>
-              </div>
-            ))}
+      <Sheet open={!!product} onOpenChange={(o) => !o && close()}>
+        <SheetContent side="bottom" style={boardVars(store.boardColor)} className="mx-auto max-h-[94dvh] gap-0 overflow-hidden rounded-t-xl sm:max-w-3xl [&>[data-slot=sheet-close]]:size-10 [&>[data-slot=sheet-close]]:rounded-full [&>[data-slot=sheet-close]]:bg-background">
+          {shown && (
+            <ProductSheet
+              key={shown.id}
+              product={shown}
+              price={price}
+              onShare={() => share(shown)}
+              onAdd={(variant, quantity, photo) => {
+                add(shown, variant, quantity, photo);
+                close();
+              }}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
 
-            <form id="wa-checkout" onSubmit={checkout} className="space-y-3 border-t pt-4">
-              <div><Label htmlFor="c-name">Your Name</Label><Input id="c-name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Rahul Sharma" required /></div>
-              <div><Label htmlFor="c-phone">WhatsApp Number</Label><Input id="c-phone" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="9876543210" required /></div>
-              <div><Label htmlFor="c-note">Address / Delivery Note (optional)</Label><Textarea id="c-note" value={customerNote} onChange={(e) => setCustomerNote(e.target.value)} rows={2} placeholder="House no., landmark..." /></div>
-            </form>
-          </div>
-          <div className="border-t pt-3">
-            <div className="mb-3 flex items-center justify-between text-base font-bold">
-              <span>Total</span>
-              <span>{sym(store.currency)}{totalAmount.toLocaleString("en-IN")}</span>
-            </div>
-            <Button form="wa-checkout" type="submit" disabled={placing || !cart.length} className="h-11 w-full bg-emerald-600 text-white hover:bg-emerald-700">
-              <MessageCircle className="size-4" />
-              {placing ? "Creating order..." : "Send Order on WhatsApp"}
-            </Button>
-          </div>
+      <Sheet open={slipOpen} onOpenChange={(o) => !o && close()}>
+        <SheetContent side="bottom" style={boardVars(store.boardColor)} className="mx-auto gap-0 overflow-hidden rounded-t-xl data-[side=bottom]:h-[94dvh] sm:max-w-lg [&>[data-slot=sheet-close]]:top-7 [&>[data-slot=sheet-close]]:right-6 [&>[data-slot=sheet-close]]:size-10">
+          <OrderSlip store={store} cart={cart} price={price} onClose={close} onStale={() => router.refresh()} />
         </SheetContent>
       </Sheet>
     </div>

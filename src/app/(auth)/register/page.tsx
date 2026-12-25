@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
+import { pageTitle } from "@/i18n/page-title";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { isDemo } from "@/lib/demo/mode";
 import { RegisterForm } from "./register-form";
 
-export const metadata: Metadata = { title: "Create account" };
+export const generateMetadata = pageTitle("auth.createAccount");
 
 export default async function RegisterPage() {
   // The live demo has ready-made accounts instead

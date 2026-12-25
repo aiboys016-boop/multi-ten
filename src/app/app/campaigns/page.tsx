@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { orgDb } from "@/lib/tenancy";
 import { CampaignsList } from "./campaigns-list";
 
-export const metadata: Metadata = { title: "Campaigns" };
+export const generateMetadata = pageTitle("nav.campaigns");
 
 export default async function CampaignsPage() {
   const session = await requireOrg();

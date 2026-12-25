@@ -190,7 +190,7 @@ export function CampaignReport({ campaign: c, ctx, onChanged }: { campaign: Camp
             <span>{pct(processed, s.total)}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={processed} aria-valuemin={0} aria-valuemax={s.total}>
-            <div className="h-full bg-primary transition-all" style={{ width: pct(processed, s.total) }} />
+            <div className="h-full w-full origin-left bg-primary transition-transform" style={{ transform: `scaleX(${processed / s.total})` }} />
           </div>
         </div>
       )}

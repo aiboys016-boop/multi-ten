@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { SUGGESTED_MODELS } from "@/lib/ai/providers";
 import { AiSettings } from "./ai-settings";
 
-export const metadata: Metadata = { title: "AI assistant" };
+export const generateMetadata = pageTitle("aiSettings.title");
 
 export default async function AiSettingsPage() {
   const session = await requireOrg();

@@ -70,8 +70,8 @@ export function MessageBubble({ m, quoted, onReply }: { m: MessageItem; quoted?:
     <div className={cn("group flex", outbound ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "relative max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-xs sm:max-w-[70%]",
-          outbound ? "rounded-ee-sm bg-primary/10" : "rounded-es-sm border bg-background",
+          "relative max-w-[82%] rounded-xl px-3.5 py-2 text-base leading-snug shadow-xs sm:max-w-[70%]",
+          outbound ? "rounded-ee-none bg-[#d8f3cf] text-[#12240f]" : "rounded-es-none bg-background",
           m.status === "FAILED" && "border border-destructive/40",
         )}
       >
@@ -80,7 +80,7 @@ export function MessageBubble({ m, quoted, onReply }: { m: MessageItem; quoted?:
             <span className="line-clamp-2">{quoted.body ?? t("attachment")}</span>
           </div>
         )}
-        {m.type === "TEMPLATE" && <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t("template")}</div>}
+        {m.type === "TEMPLATE" && <div className="mb-1 text-[11px] font-medium text-muted-foreground">{t("template")}</div>}
         {m.media && <div className="mb-1">{<Media m={m} />}</div>}
         {location?.latitude != null && (
           <a
@@ -96,24 +96,24 @@ export function MessageBubble({ m, quoted, onReply }: { m: MessageItem; quoted?:
         {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
         {!outbound && m.body && (m.type === "TEXT" || m.type === "INTERACTIVE") && <TranslateMessage messageId={m.id} />}
         {m.type === "UNSUPPORTED" && <p className="italic text-muted-foreground">{t("unsupported")}</p>}
-        <div className="mt-1 flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
+        <div className="mt-0.5 flex items-center justify-end gap-1.5 text-[13px] text-foreground/60">
           {outbound && m.sentBy && <span className="truncate">{m.sentBy.name} ·</span>}
           {outbound && !m.sentBy && automated && (
             <span className="inline-flex items-center gap-0.5">
-              {automated === "ai" ? <Sparkles className="size-3 text-fuchsia-600" /> : <Bot className="size-3" />}
+              {automated === "ai" ? <Sparkles className="size-3 text-muted-foreground" /> : <Bot className="size-3" />}
               {t(automated === "ai" ? "sentByAi" : "sentByBot")} ·
             </span>
           )}
           <time dateTime={m.createdAt}>{format.dateTime(new Date(m.createdAt), { hour: "numeric", minute: "2-digit" })}</time>
           {outbound && <StatusIcon status={m.status} error={m.error} />}
         </div>
-        {m.status === "FAILED" && m.error && <p className="mt-1 text-xs text-destructive">{m.error}</p>}
+        {m.status === "FAILED" && m.error && <p className="mt-1 text-sm text-destructive">{m.error}</p>}
         {onReply && (
           <button
             type="button"
             onClick={onReply}
             className={cn(
-              "absolute top-1 hidden rounded-full border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground group-hover:block",
+              "absolute top-1 hidden rounded-full border bg-background p-1 text-muted-foreground shadow-sm hover:text-foreground group-hover:block focus-visible:block pointer-coarse:block",
               outbound ? "-start-8" : "-end-8",
             )}
             aria-label={t("reply")}

@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@/i18n/page-title";
 import { requireOrg, roleAtLeast } from "@/lib/auth/session";
 import { ensureDefaultPipeline, listPipelines } from "@/lib/crm/pipelines";
 import { orgDb } from "@/lib/tenancy";
 import { DealsBoard } from "./deals-board";
 
-export const metadata: Metadata = { title: "Deals" };
+export const generateMetadata = pageTitle("nav.deals");
 
 export default async function DealsPage({ searchParams }: PageProps<"/app/deals">) {
   const session = await requireOrg();

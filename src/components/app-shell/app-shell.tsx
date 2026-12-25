@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Check, ChevronsUpDown, LogOut, Menu, Plus, ShieldCheck } from "lucide-react";
+import { LanguageSwitch } from "@/components/language-switch";
 import { Brand } from "@/components/brand";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () => void 
   const t = useTranslations("nav");
   const pathname = usePathname();
   return (
-    <nav className="grid gap-1 p-3">
+    <nav className="grid gap-0.5 p-3 ps-2">
       {APP_NAV.filter((item) => !item.minRole || ROLE_RANK[role] >= ROLE_RANK[item.minRole]).map((item) => {
         const active = item.href === "/app" ? pathname === "/app" : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
@@ -61,8 +62,8 @@ function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () => void 
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              "flex items-center gap-3 rounded-md border-s-4 px-3 py-2 text-[15px] font-medium transition-colors",
+              active ? "border-sidebar-primary bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "border-transparent hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
             )}
           >
             <Icon className="size-4 shrink-0" />
@@ -99,12 +100,12 @@ export function AppShell({ brand, user, org, role, orgs, notice, children }: She
 
   const orgSwitcher = (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted">
+      <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md border border-sidebar-border px-3 py-2 text-left text-[15px] text-sidebar-accent-foreground hover:bg-sidebar-accent">
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{org.name}</span>
-          <span className="block text-xs text-muted-foreground">{t(`role.${role}`)}</span>
+          <span className="block text-xs text-sidebar-foreground">{t(`role.${role}`)}</span>
         </span>
-        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+        <ChevronsUpDown className="size-4 shrink-0 text-sidebar-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="start">
         <DropdownMenuGroup>
@@ -126,13 +127,13 @@ export function AppShell({ brand, user, org, role, orgs, notice, children }: She
   );
 
   const sidebar = (onNavigate?: () => void) => (
-    <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center border-b px-4">
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex h-14 items-center border-b border-sidebar-border px-4 text-sidebar-accent-foreground">
         <Link href="/app" onClick={onNavigate}>
           <Brand appName={brand.appName} logoUrl={brand.logoUrl} />
         </Link>
       </div>
-      <div className="border-b p-3">{orgSwitcher}</div>
+      <div className="border-b border-sidebar-border p-3">{orgSwitcher}</div>
       <div className="flex-1 overflow-y-auto">
         <SidebarNav role={role} onNavigate={onNavigate} />
       </div>
@@ -142,11 +143,11 @@ export function AppShell({ brand, user, org, role, orgs, notice, children }: She
   return (
     <div className="min-h-screen bg-muted/30">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e bg-background lg:block print:hidden">{sidebar()}</aside>
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 lg:block print:hidden">{sidebar()}</aside>
 
       {/* Mobile drawer */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-72 p-0">
+        <SheetContent side="left" className="w-72 p-0 [&>[data-slot=sheet-close]]:text-sidebar-foreground">
           <SheetTitle className="sr-only">{t("menu")}</SheetTitle>
           {sidebar(() => setMobileOpen(false))}
         </SheetContent>
@@ -167,6 +168,7 @@ export function AppShell({ brand, user, org, role, orgs, notice, children }: She
                 {t("admin")}
               </Link>
             )}
+            <LanguageSwitch />
             <DropdownMenu>
               <DropdownMenuTrigger className="rounded-full" aria-label={t("account")}>
                 <Avatar className="size-8">
