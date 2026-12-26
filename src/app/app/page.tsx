@@ -19,7 +19,7 @@ export default async function DashboardPage() {
   const dateTitle = new Intl.DateTimeFormat((await getLocale()) === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: session.org.timezone }).format(new Date());
   const tdb = orgDb(session.org.id);
   const weekAgo = daysAgo(7);
-  const [members, pendingInvites, numbers, contacts, newContacts, openChats, openDeals, tasksDue, deals, campaigns, store] = await Promise.all([
+  const [members, pendingInvites, numbers, contacts, newContacts, openChats, openDeals, tasksDue, deals, campaigns, store, totalStoreOrders] = await Promise.all([
     tdb.membership.count(),
     tdb.invitation.count({ where: { acceptedAt: null, expiresAt: { gt: new Date() } } }),
     tdb.whatsAppAccount.count(),
@@ -32,8 +32,24 @@ export default async function DashboardPage() {
     tdb.campaign.count({ where: { status: { not: "DRAFT" } } }),
     db.store.findUnique({
       where: { orgId: session.org.id },
-      select: { name: true, boardColor: true, isActive: true, _count: { select: { orders: { where: { status: { in: ["PENDING", "SENT_TO_WHATSAPP"] } } } } } },
+      select: {
+        name: true,
+        slug: true,
+        city: true,
+        description: true,
+        boardColor: true,
+        isActive: true,
+        upiId: true,
+        categories: { take: 3, orderBy: { name: "asc" }, select: { name: true } },
+        _count: {
+          select: {
+            orders: { where: { status: { in: ["PENDING", "SENT_TO_WHATSAPP"] } } },
+            products: { where: { isAvailable: true } },
+          },
+        },
+      },
     }),
+    db.storeOrder.count({ where: { store: { orgId: session.org.id } } }),
   ]);
   const newOrders = store?._count.orders ?? 0;
 
@@ -52,6 +68,8 @@ export default async function DashboardPage() {
       hint: t("dealCount", { count: openDeals._count._all }),
       href: "/app/deals",
     },
+    { label: "Total Orders", value: totalStoreOrders.toLocaleString("en-IN"), hint: newOrders > 0 ? `${newOrders} pending` : "All caught up", href: "/app/store" },
+    { label: "Live Products", value: (store?._count.products ?? 0).toLocaleString("en-IN"), hint: store?.upiId ? "UPI Ready" : "WhatsApp Orders", href: "/app/store" },
   ];
 
   // Getting-started checklist; later milestones add steps (first campaign, first flow, ...)
@@ -64,9 +82,55 @@ export default async function DashboardPage() {
     { done: campaigns > 0, label: t("stepFirstCampaign"), href: "/app/campaigns" },
   ];
 
+  // Simple 3-step shopkeeper readiness bar
+  const shopChecklist = [
+    { done: Boolean(store?.city), label: "1. Shop name, city & WhatsApp", href: "/app/store?setup=1" },
+    { done: (store?._count.products ?? 0) > 0, label: "2. Add your first product", href: "/app/store" },
+    { done: Boolean(store?.upiId), label: "3. Add UPI ID & share link", href: "/app/store" },
+  ];
+  const shopReadyCount = shopChecklist.filter((x) => x.done).length;
+
   return (
     <div className="grid gap-8">
-      <h1 className="text-3xl font-semibold">{dateTitle}</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-3xl font-semibold">{dateTitle}</h1>
+        {store && (
+          <a
+            href={`/store/${store.slug}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border bg-white px-3.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
+          >
+            View Live Shop <ArrowRight className="size-4" />
+          </a>
+        )}
+      </div>
+
+      {shopReadyCount < 3 && (
+        <Card className="border-primary/30 bg-white">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Finish setting up your shop ({shopReadyCount}/3)</CardTitle>
+            <CardDescription>Complete these 3 quick steps so local buyers can find and pay you directly.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {shopChecklist.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md border px-3 py-2.5 text-sm font-medium transition-colors",
+                    item.done ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-border bg-background hover:border-primary",
+                  )}
+                >
+                  {item.done ? <CheckCircle2 className="size-4 shrink-0" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-labelledby="waiting">
@@ -88,16 +152,27 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section aria-label={t("yourShop")} className="overflow-hidden rounded-md">
+        <section aria-label={t("yourShop")} className="overflow-hidden rounded-lg border-2 bg-card shadow-xs">
           <Signboard name={store?.name ?? session.org.name} color={store?.boardColor ?? "kajal"} size="sm" />
           <div className={cn("shutter", store?.isActive ? "h-3" : "h-16")} aria-hidden />
           <div className="shutter-foot" aria-hidden />
-          <div className="border-x-2 border-b-2 bg-card p-4">
+          <div className="space-y-3 p-4">
             {store ? (
-              <Link href="/app/store" className="flex items-center justify-between text-lg font-bold underline-offset-4 hover:underline">
-                <span className={store.isActive ? "text-emerald-700" : "text-muted-foreground"}>{store.isActive ? t("shopOpen") : t("shopClosed")}</span>
-                {t("goToShop")}
-              </Link>
+              <>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold">
+                    {store.categories.map((c) => c.name).join(" · ") || "Online Store"}
+                  </span>
+                  {store.upiId && (
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">UPI</span>
+                  )}
+                </div>
+                {store.description && <p className="line-clamp-2 text-xs text-muted-foreground">{store.description}</p>}
+                <Link href="/app/store" className="flex items-center justify-between border-t pt-3 text-base font-bold underline-offset-4 hover:underline">
+                  <span className={store.isActive ? "text-emerald-700" : "text-muted-foreground"}>{store.isActive ? t("shopOpen") : t("shopClosed")}</span>
+                  {t("goToShop")}
+                </Link>
+              </>
             ) : (
               <>
                 <p className="text-lg font-bold">{t("noShop")}</p>
@@ -111,12 +186,12 @@ export default async function DashboardPage() {
 
       <section aria-labelledby="business">
         <h2 id="business" className="border-b-4 border-foreground pb-1 text-lg font-semibold">{t("business")}</h2>
-        <div className="grid sm:grid-cols-2 sm:divide-x">
+        <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {stats.map((s) => (
-            <Link key={s.label} href={s.href} className="group py-4 sm:px-6 sm:first:ps-0">
-              <span className="text-base text-muted-foreground group-hover:text-foreground">{s.label}</span>
-              <span className="block truncate text-3xl font-extrabold tabular-nums">{s.value}</span>
-              {s.hint && <span className="text-sm text-muted-foreground">{s.hint}</span>}
+            <Link key={s.label} href={s.href} className="group rounded-lg border bg-card p-4 transition-colors hover:border-primary">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground group-hover:text-foreground">{s.label}</span>
+              <span className="mt-1 block truncate text-3xl font-extrabold tabular-nums">{s.value}</span>
+              {s.hint && <span className="text-xs text-muted-foreground">{s.hint}</span>}
             </Link>
           ))}
         </div>

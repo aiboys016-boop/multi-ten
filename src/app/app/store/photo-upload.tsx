@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ImagePlus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { resolveDriveImage } from "@/lib/store/drive";
 import { cn } from "@/lib/utils";
 
 const MAX_SIDE = 1200;
@@ -101,7 +102,17 @@ export function PhotoUpload({ label, value, onChange, onBusyChange, disabled }: 
           </div>
         )}
       </div>
-      {linkMode && !value && <Input type="url" placeholder="https://..." aria-label={t("link", { label })} onBlur={(e) => e.target.value.trim() && onChange(e.target.value.trim())} />}
+      {linkMode && !value && (
+        <Input
+          type="url"
+          placeholder="https://... or Google Drive share link"
+          aria-label={t("link", { label })}
+          onBlur={(e) => {
+            const next = resolveDriveImage(e.target.value);
+            if (next) onChange(next);
+          }}
+        />
+      )}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
   );

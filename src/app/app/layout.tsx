@@ -2,8 +2,11 @@ import { AppShell } from "@/components/app-shell/app-shell";
 import type { ShellNotice } from "@/components/app-shell/shell-notice";
 import { requireOrg } from "@/lib/auth/session";
 import { getEntitlements, type Entitlements } from "@/lib/billing/entitlements";
+import { db } from "@/lib/db";
 import { getBranding } from "@/lib/settings";
 import { demoResetHours, isDemo } from "@/lib/demo/mode";
+import { orgDb } from "@/lib/tenancy";
+import { endOfDayIn } from "@/lib/time";
 
 const DAY = 86_400_000;
 
@@ -19,7 +22,13 @@ function billingNotice(e: Entitlements): ShellNotice | null {
 
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const [session, brand] = await Promise.all([requireOrg(), getBranding()]);
-  const ent = await getEntitlements(session.org.id);
+  const tdb = orgDb(session.org.id);
+  const [ent, openChats, pendingOrders, tasksDue] = await Promise.all([
+    getEntitlements(session.org.id),
+    tdb.conversation.count({ where: { status: "OPEN" } }).catch(() => 0),
+    db.storeOrder.count({ where: { store: { orgId: session.org.id }, status: { in: ["PENDING", "SENT_TO_WHATSAPP"] } } }).catch(() => 0),
+    tdb.task.count({ where: { assigneeId: session.user.id, completedAt: null, dueAt: { lte: endOfDayIn(session.org.timezone, new Date()) } } }).catch(() => 0),
+  ]);
   const notice: ShellNotice | null = session.impersonatorId
     ? { kind: "impersonating", name: session.user.name, email: session.user.email }
     : isDemo()
@@ -32,6 +41,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       org={{ id: session.org.id, name: session.org.name }}
       role={session.role}
       orgs={session.memberships.map((m) => ({ id: m.org.id, name: m.org.name, role: m.role }))}
+      badges={{ inbox: openChats, store: pendingOrders, tasks: tasksDue }}
       notice={notice}
     >
       {children}

@@ -37,7 +37,7 @@ export function CreateOrgForm() {
       setPending(false);
       return;
     }
-    router.replace("/app");
+    router.replace("/app/store?setup=1");
     router.refresh();
   }
 

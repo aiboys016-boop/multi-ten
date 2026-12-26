@@ -2,6 +2,7 @@ import "server-only";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getEntitlements } from "@/lib/billing/entitlements";
 import { db } from "@/lib/db";
+import { resolveDriveImage, resolveDriveImageOrNull } from "./drive";
 
 const tag = (slug: string) => `store:${slug}`;
 
@@ -23,6 +24,7 @@ export async function getPublicStore(slug: string) {
           name: true,
           slug: true,
           description: true,
+          city: true,
           logoUrl: true,
           currency: true,
           whatsappNumber: true,
@@ -41,7 +43,13 @@ export async function getPublicStore(slug: string) {
       // Thrown, so made-up links don't fill the cache
       if (!store) throw new StoreNotFound();
       const { orgId, isActive, upiId, ...view } = store;
-      return { ...view, takesUpi: !!upiId, open: isActive && !(await getEntitlements(orgId)).locked };
+      return {
+        ...view,
+        logoUrl: resolveDriveImageOrNull(view.logoUrl, 256),
+        products: view.products.map((p) => ({ ...p, images: p.images.map((src) => resolveDriveImage(src, 1200)) })),
+        takesUpi: !!upiId,
+        open: isActive && !(await getEntitlements(orgId)).locked,
+      };
     },
     ["public-store", slug],
     { revalidate: 30, tags: [tag(slug)] },

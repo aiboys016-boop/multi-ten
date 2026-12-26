@@ -202,7 +202,7 @@ export function InstallWizard() {
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <FormMessage type="error">{error}</FormMessage>
-              <Field id="appName" label={t("appName")} defaultValue="CRM for WhatsApp" required maxLength={60} />
+              <Field id="appName" label={t("appName")} defaultValue="DigiDukaan" required maxLength={60} />
               <Field id="appUrl" label={t("appUrl")} value={appUrl} onChange={(e) => setAppUrl(e.target.value)} required hint={t("appUrlHint")} />
               <Field id="name" label={t("adminName")} required maxLength={100} autoComplete="name" />
               <Field id="email" type="email" label={t("adminEmail")} required autoComplete="email" />

@@ -29,6 +29,7 @@ export const PUT = route(async (req) => {
     name: input.name,
     slug: input.slug,
     description: input.description || null,
+    ...(input.city !== undefined ? { city: input.city || null } : {}),
     whatsappNumber,
     currency: input.currency,
     logoUrl: input.logoUrl || null,

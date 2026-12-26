@@ -7,6 +7,7 @@ import { Signboard } from "@/components/store/signboard";
 import { shopTranslator } from "@/i18n/shop";
 import { env } from "@/lib/env";
 import { formatPrice } from "@/lib/store/format";
+import { safeJsonLd } from "@/lib/store/directory";
 import { getPublicStore } from "@/lib/store/public";
 import { shopTexts } from "@/lib/store/visitor";
 import { Storefront } from "./storefront";
@@ -27,7 +28,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     metadataBase: new URL(env().APP_URL),
     title: { absolute: product ? `${title} · ${store.name}` : store.name },
     description,
+    alternates: { canonical: product ? `/store/${store.slug}?p=${encodeURIComponent(product.id)}` : `/store/${store.slug}` },
     openGraph: { title, description, siteName: store.name, type: "website", ...(image ? { images: [image] } : {}) },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
   };
 }
 
@@ -56,8 +59,38 @@ export default async function PublicStorePage({ params }: Props) {
       </main>
     );
   }
+  const baseUrl = env().APP_URL.replace(/\/$/, "");
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    name: store.name,
+    url: `${baseUrl}/store/${store.slug}`,
+    description: store.description || undefined,
+    image: store.logoUrl || store.products.find((x) => x.images[0])?.images[0] || undefined,
+    telephone: `+${store.whatsappNumber}`,
+    ...(store.city ? { address: { "@type": "PostalAddress", addressLocality: store.city, addressCountry: "IN" } } : {}),
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: `${store.name} catalog`,
+      itemListElement: store.products.slice(0, 25).map((p) => ({
+        "@type": "Offer",
+        url: `${baseUrl}/store/${store.slug}?p=${encodeURIComponent(p.id)}`,
+        price: p.price,
+        priceCurrency: store.currency,
+        availability: "https://schema.org/InStock",
+        itemOffered: {
+          "@type": "Product",
+          name: p.name,
+          description: p.description || undefined,
+          sku: p.id,
+          ...(p.images[0] ? { image: p.images[0] } : {}),
+        },
+      })),
+    },
+  };
   return (
     <NextIntlClientProvider {...texts}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
       <Storefront store={store} />
     </NextIntlClientProvider>
   );

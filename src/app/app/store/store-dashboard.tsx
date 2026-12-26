@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
-import { ExternalLink, QrCode } from "lucide-react";
+import { Check, Copy, ExternalLink, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { isMove } from "@/components/store/customer-orders";
 import { Signboard } from "@/components/store/signboard";
@@ -12,10 +12,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { apiFetch } from "@/lib/client/api-client";
+import { useCopy } from "@/lib/client/copy";
 import { useRealtime } from "@/lib/client/realtime";
 import { formatPrice } from "@/lib/store/format";
 import { chatLink } from "@/lib/store/order-text";
 import { cn } from "@/lib/utils";
+import { FinanceTab } from "./finance-tab";
 import { OrdersCounter } from "./orders-counter";
 import { KiranaAdd } from "./kirana-add";
 import { ProductForm } from "./product-form";
@@ -24,7 +26,7 @@ import { ShareShop } from "./share-shop";
 import { ShopSetup, type SettingsInput } from "./shop-setup";
 import type { Category, Order, OrderPayment, OrderStatus, Product, StoreData, StoreSettings } from "./types";
 
-type Tab = "orders" | "products" | "setup";
+type Tab = "orders" | "products" | "finance" | "setup";
 type Pending = { kind: "product" | "category"; id: string; name: string };
 
 const isNew = (o: Order) => o.status === "PENDING" || o.status === "SENT_TO_WHATSAPP";
@@ -36,11 +38,11 @@ function slide(update: () => void) {
   document.startViewTransition(() => flushSync(update));
 }
 
-export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit }: { initialStore: StoreData | null; orgName: string; orgSlug: string; canEdit: boolean }) {
+export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSetup = false }: { initialStore: StoreData | null; orgName: string; orgSlug: string; canEdit: boolean; openSetup?: boolean }) {
   const t = useTranslations("counter");
   const [store, setStore] = useState<StoreData | null>(initialStore);
   // Orders waiting: that is what the shopkeeper came for
-  const [tab, setTab] = useState<Tab>(!initialStore ? "setup" : initialStore.orders.some(isNew) || !canEdit ? "orders" : "products");
+  const [tab, setTab] = useState<Tab>(!initialStore || (openSetup && canEdit) ? "setup" : initialStore.orders.some(isNew) || !canEdit ? "orders" : "products");
   const [adding, setAdding] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -48,6 +50,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit }: { in
   const [kirana, setKirana] = useState(false);
   const [deleting, setDeleting] = useState<Pending | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const { copied, copy } = useCopy();
 
   const price = (amount: number) => formatPrice(amount, store?.currency ?? "INR");
 
@@ -87,8 +90,8 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit }: { in
   async function setOpen(isActive: boolean) {
     if (!store) return;
     setSwitching(true);
-    const { name, slug, description, whatsappNumber, currency, logoUrl, boardColor } = store;
-    const saved = await put({ name, slug, description, whatsappNumber, currency, logoUrl, boardColor, isActive });
+    const { name, slug, description, city, whatsappNumber, currency, logoUrl, boardColor } = store;
+    const saved = await put({ name, slug, description, city, whatsappNumber, currency, logoUrl, boardColor, isActive });
     setSwitching(false);
     if (saved) toast.success(t(isActive ? "shutterUp" : "shutterDown"));
   }
@@ -167,32 +170,106 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit }: { in
   }
 
   const waiting = store?.orders.filter(isNew).length ?? 0;
+  const liveProducts = store?.products.filter((p) => p.isAvailable && (p.stock === null || p.stock > 0)).length ?? 0;
+  const lowStock = store?.products.filter((p) => p.isAvailable && p.stock !== null && p.stock > 0 && p.stock <= 5).length ?? 0;
+  const storeType = store?.categories.map((c) => c.name).slice(0, 3).join(" · ");
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: "orders", label: t("orders"), badge: waiting },
     { id: "products", label: t("products") },
+    { id: "finance", label: "Finance & GST" },
     { id: "setup", label: t("setup") },
   ];
 
   return (
     <div className="grid gap-6">
       {store ? (
-        <header className="overflow-hidden rounded-md">
+        <header className="overflow-hidden rounded-lg border-2 bg-card shadow-xs">
           <Signboard name={store.name} color={store.boardColor} as="h1" size="sm" />
           {/* The shutter is the shop's state: rolled up when open, down when closed */}
           <div className={cn("shutter transition-[height] duration-500 ease-in-out motion-reduce:transition-none", store.isActive ? "h-3" : "h-20")} aria-hidden />
           <div className="shutter-foot" aria-hidden />
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-x-2 border-b-2 bg-card px-4 py-3">
-            <label className="flex items-center gap-3">
-              <Switch checked={store.isActive} disabled={!canEdit || switching} onCheckedChange={setOpen} aria-label={t("shopIsOpen")} />
-              <span className="text-lg font-bold">{store.isActive ? t("open") : t("closed")}</span>
-            </label>
-            <p className="text-base text-muted-foreground">
-              {t.rich("worth", { count: store.orderCount, b: (c) => <strong className="text-foreground tabular-nums">{c}</strong>, v: () => <strong className="text-foreground tabular-nums">{price(store.orderValue)}</strong> })}
-            </p>
-            <div className="flex gap-2 max-sm:w-full sm:ms-auto">
-              <Button className="h-11 text-base max-sm:flex-1" onClick={() => setSharing(true)}><QrCode className="size-5" /> {t("share")}</Button>
-              <a href={`/store/${store.slug}`} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-11 text-base max-sm:flex-1")}><ExternalLink className="size-4" /> {t("see")}</a>
+
+          {/* Store identity / type branding bar */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b px-4 py-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+              {store.logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element -- store logo
+                <img src={store.logoUrl} alt="" className="size-9 shrink-0 rounded-md border object-cover" />
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+                    {storeType || "Online Store"}
+                  </span>
+                  {store.city && (
+                    <span className="rounded-md border bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
+                      {store.city}
+                    </span>
+                  )}
+                  {store.upiId ? (
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">UPI Ready</span>
+                  ) : (
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">WhatsApp Only</span>
+                  )}
+                </div>
+                {store.description && <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{store.description}</p>}
+              </div>
             </div>
+
+            <label className="flex items-center gap-2.5">
+              <Switch checked={store.isActive} disabled={!canEdit || switching} onCheckedChange={setOpen} aria-label={t("shopIsOpen")} />
+              <span className={cn("text-sm font-bold", store.isActive ? "text-emerald-700" : "text-muted-foreground")}>{store.isActive ? t("open") : t("closed")}</span>
+            </label>
+
+            <div className="flex gap-2 max-sm:w-full">
+              <Button className="h-10 text-sm max-sm:flex-1" onClick={() => setSharing(true)}><QrCode className="size-4" /> {t("share")}</Button>
+              <a href={`/store/${store.slug}`} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-10 text-sm max-sm:flex-1")}><ExternalLink className="size-4" /> {t("see")}</a>
+            </div>
+          </div>
+
+          {/* Lightweight Instagram / WhatsApp bio link bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5">
+            <div className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
+              <span className="shrink-0 font-semibold text-muted-foreground">Bio Link:</span>
+              <code className="truncate rounded bg-background px-2 py-0.5 font-semibold text-foreground border">
+                /store/{store.slug}
+              </code>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const url = `${window.location.origin}/store/${store.slug}`;
+                if (await copy(url)) toast.success("Shop link copied — paste it in your Instagram bio or WhatsApp!");
+                else toast.error("Could not copy link");
+              }}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border bg-background px-3 text-xs font-bold transition-colors hover:border-primary"
+            >
+              {copied ? <Check className="size-3.5 text-emerald-700" /> : <Copy className="size-3.5" />}
+              {copied ? "Copied!" : "Copy Bio Link"}
+            </button>
+          </div>
+
+          {/* Lightweight dashboard KPI strip */}
+          <div className="grid grid-cols-2 divide-x divide-y bg-muted/20 sm:grid-cols-4 sm:divide-y-0 tabular-nums">
+            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
+              <span className="text-xs font-medium text-muted-foreground">Pending Orders</span>
+              <span className={cn("mt-0.5 block text-2xl font-extrabold", waiting > 0 && "text-[#c4202f]")}>{waiting}</span>
+            </button>
+            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
+              <span className="text-xs font-medium text-muted-foreground">Total Orders</span>
+              <span className="mt-0.5 block text-2xl font-extrabold">{store.orderCount}</span>
+            </button>
+            <div className="px-4 py-3">
+              <span className="text-xs font-medium text-muted-foreground">Order Value</span>
+              <span className="mt-0.5 block truncate text-2xl font-extrabold">{price(store.orderValue)}</span>
+            </div>
+            <button type="button" onClick={() => setTab("products")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
+              <span className="text-xs font-medium text-muted-foreground">Live Products</span>
+              <span className="mt-0.5 flex items-baseline gap-2">
+                <span className="text-2xl font-extrabold">{liveProducts}</span>
+                {lowStock > 0 && <span className="text-xs font-semibold text-amber-700">{lowStock} low</span>}
+              </span>
+            </button>
           </div>
         </header>
       ) : (
@@ -203,9 +280,9 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit }: { in
       )}
 
       {store && (
-        <div className="flex gap-6 border-b-2" role="group" aria-label={t("sections")}>
+        <div className="flex gap-5 overflow-x-auto border-b-2 [scrollbar-width:none]" role="group" aria-label={t("sections")}>
           {tabs.map((x) => (
-            <button key={x.id} type="button" aria-pressed={tab === x.id} onClick={() => setTab(x.id)} className={cn("-mb-0.5 flex h-11 items-center gap-2 border-b-4 text-lg font-bold transition-colors", tab === x.id ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            <button key={x.id} type="button" aria-pressed={tab === x.id} onClick={() => setTab(x.id)} className={cn("-mb-0.5 flex h-11 shrink-0 items-center gap-2 border-b-4 text-base font-bold transition-colors sm:text-lg", tab === x.id ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
               {x.label}
               {!!x.badge && <span className="min-w-6 rounded-full bg-[#c4202f] px-1.5 text-center text-sm leading-6 text-white tabular-nums">{x.badge}<span className="sr-only"> {t("badgeNew")}</span></span>}
             </button>
@@ -230,6 +307,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit }: { in
           onPatch={patchProduct}
         />
       )}
+      {tab === "finance" && store && <FinanceTab orders={store.orders} shopSlug={store.slug} price={price} />}
       {tab === "setup" && <ShopSetup store={store} defaults={{ name: orgName, slug: orgSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-") }} products={store?.products ?? []} price={price} canEdit={canEdit} onSave={saveSettings} />}
 
       <Sheet open={adding || !!editing} onOpenChange={(open) => { if (!open) { setAdding(false); setEditing(null); } }}>

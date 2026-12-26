@@ -1109,6 +1109,7 @@ model Store {
   name            String
   slug            String          @unique
   description     String?
+  city            String?
   logoUrl         String?
   coverUrl        String?
   currency        String          @default("INR")
@@ -1127,6 +1128,7 @@ model Store {
   updatedAt       DateTime        @updatedAt
 
   @@index([slug])
+  @@index([city])
 }
 
 model StoreCategory {

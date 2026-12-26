@@ -16,10 +16,10 @@ const anekHindi = Anek_Devanagari({ subsets: ["devanagari"], axes: ["wdth"], var
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
-  const appName = brand?.appName ?? "CRM for WhatsApp";
+  const appName = brand?.appName ?? "DigiDukaan";
   return {
     title: { default: appName, template: `%s · ${appName}` },
-    description: "WhatsApp CRM: team inbox, contacts, campaigns, chatbots and AI.",
+    description: "Digital shops, local bazaar, WhatsApp orders, team inbox, automation and AI.",
     // White-label favicon from Admin › Settings (falls back to /favicon.ico)
     ...(brand?.faviconUrl ? { icons: { icon: brand.faviconUrl } } : {}),
   };

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -200,6 +201,15 @@ export function Storefront({ store }: { store: PublicStore }) {
           )}
         </main>
       </div>
+
+      <footer className="border-t border-border/70 px-4 py-6 text-center text-xs text-muted-foreground">
+        <Link
+          href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"}
+          className="font-medium transition-colors hover:text-foreground hover:underline"
+        >
+          ← Browse {store.city ? `${store.city} ` : "more local "}shops on DigiDukaan
+        </Link>
+      </footer>
 
       {cart.count > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30">

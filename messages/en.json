@@ -2044,7 +2044,7 @@
       "admin": "Admin",
       "done": "Done"
     },
-    "welcome": "Install CRM for WhatsApp {version}",
+    "welcome": "Install DigiDukaan {version}",
     "welcomeText": "This takes about two minutes. First, a quick check of your server.",
     "req": {
       "node": "Node.js 20.9 or newer",

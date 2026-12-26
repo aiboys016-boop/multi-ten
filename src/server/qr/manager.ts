@@ -119,7 +119,7 @@ export class QrManager {
     const socket = makeWASocket({
       auth: { creds: state.creds, keys: makeCacheableSignalKeyStore(state.keys, logger) },
       logger,
-      browser: ["CRM for WhatsApp", "Chrome", "120.0"],
+      browser: ["DigiDukaan", "Chrome", "120.0"],
       markOnlineOnConnect: false,
       syncFullHistory: false,
       // Our own sends are stored by the outbound pipeline; don't echo them back as new messages

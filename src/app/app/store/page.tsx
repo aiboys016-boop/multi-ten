@@ -6,8 +6,8 @@ import { StoreDashboard } from "./store-dashboard";
 export const generateMetadata = pageTitle("nav.store");
 export const dynamic = "force-dynamic";
 
-export default async function StorePage() {
-  const session = await requireOrg("AGENT");
+export default async function StorePage({ searchParams }: PageProps<"/app/store">) {
+  const [session, { setup }] = await Promise.all([requireOrg("AGENT"), searchParams]);
   const store = await storeForDashboard(session.org.id);
 
   return (
@@ -16,6 +16,7 @@ export default async function StorePage() {
       orgName={session.org.name}
       orgSlug={session.org.slug}
       canEdit={session.role === "OWNER" || session.role === "ADMIN"}
+      openSetup={setup === "1"}
     />
   );
 }

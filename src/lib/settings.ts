@@ -94,10 +94,10 @@ const SECRET_FIELDS: { [K in keyof SettingTypes]?: (keyof SettingTypes[K])[] } =
 };
 
 export const DEFAULT_BRANDING: BrandingSettings = {
-  appName: "CRM for WhatsApp",
+  appName: "DigiDukaan",
   logoUrl: null,
   faviconUrl: null,
-  primaryColor: "#1b3f95",
+  primaryColor: "#1d4ed8",
   supportEmail: null,
 };
 

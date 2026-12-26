@@ -16,7 +16,7 @@ import { PhotoUpload } from "./photo-upload";
 import type { Product, StoreSettings } from "./types";
 import { UpiField } from "./upi-field";
 
-export type SettingsInput = Pick<StoreSettings, "name" | "slug" | "description" | "whatsappNumber" | "currency" | "logoUrl" | "boardColor" | "language" | "upiId" | "upiBusiness">;
+export type SettingsInput = Pick<StoreSettings, "name" | "slug" | "description" | "city" | "whatsappNumber" | "currency" | "logoUrl" | "boardColor" | "language" | "upiId" | "upiBusiness">;
 
 export function BoardColorPicker({ value, onChange, disabled }: { value: string; onChange: (color: string) => void; disabled?: boolean }) {
   const t = useTranslations("board");
@@ -50,6 +50,7 @@ export function ShopSetup({ store, defaults, products, price, canEdit, onSave }:
     name: store?.name ?? defaults.name,
     slug: store?.slug ?? defaults.slug,
     description: store?.description ?? "",
+    city: store?.city ?? "",
     whatsappNumber: store?.whatsappNumber ?? "",
     currency: store?.currency ?? "INR",
     logoUrl: store?.logoUrl ?? "",
@@ -102,6 +103,10 @@ export function ShopSetup({ store, defaults, products, price, canEdit, onSave }:
         <div className="grid gap-2">
           <Label htmlFor="st-desc" className="text-base">{t("line")}</Label>
           <Textarea id="st-desc" value={form.description ?? ""} onChange={(e) => set({ description: e.target.value })} placeholder={t("linePlaceholder")} rows={2} maxLength={300} className="bg-card text-base" disabled={!canEdit} />
+        </div>
+        <div className="grid gap-2 sm:max-w-xs">
+          <Label htmlFor="st-city" className="text-base">City</Label>
+          <Input id="st-city" value={form.city ?? ""} onChange={(e) => set({ city: e.target.value })} placeholder="e.g. Pithoragarh, Haldwani" maxLength={60} className="h-11 bg-card text-base" disabled={!canEdit} />
         </div>
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="grid content-start gap-2">

@@ -28,6 +28,7 @@ export const storeSettingsSchema = z.object({
     .max(60)
     .regex(/^[a-z0-9-]+$/, "The store link can only contain small letters, numbers and hyphens."),
   description: z.string().trim().max(300).optional().nullable(),
+  city: z.string().trim().max(60).optional().nullable(),
   whatsappNumber: z.string().trim().min(1, "Enter your WhatsApp number.").max(25),
   currency: z.string().trim().length(3, "Use a 3-letter currency code, e.g. INR.").toUpperCase().default("INR"),
   logoUrl: z.string().trim().max(500).optional().nullable(),

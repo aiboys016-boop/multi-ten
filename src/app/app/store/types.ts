@@ -43,6 +43,7 @@ export interface StoreSettings {
   name: string;
   slug: string;
   description: string | null;
+  city: string | null;
   whatsappNumber: string;
   currency: string;
   logoUrl: string | null;
