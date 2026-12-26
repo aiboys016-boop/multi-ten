@@ -4,6 +4,7 @@ import { ApiError, clientIp, parseBody, requireApiSuperAdmin, route } from "@/li
 import { audit } from "@/lib/audit";
 import { isFreePlan } from "@/lib/billing/plans";
 import { db } from "@/lib/db";
+import { refreshPublicStore } from "@/lib/store/public";
 
 const body = z.discriminatedUnion("action", [
   // Put the workspace on a plan until a date (or with no end), e.g. a deal agreed outside the app
@@ -53,5 +54,8 @@ export const PATCH = route<RouteContext<"/api/admin/workspaces/[id]">>(async (re
   }
 
   await audit({ action: `admin.workspace.${input.action}`, orgId: id, userId: session.user.id, targetType: "organization", targetId: id, meta: { ...input }, ip: clientIp(req) });
+  // Reflect suspend/unsuspend/plan changes immediately on /, /bazaar, and /store/[slug]
+  const store = await db.store.findUnique({ where: { orgId: id }, select: { slug: true } });
+  refreshPublicStore(...(store ? [store.slug] : []));
   return NextResponse.json({ ok: true });
 });

@@ -19,6 +19,45 @@ export const DEMO_STORE_PHONE = "910000000000";
 
 export const isIndianNumber = (digits: string) => /^91\d{10}$/.test(digits);
 
+/** Allows only https:// URLs or single-slash relative paths (blocks javascript:, data:, http:, //evil.com) */
+export function isSafeImageUrl(v: string): boolean {
+  if (/^\/(?!\/)/.test(v)) return true;
+  try {
+    return new URL(v).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export const safeImageUrlSchema = z.string().trim().max(500).refine(isSafeImageUrl, "The photo link must use https:// or start with /.");
+
+function isAllowedMapsUrl(v: string): boolean {
+  if (!v) return true;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase();
+    if (h === "maps.app.goo.gl") return true;
+    if (h === "goo.gl") return u.pathname.startsWith("/maps");
+    if (h.startsWith("maps.google.")) return true;
+    return /^(www\.)?google\.[a-z.]{2,}$/.test(h) && u.pathname.startsWith("/maps");
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedInstagramUrl(v: string): boolean {
+  if (!v) return true;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase();
+    return h === "instagram.com" || h === "www.instagram.com";
+  } catch {
+    return false;
+  }
+}
+
 export const storeSettingsSchema = z.object({
   name: z.string().trim().min(2, "Enter your shop name.").max(80),
   slug: z
@@ -29,11 +68,14 @@ export const storeSettingsSchema = z.object({
     .regex(/^[a-z0-9-]+$/, "The store link can only contain small letters, numbers and hyphens."),
   description: z.string().trim().max(300).optional().nullable(),
   city: z.string().trim().max(60).optional().nullable(),
+  businessType: z.enum(["SHOP", "BOUTIQUE"]).optional(),
   whatsappNumber: z.string().trim().min(1, "Enter your WhatsApp number.").max(25),
   currency: z.string().trim().length(3, "Use a 3-letter currency code, e.g. INR.").toUpperCase().default("INR"),
-  logoUrl: z.string().trim().max(500).optional().nullable(),
+  logoUrl: safeImageUrlSchema.or(z.literal("")).optional().nullable(),
   // Left out = unchanged
-  coverUrl: z.string().trim().max(500).optional().nullable(),
+  coverUrl: safeImageUrlSchema.or(z.literal("")).optional().nullable(),
+  mapsUrl: z.string().trim().max(500).refine(isAllowedMapsUrl, "Enter a valid https:// Google Maps link.").optional().nullable(),
+  instagramUrl: z.string().trim().max(500).refine(isAllowedInstagramUrl, "Enter a valid https://instagram.com/... link.").optional().nullable(),
   isActive: z.boolean().optional(),
   boardColor: z.enum(BOARD_COLORS).optional(),
   language: z.enum(LOCALES).optional(),
@@ -48,7 +90,7 @@ const productFields = z.object({
   price: z.coerce.number("Enter the price.").int("Use a whole number for the price.").min(1, "Enter the price.").max(10_000_000),
   compareAtPrice: z.coerce.number().int("Use a whole number for the MRP.").min(0).max(10_000_000).nullable(),
   categoryId: z.string().nullable(),
-  images: z.array(z.url("The photo link isn't valid.").or(z.string().trim().regex(/^\/(?!\/)/, "The photo link isn't valid."))).max(6),
+  images: z.array(safeImageUrlSchema).max(2, "Up to 2 photos per product."),
   variants: z.array(z.string().trim().min(1).max(40)).max(20, "Up to 20 sizes or variants."),
   isAvailable: z.boolean(),
   // Left in stock; null (or left out) means the shop doesn't count
@@ -67,6 +109,8 @@ export const orderSchema = z.object({
   marketingConsent: z.boolean().optional().default(false),
   // What the buyer reads the shop in: for the errors and the WhatsApp message
   language: z.enum(LOCALES).optional(),
+  // Optional buyer promo code (validated server-side against this store's active coupons)
+  couponCode: z.string().trim().max(24).optional().default(""),
   items: z
     .array(
       z.object({
@@ -86,6 +130,14 @@ export const paymentClaimSchema = z.object({
   orderId: z.string().min(1).max(60),
   ref: z.string().max(60).transform(cleanPaymentRef).refine((v) => !v || PAYMENT_REF.test(v), "ref").optional().default(""),
   language: z.enum(LOCALES).optional(),
+});
+
+export const storeCouponCreateSchema = z.object({
+  code: z.string().trim().min(3, "Coupon code needs at least 3 characters.").max(20),
+  type: z.enum(["PERCENT", "FLAT"]),
+  value: z.coerce.number().int().min(1, "Enter a discount value.").max(100_000),
+  minOrder: z.coerce.number().int().min(0).max(1_000_000).optional().default(0),
+  isActive: z.boolean().optional().default(true),
 });
 
 export type OrderInput = z.infer<typeof orderSchema>;

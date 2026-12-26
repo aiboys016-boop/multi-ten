@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { LogOut, Menu, ShieldCheck, Store } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -74,10 +74,6 @@ export function ConsoleShell({
     router.refresh();
   }
 
-  const switchHref = mode === "admin" ? "/app/store" : "/admin";
-  const switchLabel = mode === "admin" ? "Seller Console" : t("admin");
-  const SwitchIcon = mode === "admin" ? Store : ShieldCheck;
-
   const sidebar = (onNavigate?: () => void) => (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-14 items-center border-b border-sidebar-border px-4 text-sidebar-accent-foreground">
@@ -85,32 +81,6 @@ export function ConsoleShell({
           <Brand appName={brand.appName} logoUrl={brand.logoUrl} />
         </Link>
       </div>
-      {user.isSuperAdmin && (
-        <div className="border-b border-sidebar-border px-3 py-2">
-          <div className="grid grid-cols-2 gap-1 rounded-md bg-black/20 p-1 text-xs font-semibold">
-            <Link
-              href="/app/store"
-              onClick={onNavigate}
-              className={cn(
-                "rounded px-2 py-1.5 text-center transition-colors",
-                mode === "seller" ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/75 hover:text-sidebar-accent-foreground",
-              )}
-            >
-              Seller
-            </Link>
-            <Link
-              href="/admin"
-              onClick={onNavigate}
-              className={cn(
-                "rounded px-2 py-1.5 text-center transition-colors",
-                mode === "admin" ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground/75 hover:text-sidebar-accent-foreground",
-              )}
-            >
-              Admin
-            </Link>
-          </div>
-        </div>
-      )}
       {sidebarSlot && <div className="border-b border-sidebar-border p-3">{sidebarSlot}</div>}
       <div className="flex-1 overflow-y-auto">{nav(onNavigate)}</div>
       {sidebarFooter && <div className="border-t border-sidebar-border p-3">{sidebarFooter(onNavigate)}</div>}
@@ -137,12 +107,6 @@ export function ConsoleShell({
           <div className="min-w-0 flex-1 truncate text-sm font-semibold lg:hidden">{mobileTitle}</div>
           <div className="ms-auto flex items-center gap-2">
             {headerActions}
-            {user.isSuperAdmin && (
-              <Link href={switchHref} className="hidden items-center gap-1.5 rounded-md border border-border bg-white px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted sm:inline-flex">
-                <SwitchIcon className="size-3.5 text-primary" />
-                {switchLabel}
-              </Link>
-            )}
             <LanguageSwitch />
             <DropdownMenu>
               <DropdownMenuTrigger className="rounded-full" aria-label={t("account")}>
@@ -158,12 +122,6 @@ export function ConsoleShell({
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                {user.isSuperAdmin && (
-                  <DropdownMenuItem onClick={() => router.push(switchHref)} className="sm:hidden">
-                    <SwitchIcon className="size-4" />
-                    {switchLabel}
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuItem onClick={signOut}>
                   <LogOut className="size-4" />
                   {t("signOut")}

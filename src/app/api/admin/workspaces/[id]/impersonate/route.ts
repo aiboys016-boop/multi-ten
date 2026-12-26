@@ -14,8 +14,17 @@ export const POST = route<RouteContext<"/api/admin/workspaces/[id]/impersonate">
   const { id } = await ctx.params;
   const owner = await db.membership.findFirst({ where: { orgId: id, role: "OWNER" }, orderBy: { createdAt: "asc" }, include: { user: { select: { id: true, sessionVersion: true, platformRole: true, email: true } } } });
   if (!owner) throw new ApiError(404, "This workspace has no owner to view as.");
+  // For shops owned by this same admin (e.g. demo stores), switch active org directly instead of failing
+  if (owner.user.id === session.user.id) {
+    await audit({ action: "admin.workspace_switched", orgId: id, userId: session.user.id, targetType: "organization", targetId: id, ip: clientIp(req) });
+    await setSessionCookie(session.user.id, session.user.sessionVersion, id);
+    return NextResponse.json({ ok: true, redirect: "/app/store" });
+  }
   if (owner.user.platformRole === "SUPER_ADMIN") throw new ApiError(400, "You can't view the app as another platform admin.");
   await audit({ action: "admin.impersonation_started", orgId: id, userId: session.user.id, targetType: "user", targetId: owner.user.id, meta: { email: owner.user.email }, ip: clientIp(req) });
-  await setSessionCookie(owner.user.id, owner.user.sessionVersion, id, { impersonatorId: session.user.id });
+  await setSessionCookie(owner.user.id, owner.user.sessionVersion, id, {
+    impersonatorId: session.user.id,
+    impersonatorSessionVersion: session.user.sessionVersion,
+  });
   return NextResponse.json({ ok: true, redirect: "/app" });
 });

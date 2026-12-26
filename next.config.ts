@@ -9,6 +9,18 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Long-lived server packages are loaded from node_modules instead of bundled
   serverExternalPackages: ["pg-boss", "socket.io", "@prisma/adapter-pg", "@prisma/adapter-mariadb", "mariadb", "@whiskeysockets/baileys"],
+  async headers() {
+    const securityHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/demo/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

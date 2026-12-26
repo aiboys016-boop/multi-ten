@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, MapPin, MessageCircle } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { ShopCard } from "@/components/shop-card";
 import type { BazaarCategory, BazaarProduct, BazaarStore } from "@/lib/store/directory";
 import { DealsStrip } from "./deals-strip";
 import { HeroBanners } from "./hero-banners";
 import { SiteHeader, readSavedCity, saveCity } from "@/components/site-header";
-
-export { CITY_STORAGE_KEY } from "@/components/site-header";
 
 interface HomeClientProps {
   appName: string;
@@ -58,10 +57,39 @@ export function HomeClient({ appName, logoUrl, hi, signedIn, stores, categories,
     return Math.round(((top.compareAtPrice - top.price) / top.compareAtPrice) * 100);
   }, [rankedDeals]);
 
-  const heroProduct = visibleProducts.find((p) => p.image) ?? products.find((p) => p.image);
-  const secondaryProduct =
-    visibleProducts.find((p) => p.image && p.id !== heroProduct?.id) ??
-    products.find((p) => p.image && p.id !== heroProduct?.id);
+  const visibleCategories = useMemo(() => {
+    if (city === "ALL") return categories;
+    const bySlug = new Map<string, BazaarCategory>();
+    for (const p of visibleProducts) {
+      const prev = bySlug.get(p.categorySlug);
+      if (prev) {
+        prev.productCount += 1;
+        if (!prev.image && p.image) prev.image = p.image;
+      } else {
+        bySlug.set(p.categorySlug, { name: p.categoryName, slug: p.categorySlug, shopCount: 1, productCount: 1, image: p.image });
+      }
+    }
+    return [...bySlug.values()].sort((a, b) => b.productCount - a.productCount);
+  }, [categories, city, visibleProducts]);
+
+  const showcase = useMemo(() => {
+    const picked: BazaarProduct[] = [];
+    const seenStores = new Set<string>();
+    for (const p of rankedDeals) {
+      if (!p.image || seenStores.has(p.storeSlug)) continue;
+      seenStores.add(p.storeSlug);
+      picked.push(p);
+      if (picked.length === 3) break;
+    }
+    if (picked.length < 3) {
+      for (const p of rankedDeals) {
+        if (!p.image || picked.some((x) => x.id === p.id)) continue;
+        picked.push(p);
+        if (picked.length === 3) break;
+      }
+    }
+    return picked;
+  }, [rankedDeals]);
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -74,26 +102,28 @@ export function HomeClient({ appName, logoUrl, hi, signedIn, stores, categories,
           shopCount={visibleStores.length}
           productCount={visibleProducts.length}
           maxDiscount={maxDiscount}
-          heroImage={heroProduct?.image ?? "/demo/black-runner.jpg"}
-          secondaryImage={secondaryProduct?.image ?? "/demo/kolhapuri.jpg"}
-          primaryCaption={heroProduct?.name ?? "Local Storefront"}
-          secondaryCaption={secondaryProduct?.name ?? "Featured Item"}
+          showcase={showcase}
         />
 
-        {/* Clean Category Strip */}
-        {categories.length > 0 && (
+        {/* Clean Category Strip (City-Scoped) */}
+        {visibleCategories.length > 0 && (
           <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
             <div className="mb-5 flex items-end justify-between gap-4 border-b border-border pb-3">
-              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-                {hi ? "कैटेगरी" : "Categories"}
-              </h2>
-              <Link href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"} className="text-sm font-semibold text-foreground hover:text-primary">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                  {city === "ALL" ? (hi ? "ब्राउज़ करें" : "Explore") : city}
+                </p>
+                <h2 className="mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">
+                  {hi ? "कैटेगरी" : "Shop by Category"}
+                </h2>
+              </div>
+              <Link href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"} className="shrink-0 text-sm font-semibold text-foreground hover:text-primary">
                 {hi ? "सभी देखें →" : "All categories →"}
               </Link>
             </div>
-            <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible">
-              {categories.slice(0, 10).map((cat) => (
-                <Link key={cat.slug} href={`/bazaar/${cat.slug}`} className="group w-28 shrink-0 sm:w-auto">
+            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0">
+              {visibleCategories.slice(0, 10).map((cat) => (
+                <Link key={cat.slug} href={city !== "ALL" ? `/bazaar/${cat.slug}?city=${encodeURIComponent(city)}` : `/bazaar/${cat.slug}`} className="group w-28 shrink-0 snap-start sm:w-auto">
                   <div className="card-lift aspect-square w-full overflow-hidden rounded-2xl border border-border bg-muted">
                     {cat.image ? (
                       // eslint-disable-next-line @next/next/no-img-element -- clean category photo
@@ -104,7 +134,7 @@ export function HomeClient({ appName, logoUrl, hi, signedIn, stores, categories,
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 line-clamp-1 text-xs font-semibold text-foreground">{cat.name}</p>
+                  <p className="mt-2 line-clamp-1 text-xs font-semibold text-foreground group-hover:text-primary">{cat.name}</p>
                   <p className="text-[11px] tabular-nums text-muted-foreground">{cat.productCount} {cat.productCount === 1 ? "item" : "items"}</p>
                 </Link>
               ))}
@@ -115,12 +145,15 @@ export function HomeClient({ appName, logoUrl, hi, signedIn, stores, categories,
         {/* Featured Products */}
         <DealsStrip hi={hi} products={rankedDeals} city={city} />
 
-        {/* Local Shops Grid (Clean Unfiltered Cover Photos) */}
-        <section id="local-shops" className="border-y border-border bg-white">
+        {/* Local Shops Grid (Soft Slate Band makes white cards pop) */}
+        <section id="local-shops" className="border-y border-border bg-[#f8fafc]">
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-3">
               <div>
-                <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                  {city === "ALL" ? (hi ? "सभी शहर" : "Verified Local Stores") : city}
+                </p>
+                <h2 className="mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">
                   {city === "ALL"
                     ? (hi ? "लोकल दुकानें" : "Local Shops")
                     : (hi ? `${city} की दुकानें` : `Shops in ${city}`)}
@@ -139,115 +172,67 @@ export function HomeClient({ appName, logoUrl, hi, signedIn, stores, categories,
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {visibleStores.map((shop) => (
-                <article key={shop.id} className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white">
-                  <Link href={`/store/${shop.slug}`} className="block aspect-[16/10] w-full overflow-hidden bg-muted">
-                    {shop.coverImage ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered store photo
-                      <img src={shop.coverImage} alt={shop.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-2xl font-extrabold text-muted-foreground">
-                        {shop.name}
-                      </div>
-                    )}
-                  </Link>
-
-                  <div className="flex flex-1 flex-col p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <Link href={`/store/${shop.slug}`} className="min-w-0 text-base font-bold text-foreground hover:underline">
-                        {shop.name}
-                      </Link>
-                      {shop.takesUpi && (
-                        <span className="tag-pop shrink-0 rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold text-primary">
-                          UPI
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
-                      {shop.city && (
-                        <>
-                          <span className="inline-flex items-center gap-1 text-foreground">
-                            <MapPin className="size-3" /> {shop.city}
-                          </span>
-                          <span aria-hidden>·</span>
-                        </>
-                      )}
-                      <span>{shop.productCount} {shop.productCount === 1 ? "item" : "items"}</span>
-                      {shop.ordersCount > 0 && (
-                        <>
-                          <span aria-hidden>·</span>
-                          <span>{shop.ordersCount} {shop.ordersCount === 1 ? "order" : "orders"}</span>
-                        </>
-                      )}
-                    </p>
-
-                    {shop.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{shop.description}</p>}
-
-                    <div className="mt-auto flex items-center gap-2 pt-4">
-                      <Link
-                        href={`/store/${shop.slug}`}
-                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                      >
-                        {hi ? "वेबसाइट खोलें" : "Visit Website"} <ArrowRight className="size-4" />
-                      </Link>
-                      <a
-                        href={`https://wa.me/${shop.whatsappNumber}?text=${encodeURIComponent(`Hi ${shop.name}, I found your shop on ${appName}.`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Message ${shop.name} on WhatsApp`}
-                        className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-[#0c7a43] transition-colors hover:border-[#0c7a43]"
-                      >
-                        <MessageCircle className="size-4" />
-                      </a>
-                    </div>
-                  </div>
-                </article>
+                <ShopCard key={shop.id} shop={shop} appName={appName} hi={hi} />
               ))}
             </div>
           </div>
         </section>
 
-        {/* Grounded 2-Column Editorial Section (Replaces generic 3-icon AI strip) */}
+        {/* Asymmetric Flagship Split: Buyers (Light) + Shopkeepers (Deep Navy Authority) */}
         <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-border bg-white p-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                {hi ? "ग्राहकों के लिए" : "For Buyers"}
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                {hi ? "शहर की असली दुकानों से सीधा ऑर्डर" : "Order directly from trusted shops"}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {hi
-                  ? "कोई ऐप डाउनलोड नहीं, कोई छिपा हुआ शुल्क नहीं। सामान चुनें, सीधा WhatsApp पर भेजें और UPI QR या कैश से पे करें।"
-                  : "No app installs, no platform markup. Browse live stock, send your order on WhatsApp, and pay the shop directly via UPI or cash."}
-              </p>
-              <Link href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"} className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <div className="grid gap-5 lg:grid-cols-12">
+            <div className="flex flex-col justify-between rounded-2xl border border-border bg-white p-6 sm:p-8 lg:col-span-5">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  {hi ? "ग्राहकों के लिए" : "For Buyers"}
+                </p>
+                <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight">
+                  {hi ? "शहर की असली दुकानों से सीधा ऑर्डर" : "Order directly from trusted local shops"}
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  {hi
+                    ? "कोई ऐप डाउनलोड नहीं, कोई छिपा हुआ शुल्क नहीं। सामान चुनें, सीधा WhatsApp पर भेजें और UPI QR या कैश से पे करें।"
+                    : "No app installs, no platform markup. Browse live stock, send your order on WhatsApp, and pay the shop directly via UPI or cash."}
+                </p>
+              </div>
+              <Link
+                href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"}
+                className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-foreground/40 hover:bg-muted/50"
+              >
                 {hi ? "बाज़ार देखें" : "Explore full directory"} <ArrowRight className="size-4" />
               </Link>
             </div>
 
-            <div className="rounded-xl border border-border bg-white p-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-                {hi ? "दुकानदारों के लिए" : "For Shopkeepers"}
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">
-                {hi ? "अपनी दुकान की आसान वेबसाइट पाएँ" : "Get your own easy shop website"}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {hi
-                  ? "अपना अलग लिंक (/store/aapki-dukaan) Instagram बायो और Google Maps पर लगाएँ — ऑर्डर, स्टॉक और UPI हिसाब एक डैशबोर्ड में।"
-                  : "Share your own storefront URL on Instagram bio & Google Maps. Manage products, stock, orders, and UPI verification in one dashboard."}
-              </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <Link href="/sell" className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                  {hi ? "अपनी दुकान जोड़ें" : "Create your shop"}
-                </Link>
-                {signedIn && (
-                  <Link href="/onboarding?new=1" className="inline-flex h-10 items-center rounded-md border border-border px-4 text-sm font-semibold hover:border-foreground/40">
-                    {hi ? "नई दुकान बनाएँ" : "Add another shop"}
+            <div className="relative overflow-hidden rounded-2xl bg-[#0f172a] p-6 text-white sm:p-8 lg:col-span-7">
+              <div className="flex h-full flex-col justify-between">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-300">
+                    {hi ? "दुकानदारों के लिए" : "For Shopkeepers & Boutiques"}
+                  </p>
+                  <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                    {hi ? "5 मिनट में अपनी दुकान की वेबसाइट लाइव करें" : "Launch your own shop website in minutes"}
+                  </h2>
+                  <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
+                    {hi
+                      ? "अपना अलग लिंक Instagram बायो और Google Maps पर लगाएँ। प्रोडक्ट्स, बुटीक सर्विसेज़, स्टॉक, WhatsApp ऑर्डर और UPI हिसाब एक डैशबोर्ड में।"
+                      : "Put your own storefront link on Instagram bio & Google Maps. Manage products or boutique services, stock, WhatsApp orders, and UPI in one dashboard."}
+                  </p>
+
+                  {/* Tactile Mini URL Preview */}
+                  <div className="mt-5 inline-flex max-w-full items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3.5 py-2 font-mono text-xs text-blue-100 backdrop-blur-sm">
+                    <span className="size-2 shrink-0 rounded-full bg-emerald-400" aria-hidden />
+                    <span className="truncate">yourcity.shop/store/your-shop-name</span>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link
+                    href="/sell"
+                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                  >
+                    {hi ? "अपनी दुकान जोड़ें" : "Create your shop free"} <ArrowRight className="size-4" />
                   </Link>
-                )}
+                </div>
               </div>
             </div>
           </div>

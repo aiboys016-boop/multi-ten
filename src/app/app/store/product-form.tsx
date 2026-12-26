@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/client/api-client";
+import { sortCategoriesByTree } from "@/lib/store/categories";
 import { currencySymbol } from "@/lib/store/format";
 import { PhotoUpload } from "./photo-upload";
 import type { Category, Product } from "./types";
@@ -22,6 +23,7 @@ export function ProductForm({ product, categories, currency, onSaved, onDone }: 
     mrp: product?.compareAtPrice ? String(product.compareAtPrice) : "",
     description: product?.description ?? "",
     photo: product?.images[0] ?? "",
+    photo2: product?.images[1] ?? "",
     variants: product?.variants.join(", ") ?? "",
     categoryId: product?.categoryId ?? "",
     stock: product ? (product.stock === null ? "" : String(product.stock)) : "",
@@ -34,6 +36,7 @@ export function ProductForm({ product, categories, currency, onSaved, onDone }: 
   const mrpTooLow = form.mrp !== "" && Number(form.mrp) > 0 && Number(form.mrp) <= Number(form.price);
   // The category may have been deleted while the form was open
   const categoryId = categories.some((c) => c.id === form.categoryId) ? form.categoryId : "";
+  const orderedCategories = useMemo(() => sortCategoriesByTree(categories), [categories]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +50,7 @@ export function ProductForm({ product, categories, currency, onSaved, onDone }: 
         compareAtPrice: form.mrp ? Number(form.mrp) : null,
         description: form.description,
         categoryId: categoryId || null,
-        images: [...(form.photo ? [form.photo] : []), ...(product?.images.slice(1) ?? [])],
+        images: [form.photo, form.photo2].filter(Boolean).slice(0, 2),
         variants: form.variants.split(",").map((s) => s.trim()).filter(Boolean),
         ...(product || form.stock !== "" ? { stock: form.stock === "" ? null : Number(form.stock) } : {}),
       },
@@ -87,11 +90,12 @@ export function ProductForm({ product, categories, currency, onSaved, onDone }: 
         <Label htmlFor={`${id}-cat`}>{t("category")}</Label>
         <select id={`${id}-cat`} value={categoryId} onChange={set("categoryId")} className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 text-base">
           <option value="">{t("noCategory")}</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {orderedCategories.map((c) => <option key={c.id} value={c.id}>{c.pathLabel}</option>)}
         </select>
       </div>
       <div className="space-y-2"><Label htmlFor={`${id}-var`}>{t("variants")}</Label><Input id={`${id}-var`} value={form.variants} onChange={set("variants")} placeholder={t("variantsPlaceholder")} className="h-11 text-base" /><p className="text-sm text-muted-foreground">{t("variantsHint")}</p></div>
       <div className="space-y-2"><Label htmlFor={`${id}-desc`}>{t("description")}</Label><Textarea id={`${id}-desc`} value={form.description} onChange={set("description")} rows={2} maxLength={1000} placeholder={t("descriptionPlaceholder")} /></div>
+      <PhotoUpload label="Photo 2 (optional)" value={form.photo2} onChange={(photo2) => setForm((f) => ({ ...f, photo2 }))} onBusyChange={setUploading} />
       <Button type="submit" className="h-12 w-full text-base font-bold" disabled={saving || uploading}>{uploading ? t("uploading") : saving ? t("saving") : product ? t("save") : t("submit")}</Button>
     </form>
   );

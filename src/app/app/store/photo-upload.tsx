@@ -8,26 +8,31 @@ import { Input } from "@/components/ui/input";
 import { resolveDriveImage } from "@/lib/store/drive";
 import { cn } from "@/lib/utils";
 
-const MAX_SIDE = 1200;
+const MAX_SIDE = 1000;
 
-/** Phone photos are 4-10 MB: shrink them first, so uploads and the public store stay fast */
-async function shrink(file: File): Promise<Blob> {
+/** Phone photos are 4-10 MB: compress to WebP (~60-110 KB) so uploads and storefronts stay ultra-fast */
+async function shrink(file: File): Promise<{ blob: Blob; filename: string }> {
   try {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
-    const ctx = canvas.getContext("2d")!;
-    // JPEG has no transparency
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return { blob: file, filename: file.name };
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
-    return (await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85))) ?? file;
+    const webp = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.78));
+    if (webp && webp.type === "image/webp") return { blob: webp, filename: "photo.webp" };
+    // Fallback for browsers without WebP encode support
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const jpg = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.8));
+    return jpg ? { blob: jpg, filename: "photo.jpg" } : { blob: file, filename: file.name };
   } catch {
     // Not readable here: the server checks the original
-    return file;
+    return { blob: file, filename: file.name };
   }
 }
 
@@ -45,7 +50,8 @@ export function PhotoUpload({ label, value, onChange, onBusyChange, disabled }: 
     onBusyChange?.(true);
     try {
       const body = new FormData();
-      body.append("file", await shrink(file), "photo.jpg");
+      const { blob, filename } = await shrink(file);
+      body.append("file", blob, filename);
       const res = await fetch("/api/store/media", { method: "POST", body });
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error ?? t("failed"));

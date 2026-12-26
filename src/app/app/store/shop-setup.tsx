@@ -16,7 +16,7 @@ import { PhotoUpload } from "./photo-upload";
 import type { Product, StoreSettings } from "./types";
 import { UpiField } from "./upi-field";
 
-export type SettingsInput = Pick<StoreSettings, "name" | "slug" | "description" | "city" | "whatsappNumber" | "currency" | "logoUrl" | "boardColor" | "language" | "upiId" | "upiBusiness">;
+export type SettingsInput = Pick<StoreSettings, "name" | "slug" | "description" | "city" | "businessType" | "whatsappNumber" | "currency" | "logoUrl" | "coverUrl" | "mapsUrl" | "instagramUrl" | "boardColor" | "language" | "upiId" | "upiBusiness">;
 
 export function BoardColorPicker({ value, onChange, disabled }: { value: string; onChange: (color: string) => void; disabled?: boolean }) {
   const t = useTranslations("board");
@@ -51,9 +51,13 @@ export function ShopSetup({ store, defaults, products, price, canEdit, onSave }:
     slug: store?.slug ?? defaults.slug,
     description: store?.description ?? "",
     city: store?.city ?? "",
+    businessType: store?.businessType ?? "SHOP",
     whatsappNumber: store?.whatsappNumber ?? "",
     currency: store?.currency ?? "INR",
     logoUrl: store?.logoUrl ?? "",
+    coverUrl: store?.coverUrl ?? "",
+    mapsUrl: store?.mapsUrl ?? "",
+    instagramUrl: store?.instagramUrl ?? "",
     boardColor: store?.boardColor ?? DEFAULT_BOARD,
     // A new shop speaks the language its owner reads
     language: store?.language ?? locale,
@@ -104,9 +108,18 @@ export function ShopSetup({ store, defaults, products, price, canEdit, onSave }:
           <Label htmlFor="st-desc" className="text-base">{t("line")}</Label>
           <Textarea id="st-desc" value={form.description ?? ""} onChange={(e) => set({ description: e.target.value })} placeholder={t("linePlaceholder")} rows={2} maxLength={300} className="bg-card text-base" disabled={!canEdit} />
         </div>
-        <div className="grid gap-2 sm:max-w-xs">
-          <Label htmlFor="st-city" className="text-base">City</Label>
-          <Input id="st-city" value={form.city ?? ""} onChange={(e) => set({ city: e.target.value })} placeholder="e.g. Pithoragarh, Haldwani" maxLength={60} className="h-11 bg-card text-base" disabled={!canEdit} />
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid content-start gap-2">
+            <Label htmlFor="st-city" className="text-base">City</Label>
+            <Input id="st-city" value={form.city ?? ""} onChange={(e) => set({ city: e.target.value })} placeholder="e.g. Pithoragarh, Haldwani" maxLength={60} className="h-11 bg-card text-base" disabled={!canEdit} />
+          </div>
+          <div className="grid content-start gap-2">
+            <Label htmlFor="st-type" className="text-base">Business type</Label>
+            <NativeSelect id="st-type" value={form.businessType} onChange={(e) => set({ businessType: e.target.value })} className="h-11 bg-card text-base" disabled={!canEdit}>
+              <option value="SHOP">Shop — Products &amp; Cart</option>
+              <option value="BOUTIQUE">Boutique — Services &amp; Appointments</option>
+            </NativeSelect>
+          </div>
         </div>
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="grid content-start gap-2">
@@ -135,7 +148,18 @@ export function ShopSetup({ store, defaults, products, price, canEdit, onSave }:
           </div>
           {store && form.slug !== store.slug && <p className="text-sm text-amber-800">{t("linkWarning")}</p>}
         </div>
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid content-start gap-2">
+            <Label htmlFor="st-maps" className="text-base">Google Maps link</Label>
+            <Input id="st-maps" type="url" value={form.mapsUrl ?? ""} onChange={(e) => set({ mapsUrl: e.target.value })} placeholder="https://maps.app.goo.gl/..." maxLength={500} className="h-11 bg-card text-base" disabled={!canEdit} />
+          </div>
+          <div className="grid content-start gap-2">
+            <Label htmlFor="st-ig" className="text-base">Instagram link</Label>
+            <Input id="st-ig" type="url" value={form.instagramUrl ?? ""} onChange={(e) => set({ instagramUrl: e.target.value })} placeholder="https://instagram.com/yourshop" maxLength={500} className="h-11 bg-card text-base" disabled={!canEdit} />
+          </div>
+        </div>
         <PhotoUpload label={t("logo")} value={form.logoUrl ?? ""} onChange={(logoUrl) => set({ logoUrl })} onBusyChange={setUploading} disabled={!canEdit} />
+        <PhotoUpload label="Banner background photo (optional)" value={form.coverUrl ?? ""} onChange={(coverUrl) => set({ coverUrl })} onBusyChange={setUploading} disabled={!canEdit} />
         {canEdit && <Button type="submit" disabled={saving || uploading} className="h-12 text-base font-bold sm:justify-self-start sm:px-8">{saving ? t("saving") : store ? t("save") : t("openShop")}</Button>}
       </form>
 

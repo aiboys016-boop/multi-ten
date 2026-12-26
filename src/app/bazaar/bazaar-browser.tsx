@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BadgeCheck, MapPin, MessageCircle, Package, Search, Wallet, X } from "lucide-react";
+import { MapPin, Package, Search, Wallet, X } from "lucide-react";
 import type { BazaarCategory, BazaarProduct, BazaarStore } from "@/lib/store/directory";
 import { CITY_CHANGE_EVENT, readSavedCity, saveCity } from "@/components/site-header";
+import { ShopCard } from "@/components/shop-card";
 import { formatPrice } from "@/lib/store/format";
-import { boardOf } from "@/lib/store/theme";
 import { cn } from "@/lib/utils";
 
 /** Client search + filter shell inside the native signboard/CRM `/bazaar` directory */
@@ -116,8 +116,8 @@ export function BazaarBrowser({
             aria-pressed={dealsOnly}
             onClick={() => setDealsOnly((v) => !v)}
             className={cn(
-              "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border-2 px-3 text-sm font-semibold transition-colors",
-              dealsOnly ? "border-amber-600 bg-amber-600 text-white" : "border-border bg-background hover:border-foreground/50",
+              "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-semibold transition-colors",
+              dealsOnly ? "border-[#0f172a] bg-[#0f172a] text-white" : "border-border bg-white text-foreground hover:border-foreground/40",
             )}
           >
             Deals
@@ -127,8 +127,8 @@ export function BazaarBrowser({
             aria-pressed={upiOnly}
             onClick={() => setUpiOnly((v) => !v)}
             className={cn(
-              "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border-2 px-3.5 text-sm font-semibold transition-colors",
-              upiOnly ? "border-[#0c7a43] bg-[#0c7a43] text-white" : "border-border bg-background hover:border-foreground/50",
+              "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3.5 text-sm font-semibold transition-colors",
+              upiOnly ? "border-primary bg-primary text-primary-foreground" : "border-border bg-white text-foreground hover:border-foreground/40",
             )}
           >
             <Wallet className="size-4" /> UPI Ready
@@ -185,18 +185,18 @@ export function BazaarBrowser({
                 <Link
                   key={p.id}
                   href={`/store/${p.storeSlug}?p=${encodeURIComponent(p.id)}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-all hover:border-primary hover:shadow-md"
+                  className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white"
                 >
                   <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
                     {p.image ? (
                       // eslint-disable-next-line @next/next/no-img-element -- product photo or Drive proxy
-                      <img src={p.image} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                      <img src={p.image} alt={p.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
                     ) : (
                       <div className="flex h-full items-center justify-center text-muted-foreground"><Package className="size-8" /></div>
                     )}
                     {off > 0 && (
-                      <span className="absolute start-2 top-2 rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white">
-                        {off}% OFF
+                      <span className="tag-pop absolute start-2 top-2 rounded-md bg-primary px-2 py-0.5 text-[11px] font-bold text-primary-foreground">
+                        −{off}%
                       </span>
                     )}
                   </div>
@@ -224,95 +224,23 @@ export function BazaarBrowser({
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
               Local shops ({matchingStores.length})
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">Painted signboards, real stock, and direct WhatsApp ordering.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Standalone shop websites, live stock, and direct WhatsApp ordering.</p>
           </div>
         </div>
 
         {matchingStores.length === 0 ? (
-          <div className="rounded-xl border bg-muted/40 px-6 py-14 text-center">
+          <div className="rounded-2xl border border-border bg-white px-6 py-14 text-center">
             <p className="text-lg font-bold">No shops match right now</p>
-            <p className="mt-1 text-sm text-muted-foreground">Try clearing your search or UPI filter.</p>
-            <button type="button" onClick={() => { setQuery(""); changeCity("ALL"); setUpiOnly(false); setDealsOnly(false); }} className="mt-4 rounded-md border-2 border-foreground/70 px-4 py-2 text-sm font-semibold hover:bg-foreground hover:text-background">
+            <p className="mt-1 text-sm text-muted-foreground">Try clearing your search, city, or UPI filter.</p>
+            <button type="button" onClick={() => { setQuery(""); changeCity("ALL"); setUpiOnly(false); setDealsOnly(false); }} className="mt-4 inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
               Reset Filters
             </button>
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {matchingStores.map((shop) => {
-              const board = boardOf(shop.boardColor);
-              return (
-                <article key={shop.id} className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-all hover:-translate-y-0.5 hover:shadow-lg">
-                  <div className="relative h-24 overflow-hidden" style={{ background: board.board }}>
-                    {shop.coverImage && (
-                      // eslint-disable-next-line @next/next/no-img-element -- store cover or Drive proxy
-                      <img src={shop.coverImage} alt="" className="h-full w-full object-cover opacity-35 transition-transform duration-500 group-hover:scale-105" />
-                    )}
-                    <div className="absolute inset-0 flex items-end justify-between p-4">
-                      <span
-                        className="truncate text-2xl font-extrabold tracking-tight"
-                        style={{ color: board.ink, textShadow: `2px 2px 0 ${board.shade}` }}
-                      >
-                        {shop.name}
-                      </span>
-                      {shop.takesUpi && (
-                        <span className="shrink-0 rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#0c7a43] shadow-xs">
-                          UPI
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="shutter h-2" aria-hidden />
-
-                  <div className="flex flex-1 flex-col p-4">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-muted-foreground tabular-nums">
-                      <BadgeCheck className="size-4 shrink-0 text-[#0c7a43]" />
-                      {shop.city && (
-                        <>
-                          <span className="inline-flex items-center gap-0.5 text-foreground">
-                            <MapPin className="size-3" /> {shop.city}
-                          </span>
-                          <span aria-hidden>·</span>
-                        </>
-                      )}
-                      <span>{shop.productCount} {shop.productCount === 1 ? "item" : "items"}</span>
-                      {shop.ordersCount > 0 && (
-                        <>
-                          <span aria-hidden>·</span>
-                          <span>{shop.ordersCount} {shop.ordersCount === 1 ? "order" : "orders"}</span>
-                        </>
-                      )}
-                    </div>
-                    {shop.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{shop.description}</p>}
-                    {shop.categories.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {shop.categories.slice(0, 3).map((cat) => (
-                          <Link key={cat.slug} href={`/bazaar/${cat.slug}`} className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground hover:bg-primary hover:text-primary-foreground">
-                            {cat.name}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                    <div className="mt-auto flex items-center gap-2 pt-4">
-                      <Link
-                        href={`/store/${shop.slug}`}
-                        className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
-                      >
-                        Open Shop <ArrowRight className="size-4" />
-                      </Link>
-                      <a
-                        href={`https://wa.me/${shop.whatsappNumber}?text=${encodeURIComponent(`Hi ${shop.name}, I found your shop on ${appName}.`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Chat with ${shop.name} on WhatsApp`}
-                        className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#0c7a43] text-white hover:bg-[#0a6637]"
-                      >
-                        <MessageCircle className="size-5" />
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {matchingStores.map((shop) => (
+              <ShopCard key={shop.id} shop={shop} appName={appName} showCategories />
+            ))}
           </div>
         )}
       </section>

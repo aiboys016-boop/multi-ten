@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { UserInputError } from "@/lib/errors";
 import { publish } from "@/lib/realtime";
 import { emitEvent } from "@/lib/webhooks";
+import { computeCouponDiscount, normalizeCouponCode } from "./coupon";
 import { formatPrice } from "./format";
 import { isIndianNumber, storePhone, type OrderInput, type OrderIssue } from "./schema";
 
@@ -50,7 +51,25 @@ export async function placeOrder(store: { id: string; orgId: string; name: strin
     else items.push({ productId: p.id, productName: p.name, variant, quantity: line.quantity, price: p.price });
   }
   if (issues.length) return { status: "changed", issues };
-  const totalAmount = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+
+  // Server-side per-shop coupon validation (never trusts client totals)
+  let couponCode: string | null = null;
+  let discountAmount = 0;
+  const rawCode = normalizeCouponCode(input.couponCode ?? "");
+  if (rawCode) {
+    const coupon = await db.storeCoupon.findFirst({
+      where: { storeId: store.id, code: rawCode, isActive: true },
+      select: { code: true, type: true, value: true, minOrder: true },
+    });
+    if (!coupon) throw new UserInputError(`Coupon "${rawCode}" is invalid or inactive.`);
+    if (subtotal < coupon.minOrder) {
+      throw new UserInputError(`Coupon "${coupon.code}" requires a minimum order of ${formatPrice(coupon.minOrder, store.currency)}.`);
+    }
+    discountAmount = computeCouponDiscount(subtotal, coupon);
+    if (discountAmount > 0) couponCode = coupon.code;
+  }
+  const totalAmount = subtotal - discountAmount;
 
   // Counted stock leaves the shelf with the order; uncounted (null) products are untouched
   const wanted = new Map<string, number>();
@@ -76,6 +95,8 @@ export async function placeOrder(store: { id: string; orgId: string; name: strin
         storeId: store.id,
         orderNumber: lastOrderNumber,
         totalAmount,
+        couponCode,
+        discountAmount,
         customerName: input.customerName,
         customerPhone: phone,
         customerNote: input.customerNote || null,
@@ -100,6 +121,7 @@ export async function placeOrder(store: { id: string; orgId: string; name: strin
     "",
     ...items.map((i, n) => `${n + 1}. ${i.productName}${i.variant ? ` (${i.variant})` : ""} × ${i.quantity} = ${formatPrice(i.price * i.quantity, store.currency)}`),
     "",
+    ...(couponCode && discountAmount > 0 ? [`Coupon (${couponCode}): -${formatPrice(discountAmount, store.currency)}`] : []),
     `*${t("message.total")}: ${formatPrice(totalAmount, store.currency)}*`,
     `${t("message.name")}: ${input.customerName}`,
     `${t("message.phone")}: +${phone}`,

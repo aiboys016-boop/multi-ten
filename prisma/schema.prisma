@@ -1110,8 +1110,11 @@ model Store {
   slug            String          @unique
   description     String?
   city            String?
+  businessType    String          @default("SHOP") // SHOP (products/cart) or BOUTIQUE (services/appointments)
   logoUrl         String?
   coverUrl        String?
+  mapsUrl         String?
+  instagramUrl    String?
   currency        String          @default("INR")
   whatsappNumber  String // digits with country code, e.g. 919876543210
   isActive        Boolean         @default(true) // false = the owner closed the shop for now
@@ -1124,6 +1127,7 @@ model Store {
   categories      StoreCategory[]
   products        StoreProduct[]
   orders          StoreOrder[]
+  coupons         StoreCoupon[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -1132,17 +1136,21 @@ model Store {
 }
 
 model StoreCategory {
-  id        String         @id @default(cuid())
+  id        String          @id @default(cuid())
   storeId   String
-  store     Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store     Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    StoreCategory?  @relation("StoreCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  StoreCategory[] @relation("StoreCategoryTree")
   name      String
   slug      String
   products  StoreProduct[]
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@unique([storeId, slug])
   @@index([storeId])
+  @@index([storeId, parentId])
 }
 
 model StoreProduct {
@@ -1165,16 +1173,19 @@ model StoreProduct {
   updatedAt      DateTime         @updatedAt
 
   @@index([storeId, isAvailable])
+  @@index([storeId, categoryId, isAvailable])
   @@index([categoryId])
 }
 
 model StoreOrder {
   id            String            @id @default(cuid())
   orderNumber   Int // per store, see Store.lastOrderNumber
-  storeId       String
-  store         Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  totalAmount   Int
-  status        StoreOrderStatus  @default(SENT_TO_WHATSAPP)
+  storeId        String
+  store          Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  totalAmount    Int
+  couponCode     String?
+  discountAmount Int               @default(0)
+  status         StoreOrderStatus  @default(SENT_TO_WHATSAPP)
   customerName  String?
   customerPhone String?
   customerNote  String?
@@ -1203,4 +1214,19 @@ model StoreOrderItem {
 
   @@index([orderId])
   @@index([productId])
+}
+
+model StoreCoupon {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  code      String
+  type      String   @default("PERCENT") // PERCENT or FLAT
+  value     Int
+  minOrder  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([storeId, code])
+  @@index([storeId, isActive])
 }

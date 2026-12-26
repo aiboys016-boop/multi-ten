@@ -1,7 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { getEntitlements } from "@/lib/billing/entitlements";
+import { effectiveStatus } from "@/lib/billing/entitlements";
 import { db } from "@/lib/db";
+import { getBilling } from "@/lib/settings";
 import { categorySlug, resolveDriveImage, resolveDriveImageOrNull } from "./drive";
 
 export interface BazaarStore {
@@ -10,6 +11,7 @@ export interface BazaarStore {
   slug: string;
   description: string | null;
   city: string | null;
+  businessType: string;
   logoUrl: string | null;
   coverUrl: string | null;
   boardColor: string;
@@ -55,6 +57,20 @@ export interface BazaarDirectory {
   cities: string[];
 }
 
+export const MAX_DIRECTORY_STORES = 200;
+
+export function isOrgLockedForDirectory(
+  org: { suspendedAt: Date | null; subscription: { status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "EXPIRED"; currentPeriodEnd: Date | null } | null } | undefined,
+  billing: { enabled: boolean; signupPlanId: string | null; graceDays: number } | null,
+  now = new Date(),
+): boolean {
+  if (!org || !billing) return false;
+  if (org.suspendedAt) return true;
+  if (!billing.enabled) return false;
+  if (!org.subscription) return !billing.signupPlanId;
+  return effectiveStatus(org.subscription, billing.graceDays, now).status === "EXPIRED";
+}
+
 /**
  * Cached public city directory loader for `/bazaar`, `/bazaar/[category]`, and `sitemap.ts`.
  * Excludes inactive stores and billing-locked workspaces.
@@ -64,6 +80,7 @@ export const getBazaarDirectory = unstable_cache(
     const rawStores = await db.store.findMany({
       where: { isActive: true },
       orderBy: { createdAt: "desc" },
+      take: MAX_DIRECTORY_STORES,
       select: {
         id: true,
         orgId: true,
@@ -71,6 +88,7 @@ export const getBazaarDirectory = unstable_cache(
         slug: true,
         description: true,
         city: true,
+        businessType: true,
         logoUrl: true,
         coverUrl: true,
         boardColor: true,
@@ -98,9 +116,23 @@ export const getBazaarDirectory = unstable_cache(
       },
     });
 
-    const entitlements = await Promise.all(
-      rawStores.map((s) => getEntitlements(s.orgId).catch(() => ({ locked: false }))),
-    );
+    // Single batched query instead of N+1 getEntitlements() calls
+    const orgIds = rawStores.map((s) => s.orgId);
+    const [billing, orgs] = orgIds.length
+      ? await Promise.all([
+          getBilling(),
+          db.organization.findMany({
+            where: { id: { in: orgIds } },
+            select: {
+              id: true,
+              suspendedAt: true,
+              subscription: { select: { status: true, currentPeriodEnd: true } },
+            },
+          }),
+        ])
+      : [null, []];
+    const orgById = new Map(orgs.map((o) => [o.id, o]));
+    const now = new Date();
 
     const stores: BazaarStore[] = [];
     const products: BazaarProduct[] = [];
@@ -108,7 +140,7 @@ export const getBazaarDirectory = unstable_cache(
 
     for (let i = 0; i < rawStores.length; i++) {
       const s = rawStores[i]!;
-      if (entitlements[i]?.locked) continue;
+      if (isOrgLockedForDirectory(orgById.get(s.orgId), billing, now)) continue;
 
       const storeCatById = new Map(s.categories.map((c) => [c.id, c.name]));
       const storeCatList = new Map<string, { name: string; slug: string }>();
@@ -155,6 +187,7 @@ export const getBazaarDirectory = unstable_cache(
         slug: s.slug,
         description: s.description,
         city: s.city,
+        businessType: s.businessType,
         logoUrl: resolveDriveImageOrNull(s.logoUrl, 256),
         coverUrl,
         boardColor: s.boardColor,
@@ -182,7 +215,7 @@ export const getBazaarDirectory = unstable_cache(
     return { stores, products, categories, cities };
   },
   ["bazaar-directory"],
-  { revalidate: 60 },
+  { revalidate: 60, tags: ["bazaar-directory"] },
 );
 
 /** Escapes `<` so embedded JSON-LD cannot break out of `<script>` tags */

@@ -14,6 +14,7 @@ export interface SessionPayload {
   sv: number; // user.sessionVersion at sign-in
   org?: string; // active organization id
   imp?: string; // platform admin viewing the app as this user (impersonation)
+  impSv?: number; // impersonating admin's sessionVersion (for revocation)
   exp: number;
   iat: number;
 }

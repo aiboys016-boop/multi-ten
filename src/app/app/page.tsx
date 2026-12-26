@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Circle, Store } from "lucide-react";
 import { pageTitle } from "@/i18n/page-title";
 import { formatMoney } from "@/components/crm/format";
-import { Signboard } from "@/components/store/signboard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireOrg } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -152,11 +151,27 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section aria-label={t("yourShop")} className="overflow-hidden rounded-lg border-2 bg-card shadow-xs">
-          <Signboard name={store?.name ?? session.org.name} color={store?.boardColor ?? "kajal"} size="sm" />
-          <div className={cn("shutter", store?.isActive ? "h-3" : "h-16")} aria-hidden />
-          <div className="shutter-foot" aria-hidden />
-          <div className="space-y-3 p-4">
+        <section aria-label={t("yourShop")} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-white shadow-xs">
+          <div className="bg-[#0f172a] p-5 text-white">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-300">
+                  {store?.isActive ? t("shopOpen") : store ? t("shopClosed") : "Storefront"}
+                </p>
+                <h2 className="mt-1 truncate text-xl font-extrabold tracking-tight">{store?.name ?? session.org.name}</h2>
+              </div>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
+                <Store className="size-5" />
+              </span>
+            </div>
+            {store && (
+              <p className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-md bg-white/10 px-2.5 py-1 font-mono text-[11px] text-blue-100">
+                <span className={cn("size-1.5 shrink-0 rounded-full", store.isActive ? "bg-emerald-400" : "bg-slate-400")} aria-hidden />
+                <span className="truncate">/store/{store.slug}</span>
+              </p>
+            )}
+          </div>
+          <div className="space-y-3 p-5">
             {store ? (
               <>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -164,20 +179,20 @@ export default async function DashboardPage() {
                     {store.categories.map((c) => c.name).join(" · ") || "Online Store"}
                   </span>
                   {store.upiId && (
-                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">UPI</span>
+                    <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold text-primary">UPI Ready</span>
                   )}
                 </div>
                 {store.description && <p className="line-clamp-2 text-xs text-muted-foreground">{store.description}</p>}
-                <Link href="/app/store" className="flex items-center justify-between border-t pt-3 text-base font-bold underline-offset-4 hover:underline">
-                  <span className={store.isActive ? "text-emerald-700" : "text-muted-foreground"}>{store.isActive ? t("shopOpen") : t("shopClosed")}</span>
-                  {t("goToShop")}
+                <Link href="/app/store" className="flex items-center justify-between border-t border-border pt-3 text-sm font-bold text-primary underline-offset-4 hover:underline">
+                  <span>{t("goToShop")}</span>
+                  <ArrowRight className="size-4" />
                 </Link>
               </>
             ) : (
               <>
-                <p className="text-lg font-bold">{t("noShop")}</p>
-                <p className="mt-1 text-base text-muted-foreground">{t("noShopText")}</p>
-                <Link href="/app/store" className="mt-4 flex h-11 items-center justify-center rounded-md bg-primary text-base font-bold text-primary-foreground">{t("putUpBoard")}</Link>
+                <p className="text-base font-bold">{t("noShop")}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t("noShopText")}</p>
+                <Link href="/app/store" className="mt-4 flex h-11 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">{t("putUpBoard")}</Link>
               </>
             )}
           </div>

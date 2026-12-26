@@ -12,10 +12,11 @@ export function roleAtLeast(role: OrgRole, min: OrgRole): boolean {
   return ROLE_RANK[role] >= ROLE_RANK[min];
 }
 
-export async function setSessionCookie(userId: string, sessionVersion: number, orgId?: string, opts: { impersonatorId?: string } = {}) {
+export async function setSessionCookie(userId: string, sessionVersion: number, orgId?: string, opts: { impersonatorId?: string; impersonatorSessionVersion?: number } = {}) {
   // Impersonation sessions are short: an admin's view-as ends by itself after two hours
   const ttl = opts.impersonatorId ? IMPERSONATION_TTL_SECONDS : SESSION_TTL_SECONDS;
-  (await cookies()).set(SESSION_COOKIE, signSession({ sub: userId, sv: sessionVersion, org: orgId, ...(opts.impersonatorId ? { imp: opts.impersonatorId } : {}) }, ttl), {
+  const imp = opts.impersonatorId ? { imp: opts.impersonatorId, impSv: opts.impersonatorSessionVersion } : {};
+  (await cookies()).set(SESSION_COOKIE, signSession({ sub: userId, sv: sessionVersion, org: orgId, ...imp }, ttl), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -44,6 +45,18 @@ export const getSession = cache(async () => {
     select: { id: true, email: true, name: true, platformRole: true, emailVerifiedAt: true, sessionVersion: true, locale: true },
   });
   if (!user || user.sessionVersion !== payload.sv) return null;
+
+  // Verify the impersonating admin is still a SUPER_ADMIN with an unrevoked sessionVersion
+  if (payload.imp) {
+    if (typeof payload.impSv !== "number") return null;
+    const admin = await db.user.findUnique({
+      where: { id: payload.imp },
+      select: { platformRole: true, sessionVersion: true },
+    });
+    if (!admin || admin.platformRole !== "SUPER_ADMIN" || admin.sessionVersion !== payload.impSv) {
+      return null;
+    }
+  }
 
   const memberships = await db.membership.findMany({
     where: { userId: user.id },

@@ -30,7 +30,7 @@ export const POST = route<{ params: Promise<{ slug: string }> }>(async (req, ctx
   if (!order?.store.upiId) throw new ApiError(404, t("pay.unavailable"));
   if (order.status === "CANCELLED") throw new ApiError(409, t("pay.cancelled"));
   // Not when the shop has marked it paid in the meantime
-  const { count } = await db.storeOrder.updateMany({ where: { id: order.id, payment: { not: "PAID" } }, data: { payment: "CLAIMED", ...(ref ? { paymentRef: ref } : {}) } });
+  const { count } = await db.storeOrder.updateMany({ where: { id: order.id, payment: { not: "PAID" }, status: { not: "CANCELLED" } }, data: { payment: "CLAIMED", ...(ref ? { paymentRef: ref } : {}) } });
   if (count) {
     const channel = `org:${order.store.orgId}` as const;
     await publish(channel, "store.order_moved", { orderNumber: order.orderNumber, status: order.status, payment: "CLAIMED" }).catch(() => {});

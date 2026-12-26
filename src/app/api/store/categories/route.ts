@@ -2,9 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, parseBody, requireApiOrg, route } from "@/lib/api";
 import { db } from "@/lib/db";
+import { canAttachToParent, type CategoryNode } from "@/lib/store/categories";
 import { refreshPublicStore } from "@/lib/store/public";
 
-const categorySchema = z.object({ name: z.string().trim().min(1, "Enter the category name.").max(60) });
+const categorySchema = z.object({
+  name: z.string().trim().min(1, "Enter the category name.").max(60),
+  parentId: z.string().trim().min(1).max(60).nullable().optional(),
+});
 // \p{L}\p{M}\p{N}: names in Hindi and other scripts get their own slug too
 const toSlug = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "category";
 
@@ -12,12 +16,36 @@ export const POST = route(async (req) => {
   const session = await requireApiOrg("ADMIN");
   const store = await db.store.findUnique({ where: { orgId: session.org.id }, select: { id: true, slug: true } });
   if (!store) throw new ApiError(400, "Save your store settings first.");
-  const { name } = await parseBody(req, categorySchema);
-  const slug = toSlug(name);
+  const { name, parentId: rawParentId } = await parseBody(req, categorySchema);
+  const parentId = rawParentId || null;
+
+  const existingCats = await db.storeCategory.findMany({
+    where: { storeId: store.id },
+    select: { id: true, name: true, slug: true, parentId: true },
+  });
+  const byId = new Map<string, CategoryNode>(existingCats.map((c) => [c.id, c]));
+  const check = canAttachToParent(parentId, byId);
+  if (!check.ok) {
+    throw new ApiError(
+      400,
+      check.reason === "not_found"
+        ? "Parent category not found in your store."
+        : "Maximum 3 category levels allowed (e.g. Clothes › Winter Wear › Hoodie).",
+    );
+  }
+
+  const baseSlug = toSlug(name).slice(0, 60);
+  const collision = existingCats.find((c) => c.slug === baseSlug);
+  const parentSlug = parentId ? existingCats.find((c) => c.id === parentId)?.slug : null;
+  const slug =
+    collision && collision.parentId !== parentId && parentSlug
+      ? `${parentSlug}-${baseSlug}`.slice(0, 60)
+      : baseSlug;
+
   const category = await db.storeCategory.upsert({
     where: { storeId_slug: { storeId: store.id, slug } },
-    update: { name },
-    create: { storeId: store.id, name, slug },
+    update: { name, ...(rawParentId !== undefined ? { parentId } : {}) },
+    create: { storeId: store.id, name, slug, parentId },
   });
   refreshPublicStore(store.slug);
   return NextResponse.json({ category }, { status: 201 });

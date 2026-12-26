@@ -2,6 +2,7 @@ export interface Category {
   id: string;
   name: string;
   slug: string;
+  parentId: string | null;
 }
 
 export interface Product {
@@ -44,9 +45,13 @@ export interface StoreSettings {
   slug: string;
   description: string | null;
   city: string | null;
+  businessType: string;
   whatsappNumber: string;
   currency: string;
   logoUrl: string | null;
+  coverUrl?: string | null;
+  mapsUrl: string | null;
+  instagramUrl: string | null;
   isActive: boolean;
   boardColor: string;
   language: string;

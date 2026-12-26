@@ -67,9 +67,23 @@ export function route<Ctx = unknown>(handler: Handler<Ctx>): Handler<Ctx> {
 // Cookie-authenticated mutations must come from our own pages (SameSite=Lax is the first line,
 // this is the second). Server-to-server endpoints (webhooks, public REST API) don't use route().
 function assertSameOrigin(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  if (!origin) return; // non-browser clients don't send cookies cross-site anyway
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const origin = req.headers.get("origin");
+  if (!origin) {
+    // Reject browser cross-site POSTs that omit Origin; non-browser API clients send neither header
+    if (req.headers.get("sec-fetch-site") === "cross-site") {
+      throw new ApiError(403, "Cross-site request blocked.", "csrf");
+    }
+    const referer = req.headers.get("referer");
+    if (!referer) return;
+    try {
+      if (!host || new URL(referer).host !== host) throw new ApiError(403, "Cross-site request blocked.", "csrf");
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      throw new ApiError(403, "Cross-site request blocked.", "csrf");
+    }
+    return;
+  }
   let originHost: string | null = null;
   try {
     originHost = new URL(origin).host;
@@ -110,6 +124,7 @@ export async function requireApiSuperAdmin() {
   return session;
 }
 
+// Note: Reverse proxies / Cloudflare in production must overwrite X-Forwarded-For from the connecting client
 export function clientIp(req: NextRequest): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
 }

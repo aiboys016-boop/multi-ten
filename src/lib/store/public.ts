@@ -25,14 +25,18 @@ export async function getPublicStore(slug: string) {
           slug: true,
           description: true,
           city: true,
+          businessType: true,
           logoUrl: true,
+          coverUrl: true,
+          mapsUrl: true,
+          instagramUrl: true,
           currency: true,
           whatsappNumber: true,
           isActive: true,
           boardColor: true,
           language: true,
           upiId: true,
-          categories: { orderBy: { name: "asc" }, select: { id: true, name: true } },
+          categories: { orderBy: { name: "asc" }, select: { id: true, name: true, parentId: true } },
           products: {
             where: { isAvailable: true, OR: [{ stock: null }, { stock: { gt: 0 } }] },
             orderBy: { createdAt: "desc" },
@@ -46,6 +50,7 @@ export async function getPublicStore(slug: string) {
       return {
         ...view,
         logoUrl: resolveDriveImageOrNull(view.logoUrl, 256),
+        coverUrl: resolveDriveImageOrNull(view.coverUrl, 1600),
         products: view.products.map((p) => ({ ...p, images: p.images.map((src) => resolveDriveImage(src, 1200)) })),
         takesUpi: !!upiId,
         open: isActive && !(await getEntitlements(orgId)).locked,
@@ -64,7 +69,8 @@ export async function getPublicStore(slug: string) {
 
 export type PublicStore = NonNullable<Awaited<ReturnType<typeof getPublicStore>>>;
 
-/** Shows a dashboard change on the public page right away */
+/** Shows a dashboard change on the public store, home page (/), and /bazaar right away */
 export function refreshPublicStore(...slugs: string[]) {
   for (const slug of new Set(slugs)) revalidateTag(tag(slug), { expire: 0 });
+  revalidateTag("bazaar-directory", { expire: 0 });
 }

@@ -6,6 +6,7 @@ import { Minus, Package, Pencil, Plus, Search, ShoppingBasket, Trash2, X } from 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { categoryDepth, descendantCategoryIds, MAX_CATEGORY_DEPTH, sortCategoriesByTree } from "@/lib/store/categories";
 import { currencySymbol } from "@/lib/store/format";
 import { cn } from "@/lib/utils";
 import type { Category, Product } from "./types";
@@ -84,7 +85,7 @@ export function ProductShelf({
   onEdit: (p: Product) => void;
   onDelete: (p: Product) => void;
   onDeleteCategory: (c: Category) => void;
-  onAddCategory: (name: string) => Promise<boolean>;
+  onAddCategory: (name: string, parentId?: string | null) => Promise<boolean>;
   onKirana: () => void;
   onPatch: (p: Product, change: { price?: number; isAvailable?: boolean; stock?: number | null }) => Promise<boolean>;
 }) {
@@ -92,13 +93,50 @@ export function ProductShelf({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState<string | null>(null);
+  const [newParentId, setNewParentId] = useState<string>("");
+
+  const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const treeCategories = useMemo(() => sortCategoriesByTree(categories), [categories]);
+  const parentOptions = useMemo(() => treeCategories.filter((c) => c.depth < MAX_CATEGORY_DEPTH), [treeCategories]);
   const active = categories.find((c) => c.id === category);
+  const activeDepth = active ? categoryDepth(active.id, catById) : -1;
+
+  // Build clean ancestor chain so mobile buyers/sellers see flat tabs by default,
+  // and sub-category pills only appear when drilling into a parent category.
+  const rootCategories = useMemo(
+    () => categories.filter((c) => !c.parentId || !catById.has(c.parentId)),
+    [categories, catById],
+  );
+  const activePath = useMemo(() => {
+    const chain: Category[] = [];
+    let curr = active;
+    const seen = new Set<string>();
+    while (curr && !seen.has(curr.id)) {
+      seen.add(curr.id);
+      chain.push(curr);
+      curr = curr.parentId ? catById.get(curr.parentId) : undefined;
+    }
+    return chain.reverse();
+  }, [active, catById]);
+
+  const countWithDescendants = (catId: string) => {
+    const ids = descendantCategoryIds(catId, categories);
+    return products.filter((p) => p.categoryId && ids.has(p.categoryId)).length;
+  };
+  const childrenOf = (parentId: string) => categories.filter((c) => c.parentId === parentId);
+  const activeChildren = active ? childrenOf(active.id) : [];
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return products.filter((p) => (!active || p.categoryId === active.id) && (!q || p.name.toLowerCase().includes(q)));
-  }, [products, active, query]);
+    const allowedIds = active ? descendantCategoryIds(active.id, categories) : null;
+    return products.filter(
+      (p) => (!allowedIds || (p.categoryId !== null && allowedIds.has(p.categoryId))) && (!q || p.name.toLowerCase().includes(q)),
+    );
+  }, [products, active, categories, query]);
 
+  const pathLabelById = useMemo(() => new Map(treeCategories.map((c) => [c.id, c.pathLabel])), [treeCategories]);
   const chip = (on: boolean) => cn("h-10 shrink-0 rounded-md border-2 px-3 text-[15px] font-semibold transition-colors", on ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground/40");
+  const subChip = (on: boolean) => cn("h-8 shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-white text-foreground hover:border-primary/50");
 
   return (
     <div className="grid gap-4">
@@ -113,29 +151,83 @@ export function ProductShelf({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("categories")}>
-        <button type="button" aria-pressed={!active} className={chip(!active)} onClick={() => setCategory(null)}>{t("all", { count: products.length })}</button>
-        {categories.map((c) => (
-          <button key={c.id} type="button" aria-pressed={active?.id === c.id} className={chip(active?.id === c.id)} onClick={() => setCategory(c.id)}>
-            {c.name} {products.filter((p) => p.categoryId === c.id).length}
-          </button>
-        ))}
-        {canEdit && active && <Button variant="ghost" className="h-10 text-[15px] text-muted-foreground hover:text-destructive" onClick={() => onDeleteCategory(active)}><Trash2 className="size-4" /> {t("removeCategory", { name: active.name })}</Button>}
-        {canEdit && !active && (newCategory === null ? (
-          <button type="button" onClick={() => setNewCategory("")} className="h-10 px-2 text-[15px] font-semibold text-primary underline-offset-4 hover:underline">{t("newCategory")}</button>
-        ) : (
+      <div className="grid gap-2">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("categories")}>
+          <button type="button" aria-pressed={!active} className={chip(!active)} onClick={() => setCategory(null)}>{t("all", { count: products.length })}</button>
+          {rootCategories.map((c) => (
+            <button key={c.id} type="button" aria-pressed={activePath[0]?.id === c.id} className={chip(activePath[0]?.id === c.id)} onClick={() => setCategory(c.id)}>
+              {c.name} {countWithDescendants(c.id)}
+            </button>
+          ))}
+          {canEdit && active && activeDepth < MAX_CATEGORY_DEPTH && newCategory === null && (
+            <button
+              type="button"
+              onClick={() => { setNewParentId(active.id); setNewCategory(""); }}
+              className="h-10 px-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              + Sub-category
+            </button>
+          )}
+          {canEdit && active && <Button variant="ghost" className="h-10 text-[15px] text-muted-foreground hover:text-destructive" onClick={() => onDeleteCategory(active)}><Trash2 className="size-4" /> {t("removeCategory", { name: active.name })}</Button>}
+          {canEdit && !active && newCategory === null && (
+            <button type="button" onClick={() => { setNewParentId(""); setNewCategory(""); }} className="h-10 px-2 text-[15px] font-semibold text-primary underline-offset-4 hover:underline">{t("newCategory")}</button>
+          )}
+        </div>
+
+        {/* Sub-category drill-down rows appear only when the active category has children */}
+        {activePath.map((node, idx) => {
+          const nextNode = activePath[idx + 1];
+          const kids = childrenOf(node.id);
+          if (!kids.length) return null;
+          return (
+            <div key={node.id} className="flex flex-wrap items-center gap-1.5 ps-1" role="group" aria-label={`${node.name} sub-categories`}>
+              <span className="me-1 text-xs font-medium text-muted-foreground">{node.name} ›</span>
+              <button type="button" aria-pressed={active?.id === node.id} className={subChip(active?.id === node.id)} onClick={() => setCategory(node.id)}>
+                All {node.name}
+              </button>
+              {kids.map((kid) => (
+                <button key={kid.id} type="button" aria-pressed={nextNode?.id === kid.id || active?.id === kid.id} className={subChip(nextNode?.id === kid.id || active?.id === kid.id)} onClick={() => setCategory(kid.id)}>
+                  {kid.name} {countWithDescendants(kid.id)}
+                </button>
+              ))}
+            </div>
+          );
+        })}
+        {active && activeChildren.length === 0 && activePath.length > 1 && (
+          <p className="ps-1 text-xs font-medium text-muted-foreground">
+            {activePath.map((n) => n.name).join(" › ")}
+          </p>
+        )}
+
+        {canEdit && newCategory !== null && (
           <form
-            className="flex items-center gap-1"
+            className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-white p-2.5"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (newCategory.trim() && (await onAddCategory(newCategory.trim()))) setNewCategory(null);
+              if (newCategory.trim() && (await onAddCategory(newCategory.trim(), newParentId || null))) {
+                setNewCategory(null);
+                setNewParentId("");
+              }
             }}
           >
-            <Input autoFocus value={newCategory} onChange={(e) => setNewCategory(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setNewCategory(null)} placeholder={t("categoryPlaceholder")} aria-label={t("categoryName")} maxLength={60} className="h-10 w-36 bg-card text-base" />
-            <Button type="submit" className="h-10 text-[15px]">{t("save")}</Button>
+            <Input autoFocus value={newCategory} onChange={(e) => setNewCategory(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setNewCategory(null)} placeholder={newParentId ? "Sub-category (e.g. Hoodie)" : t("categoryPlaceholder")} aria-label={t("categoryName")} maxLength={60} className="h-10 min-w-40 flex-1 bg-card text-sm sm:max-w-52" />
+            {parentOptions.length > 0 && (
+              <select
+                value={newParentId}
+                onChange={(e) => setNewParentId(e.target.value)}
+                aria-label="Parent category"
+                className="h-10 max-w-full rounded-md border border-input bg-card px-2.5 text-sm"
+              >
+                <option value="">Top-level category</option>
+                {parentOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>Under: {opt.pathLabel}</option>
+                ))}
+              </select>
+            )}
+            <Button type="submit" className="h-10 text-sm font-semibold">{t("save")}</Button>
             <Button type="button" variant="ghost" className="size-10" aria-label={t("dontAdd")} onClick={() => setNewCategory(null)}><X className="size-4" /></Button>
           </form>
-        ))}
+        )}
       </div>
 
       {visible.length === 0 ? (
@@ -158,7 +250,7 @@ export function ProductShelf({
               <div className="min-w-0 flex-1">
                 <h3 className="truncate text-base font-semibold">{p.name}</h3>
                 <PriceEdit product={p} price={price} currency={currency} canEdit={canEdit} onSave={(next) => onPatch(p, { price: next })} />
-                <p className="truncate text-sm text-muted-foreground">{[p.category?.name, p.variants.join(", ")].filter(Boolean).join(": ")}</p>
+                <p className="truncate text-sm text-muted-foreground">{[(p.categoryId ? pathLabelById.get(p.categoryId) : null) ?? p.category?.name, p.variants.join(", ")].filter(Boolean).join(": ")}</p>
               </div>
               {canEdit ? (
                 <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">

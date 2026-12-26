@@ -1,7 +1,50 @@
 import { NextRequest } from "next/server";
+import { clientIp } from "@/lib/api";
+import { rateLimit } from "@/lib/rate-limit";
 import { DRIVE_FILE_ID } from "@/lib/store/drive";
 
 export const runtime = "nodejs";
+
+const SAFE_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+const ALLOWED_REDIRECT_HOSTS = new Set([
+  "lh3.googleusercontent.com",
+  "lh4.googleusercontent.com",
+  "lh5.googleusercontent.com",
+  "lh6.googleusercontent.com",
+  "drive.usercontent.google.com",
+  "drive.google.com",
+]);
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+async function fetchSafeImage(initialUrl: string): Promise<Response | null> {
+  let url = initialUrl;
+  for (let hop = 0; hop < 3; hop++) {
+    const res = await fetch(url, {
+      redirect: "manual",
+      headers: { Accept: "image/avif,image/webp,image/png,image/jpeg,image/gif" },
+      signal: AbortSignal.timeout(10_000),
+      next: { revalidate: 86400 },
+    });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (!loc) return null;
+      const nextUrl = new URL(loc, url);
+      if (nextUrl.protocol !== "https:" || !ALLOWED_REDIRECT_HOSTS.has(nextUrl.hostname.toLowerCase())) {
+        return null;
+      }
+      url = nextUrl.toString();
+      continue;
+    }
+    return res;
+  }
+  return null;
+}
 
 /**
  * SSRF-safe Google Drive image proxy.
@@ -18,28 +61,43 @@ export async function GET(req: NextRequest) {
     return new Response("Invalid image id", { status: 400 });
   }
 
+  const rl = rateLimit(`img-proxy:${clientIp(req)}`, 60, 60_000);
+  if (!rl.ok) {
+    return new Response("Too many requests", {
+      status: 429,
+      headers: { "Retry-After": String(rl.retryAfterSec) },
+    });
+  }
+
   const upstream = `https://lh3.googleusercontent.com/d/${id}=w${width}`;
 
   try {
-    const response = await fetch(upstream, {
-      redirect: "follow",
-      headers: { Accept: "image/*" },
-      next: { revalidate: 86400 },
-    });
-
-    if (!response.ok) {
+    const response = await fetchSafeImage(upstream);
+    if (!response || !response.ok) {
       return new Response("Image unavailable", { status: 404 });
     }
 
-    const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.startsWith("image/")) {
-      return new Response("Not an image", { status: 415 });
+    const contentType = (response.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+    if (!SAFE_IMAGE_TYPES.has(contentType)) {
+      return new Response("Unsupported image type", { status: 415 });
     }
 
-    return new Response(response.body, {
+    const len = Number.parseInt(response.headers.get("content-length") ?? "0", 10);
+    if (Number.isFinite(len) && len > MAX_IMAGE_BYTES) {
+      return new Response("Image too large", { status: 413 });
+    }
+
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > MAX_IMAGE_BYTES) {
+      return new Response("Image too large", { status: 413 });
+    }
+
+    return new Response(bytes, {
       status: 200,
       headers: {
         "Content-Type": contentType,
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
         "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400",
       },
     });

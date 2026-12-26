@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { Check, Copy, ExternalLink, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import { isMove } from "@/components/store/customer-orders";
-import { Signboard } from "@/components/store/signboard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -18,6 +17,7 @@ import { formatPrice } from "@/lib/store/format";
 import { chatLink } from "@/lib/store/order-text";
 import { cn } from "@/lib/utils";
 import { FinanceTab } from "./finance-tab";
+import { OffersTab } from "./offers-tab";
 import { OrdersCounter } from "./orders-counter";
 import { KiranaAdd } from "./kirana-add";
 import { ProductForm } from "./product-form";
@@ -26,7 +26,7 @@ import { ShareShop } from "./share-shop";
 import { ShopSetup, type SettingsInput } from "./shop-setup";
 import type { Category, Order, OrderPayment, OrderStatus, Product, StoreData, StoreSettings } from "./types";
 
-type Tab = "orders" | "products" | "finance" | "setup";
+type Tab = "orders" | "products" | "offers" | "finance" | "setup";
 type Pending = { kind: "product" | "category"; id: string; name: string };
 
 const isNew = (o: Order) => o.status === "PENDING" || o.status === "SENT_TO_WHATSAPP";
@@ -90,14 +90,14 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
   async function setOpen(isActive: boolean) {
     if (!store) return;
     setSwitching(true);
-    const { name, slug, description, city, whatsappNumber, currency, logoUrl, boardColor } = store;
-    const saved = await put({ name, slug, description, city, whatsappNumber, currency, logoUrl, boardColor, isActive });
+    const { name, slug, description, city, businessType, whatsappNumber, currency, logoUrl, coverUrl, mapsUrl, instagramUrl, boardColor } = store;
+    const saved = await put({ name, slug, description, city, businessType, whatsappNumber, currency, logoUrl, coverUrl, mapsUrl, instagramUrl, boardColor, isActive });
     setSwitching(false);
     if (saved) toast.success(t(isActive ? "shutterUp" : "shutterDown"));
   }
 
-  async function addCategory(name: string) {
-    const res = await apiFetch<{ category: Category }>("/api/store/categories", { body: { name } });
+  async function addCategory(name: string, parentId?: string | null) {
+    const res = await apiFetch<{ category: Category }>("/api/store/categories", { body: { name, ...(parentId ? { parentId } : {}) } });
     if (!res.data) {
       toast.error(res.error);
       return false;
@@ -139,7 +139,13 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
     setStore((prev) => {
       if (!prev) return prev;
       if (kind === "product") return { ...prev, products: prev.products.filter((x) => x.id !== id) };
-      return { ...prev, categories: prev.categories.filter((c) => c.id !== id), products: prev.products.map((p) => (p.categoryId === id ? { ...p, categoryId: null, category: null } : p)) };
+      return {
+        ...prev,
+        categories: prev.categories
+          .filter((c) => c.id !== id)
+          .map((c) => (c.parentId === id ? { ...c, parentId: null } : c)),
+        products: prev.products.map((p) => (p.categoryId === id ? { ...p, categoryId: null, category: null } : p)),
+      };
     });
     setDeleting(null);
     toast.success(t("deleted", { name: deleted }));
@@ -174,61 +180,59 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
   const lowStock = store?.products.filter((p) => p.isAvailable && p.stock !== null && p.stock > 0 && p.stock <= 5).length ?? 0;
   const storeType = store?.categories.map((c) => c.name).slice(0, 3).join(" · ");
   const tabs: { id: Tab; label: string; badge?: number }[] = [
-    { id: "orders", label: t("orders"), badge: waiting },
-    { id: "products", label: t("products") },
-    { id: "finance", label: "Finance & GST" },
-    { id: "setup", label: t("setup") },
+    { id: "orders", label: "Orders", badge: waiting },
+    { id: "products", label: store?.businessType === "BOUTIQUE" ? "Services" : "Items" },
+    { id: "offers", label: "Offers" },
+    { id: "finance", label: "Finance" },
+    { id: "setup", label: "Shop Setup" },
   ];
 
   return (
     <div className="grid gap-6">
       {store ? (
-        <header className="overflow-hidden rounded-lg border-2 bg-card shadow-xs">
-          <Signboard name={store.name} color={store.boardColor} as="h1" size="sm" />
-          {/* The shutter is the shop's state: rolled up when open, down when closed */}
-          <div className={cn("shutter transition-[height] duration-500 ease-in-out motion-reduce:transition-none", store.isActive ? "h-3" : "h-20")} aria-hidden />
-          <div className="shutter-foot" aria-hidden />
-
-          {/* Store identity / type branding bar */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b px-4 py-3">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+        <header className="overflow-hidden rounded-2xl border border-border bg-white shadow-xs">
+          {/* Clean Deep Navy Identity Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0f172a] px-5 py-5 text-white">
+            <div className="flex min-w-0 items-center gap-3.5">
               {store.logoUrl && (
                 // eslint-disable-next-line @next/next/no-img-element -- store logo
-                <img src={store.logoUrl} alt="" className="size-9 shrink-0 rounded-md border object-cover" />
+                <img src={store.logoUrl} alt="" className="size-12 shrink-0 rounded-xl border border-white/15 bg-white object-cover" />
               )}
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
-                    {storeType || "Online Store"}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="truncate text-2xl font-extrabold tracking-tight">{store.name}</h1>
+                  <span className="rounded-md bg-white/12 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-200">
+                    {store.businessType === "BOUTIQUE" ? "Boutique" : "Shop"}
                   </span>
-                  {store.city && (
-                    <span className="rounded-md border bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
-                      {store.city}
-                    </span>
-                  )}
-                  {store.upiId ? (
-                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">UPI Ready</span>
-                  ) : (
-                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">WhatsApp Only</span>
-                  )}
                 </div>
-                {store.description && <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{store.description}</p>}
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                  {store.city && <span>{store.city}</span>}
+                  {store.city && <span aria-hidden>·</span>}
+                  <span>{storeType || "Online Store"}</span>
+                  <span aria-hidden>·</span>
+                  <span className={cn("font-semibold", store.upiId ? "text-emerald-300" : "text-slate-300")}>
+                    {store.upiId ? "UPI Ready" : "WhatsApp Only"}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <label className="flex items-center gap-2.5">
-              <Switch checked={store.isActive} disabled={!canEdit || switching} onCheckedChange={setOpen} aria-label={t("shopIsOpen")} />
-              <span className={cn("text-sm font-bold", store.isActive ? "text-emerald-700" : "text-muted-foreground")}>{store.isActive ? t("open") : t("closed")}</span>
-            </label>
-
-            <div className="flex gap-2 max-sm:w-full">
-              <Button className="h-10 text-sm max-sm:flex-1" onClick={() => setSharing(true)}><QrCode className="size-4" /> {t("share")}</Button>
-              <a href={`/store/${store.slug}`} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-10 text-sm max-sm:flex-1")}><ExternalLink className="size-4" /> {t("see")}</a>
+            <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
+              <label className="flex h-10 items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 text-sm font-semibold">
+                <Switch checked={store.isActive} disabled={!canEdit || switching} onCheckedChange={setOpen} aria-label={t("shopIsOpen")} />
+                <span className={store.isActive ? "text-emerald-300" : "text-slate-300"}>{store.isActive ? t("open") : t("closed")}</span>
+              </label>
+              <Button className="h-10 bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 max-sm:flex-1" onClick={() => setSharing(true)}>
+                <QrCode className="size-4" /> QR &amp; Share
+              </Button>
+              <a href={`/store/${store.slug}`} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-10 border-white/20 bg-transparent text-sm font-semibold text-white hover:bg-white/10 hover:text-white max-sm:flex-1")}>
+                <ExternalLink className="size-4" /> {t("see")}
+              </a>
             </div>
           </div>
 
           {/* Lightweight Instagram / WhatsApp bio link bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[#f8fafc] px-5 py-2.5">
             <div className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
               <span className="shrink-0 font-semibold text-muted-foreground">Bio Link:</span>
               <code className="truncate rounded bg-background px-2 py-0.5 font-semibold text-foreground border">
@@ -264,7 +268,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
               <span className="mt-0.5 block truncate text-2xl font-extrabold">{price(store.orderValue)}</span>
             </div>
             <button type="button" onClick={() => setTab("products")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
-              <span className="text-xs font-medium text-muted-foreground">Live Products</span>
+              <span className="text-xs font-medium text-muted-foreground">{store.businessType === "BOUTIQUE" ? "Live Services" : "Live Items"}</span>
               <span className="mt-0.5 flex items-baseline gap-2">
                 <span className="text-2xl font-extrabold">{liveProducts}</span>
                 {lowStock > 0 && <span className="text-xs font-semibold text-amber-700">{lowStock} low</span>}
@@ -307,6 +311,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
           onPatch={patchProduct}
         />
       )}
+      {tab === "offers" && store && <OffersTab price={price} canEdit={canEdit} />}
       {tab === "finance" && store && <FinanceTab orders={store.orders} shopSlug={store.slug} price={price} />}
       {tab === "setup" && <ShopSetup store={store} defaults={{ name: orgName, slug: orgSlug.toLowerCase().replace(/[^a-z0-9-]/g, "-") }} products={store?.products ?? []} price={price} canEdit={canEdit} onSave={saveSettings} />}
 

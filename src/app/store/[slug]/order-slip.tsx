@@ -30,6 +30,7 @@ export function OrderSlip({ store, cart, price, onClose, onStale }: { store: Pub
   const locale = useLocale();
   const { buyer, setBuyer } = cart;
   const [consent, setConsent] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
   const [placing, setPlacing] = useState(false);
   // What the buyer has to know before ordering again: an error, or what changed on the slip
   const [notice, setNotice] = useState<string[]>([]);
@@ -50,6 +51,7 @@ export function OrderSlip({ store, cart, price, onClose, onStale }: { store: Pub
           customerPhone: buyer.phone.trim(),
           customerNote: buyer.note.trim() || undefined,
           marketingConsent: consent,
+          couponCode: couponCode.trim() || undefined,
           language: locale,
           items: cart.items.map((i) => ({ productId: i.productId, variant: i.variant, quantity: i.quantity, price: i.price })),
         }),
@@ -90,23 +92,35 @@ export function OrderSlip({ store, cart, price, onClose, onStale }: { store: Pub
             {lines.length === 0 ? (
               <p className="py-10 text-center text-base text-muted-foreground">{t("orderEmpty")}</p>
             ) : (
-              <ul className="divide-y divide-dashed">
+              <ul className="divide-y divide-border/70">
                 {lines.map((item) => (
-                  <li key={item.key} className="py-3">
-                    <div className="flex items-baseline gap-2 text-base">
-                      <span className="font-semibold">{item.name}{item.variant && <span className="font-normal text-muted-foreground">, {item.variant}</span>}</span>
-                      <span className="leader" aria-hidden />
-                      <span className="narrow font-bold tabular-nums">{price(item.price * item.quantity)}</span>
-                    </div>
-                    <div className="mt-1 flex items-center justify-between text-sm text-muted-foreground tabular-nums">
-                      <span>{item.quantity} × {price(item.price)}</span>
-                      {!placed && (
-                        <span className="-me-2 flex items-center text-foreground">
-                          <button type="button" onClick={() => cart.changeQty(item.key, -1)} className="flex size-10 items-center justify-center rounded-md hover:bg-muted" aria-label={item.quantity === 1 ? t("removeNamed", { name: item.name }) : t("lessNamed", { name: item.name })}><Minus className="size-4" /></button>
-                          <span className="min-w-5 text-center text-base font-bold">{item.quantity}</span>
-                          <button type="button" onClick={() => cart.changeQty(item.key, 1)} className="flex size-10 items-center justify-center rounded-md hover:bg-muted" aria-label={t("moreNamed", { name: item.name })}><Plus className="size-4" /></button>
+                  <li key={item.key} className="flex items-start gap-3 py-3.5">
+                    {item.image && (
+                      // eslint-disable-next-line @next/next/no-img-element -- reuses the exact cached product image URL from cart
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="size-14 shrink-0 rounded-xl border border-border bg-muted object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2 text-sm sm:text-base">
+                        <span className="line-clamp-2 font-semibold leading-snug text-foreground">
+                          {item.name}
+                          {item.variant && <span className="font-normal text-muted-foreground"> · {item.variant}</span>}
                         </span>
-                      )}
+                        <span className="shrink-0 font-extrabold tabular-nums text-foreground">{price(item.price * item.quantity)}</span>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums sm:text-sm">
+                        <span>{item.quantity} × {price(item.price)}</span>
+                        {!placed && (
+                          <span className="inline-flex items-center rounded-lg border border-border bg-[#f8fafc] text-foreground">
+                            <button type="button" onClick={() => cart.changeQty(item.key, -1)} className="flex size-8 items-center justify-center rounded-s-lg transition-colors hover:bg-muted active:scale-95" aria-label={item.quantity === 1 ? t("removeNamed", { name: item.name }) : t("lessNamed", { name: item.name })}><Minus className="size-3.5" /></button>
+                            <span className="min-w-6 text-center text-sm font-bold">{item.quantity}</span>
+                            <button type="button" onClick={() => cart.changeQty(item.key, 1)} className="flex size-8 items-center justify-center rounded-e-lg transition-colors hover:bg-muted active:scale-95" aria-label={t("moreNamed", { name: item.name })}><Plus className="size-3.5" /></button>
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </li>
                 ))}
@@ -116,10 +130,14 @@ export function OrderSlip({ store, cart, price, onClose, onStale }: { store: Pub
             {lines.length > 0 && (
               <div className="border-t-2 border-foreground pt-3">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-lg font-bold">{t("total")}</span>
-                  <span className="narrow text-3xl font-extrabold tabular-nums">{price(total)}</span>
+                  <span className="text-base font-bold sm:text-lg">{t("total")}</span>
+                  <span className="text-2xl font-extrabold tabular-nums sm:text-3xl">{price(total)}</span>
                 </div>
-                {!placed && cart.saving > 0 && <p className="text-end text-sm font-semibold text-emerald-700">{t("lessThanMrp", { amount: price(cart.saving) })}</p>}
+                {!placed && cart.saving > 0 && (
+                  <p className="mt-1 text-end text-xs font-semibold text-emerald-700 sm:text-sm">
+                    {t("lessThanMrp", { amount: price(cart.saving) })}
+                  </p>
+                )}
               </div>
             )}
 
@@ -139,6 +157,10 @@ export function OrderSlip({ store, cart, price, onClose, onStale }: { store: Pub
             <div className="grid gap-2"><Label htmlFor="c-name" className="text-base">{t("name")}</Label><Input id="c-name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} placeholder={t("namePlaceholder")} autoComplete="name" maxLength={80} className="h-12 bg-white text-base" required /></div>
             <div className="grid gap-2"><Label htmlFor="c-phone" className="text-base">{t("phone")}</Label><Input id="c-phone" type="tel" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} placeholder="98765 43210" autoComplete="tel" maxLength={25} className="h-12 bg-white text-base" required /></div>
             <div className="grid gap-2"><Label htmlFor="c-note" className="text-base">{t("note")}</Label><Textarea id="c-note" value={buyer.note} onChange={(e) => setBuyer({ ...buyer, note: e.target.value })} rows={2} maxLength={300} autoComplete="street-address" placeholder={t("notePlaceholder")} className="bg-white text-base" /></div>
+            <div className="grid gap-2">
+              <Label htmlFor="c-coupon" className="text-base">Coupon code (optional)</Label>
+              <Input id="c-coupon" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))} placeholder="DIWALI10" maxLength={20} className="h-12 bg-white font-mono text-base uppercase" />
+            </div>
             <label className="flex items-start gap-3 py-1 text-base text-muted-foreground">
               <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5 bg-white" />
               {t("consent", { shop: store.name })}

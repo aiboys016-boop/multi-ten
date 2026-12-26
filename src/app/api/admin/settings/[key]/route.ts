@@ -6,6 +6,7 @@ import { isValidCurrency } from "@/lib/billing/money";
 import { db } from "@/lib/db";
 import { EMAIL_TEMPLATE_KEYS } from "@/lib/email-templates";
 import { getSetting, setSetting, type SettingTypes } from "@/lib/settings";
+import { refreshPublicStore } from "@/lib/store/public";
 import { isPublicHttpUrl } from "@/lib/url";
 
 const smtpSchema = z.object({
@@ -27,7 +28,7 @@ const imageUrl = (label: string) =>
     .nullable()
     .optional()
     .transform((v) => v || null)
-    .refine((v) => v === null || isPublicHttpUrl(v) || v.startsWith("/"), `${label} must be an https:// URL or a path like /logo.png.`);
+    .refine((v) => v === null || isPublicHttpUrl(v) || /^\/(?!\/)/.test(v), `${label} must be an https:// URL or a path like /logo.png.`);
 
 const brandingSchema = z.object({
   appName: z.string().trim().min(1).max(60),
@@ -100,6 +101,7 @@ export const PUT = route<RouteContext<"/api/admin/settings/[key]">>(async (req, 
     if (value.signupPlanId && !(await db.plan.findFirst({ where: { id: value.signupPlanId, isActive: true } }))) throw new ApiError(400, "Choose an active plan for new workspaces.");
     if (value.enabled && !value.signupPlanId) throw new ApiError(400, "Choose the plan new workspaces start on before turning billing on.");
     await setSetting("billing", value);
+    refreshPublicStore();
   } else if (key === "stripe") {
     const value = await keepSecrets("stripe", await parseBody(req, stripeSchema), ["secretKey", "webhookSecret"]);
     if (value.enabled && !value.secretKey) throw new ApiError(400, "Enter the Stripe secret key.");
