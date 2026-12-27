@@ -1,0 +1,17 @@
+import type { MetadataRoute } from "next";
+import { env } from "@/lib/env";
+
+export const dynamic = "force-dynamic";
+
+export default function robots(): MetadataRoute.Robots {
+  const baseUrl = env().APP_URL.replace(/\/$/, "");
+  const disallow = ["/app", "/admin", "/api", "/login", "/register", "/onboarding", "/install", "/invite"];
+  const allow = ["/", "/bazaar", "/sell", "/store/", "/llms.txt"];
+  return {
+    rules: [
+      { userAgent: "*", allow, disallow },
+      { userAgent: ["Google-Extended", "GPTBot", "PerplexityBot", "ClaudeBot"], allow, disallow },
+    ],
+    sitemap: `${baseUrl}/sitemap.xml`,
+  };
+}

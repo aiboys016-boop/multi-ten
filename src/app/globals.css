@@ -1,0 +1,392 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn-tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-anek), var(--font-anek-hindi), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #f6f7f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f6f7f9;
+  --muted-foreground: #64748b;
+  --accent: #eff6ff;
+  --accent-foreground: #1d4ed8;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #1d4ed8;
+  --chart-1: #1d4ed8;
+  --chart-2: #3b82f6;
+  --chart-3: #0f172a;
+  --chart-4: #64748b;
+  --chart-5: #93c5fd;
+  --radius: 0.625rem;
+  --sidebar: #0f172a;
+  --sidebar-foreground: #cbd5e1;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1e293b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1e293b;
+  --sidebar-ring: #3b82f6;
+}
+
+@keyframes dd-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  animation: dd-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card-lift {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+.card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.14);
+  border-color: #cbd5e1;
+}
+.card-lift:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.img-zoom {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .img-zoom {
+  transform: scale(1.05);
+}
+
+.tag-pop {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+}
+.group:hover .tag-pop {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .card-lift,
+  .img-zoom,
+  .tag-pop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.723 0.219 149.579);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.723 0.219 149.579);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.723 0.219 149.579);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ── The shop: painted board, steel shutter, price tags and order slips ─────────────────────── */
+
+@layer components {
+  .signboard {
+    background-color: var(--board);
+    color: var(--board-ink);
+    /* a screw in every corner */
+    background-image:
+      radial-gradient(circle at 9px 9px, rgb(255 255 255 / 0.55) 0 1.5px, rgb(0 0 0 / 0.35) 1.5px 3px, transparent 3.5px),
+      radial-gradient(circle at calc(100% - 9px) 9px, rgb(255 255 255 / 0.55) 0 1.5px, rgb(0 0 0 / 0.35) 1.5px 3px, transparent 3.5px),
+      radial-gradient(circle at 9px calc(100% - 9px), rgb(255 255 255 / 0.55) 0 1.5px, rgb(0 0 0 / 0.35) 1.5px 3px, transparent 3.5px),
+      radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), rgb(255 255 255 / 0.55) 0 1.5px, rgb(0 0 0 / 0.35) 1.5px 3px, transparent 3.5px);
+    padding: 16px;
+    transition: background-color 250ms ease;
+  }
+  .signboard-frame {
+    container-type: inline-size;
+    text-align: center;
+  }
+  .signboard-name {
+    --max: 8.5rem;
+    font-size: clamp(1.5rem, calc(100cqw / var(--letters) * 1.55), var(--max));
+    font-weight: 800;
+    font-stretch: 112%;
+    line-height: 1.02;
+    padding-block: 0.08em 0.06em;
+    overflow-wrap: anywhere;
+    text-shadow: 0.02em 0.02em 0 var(--board-shade), 0.035em 0.035em 0 var(--board-shade), 0.05em 0.05em 0 var(--board-shade);
+    transition: color 250ms ease;
+  }
+  .signboard-narrow {
+    font-size: clamp(1.5rem, calc(100cqw / var(--letters) * 2), var(--max));
+    font-stretch: 80%;
+  }
+  .signboard-sm {
+    padding: 14px;
+  }
+  .signboard-sm .signboard-name {
+    --max: 2.75rem;
+  }
+
+  .shutter {
+    background: repeating-linear-gradient(180deg, #848d98 0 1px, #dfe4e9 1px 3px, #c6cdd4 3px 11px, #a9b1ba 11px 15px, #6f7883 15px 16px);
+  }
+  /* The heavy bar at the foot of a shutter, with its handle */
+  .shutter-foot {
+    background:
+      linear-gradient(#3c444d, #3c444d) 50% 5px / 72px 4px no-repeat,
+      linear-gradient(180deg, #98a1ab, #77808b);
+    height: 16px;
+  }
+  .shutter-up {
+    animation: shutter-up 700ms cubic-bezier(0.5, 0, 0.15, 1) 120ms both;
+    pointer-events: none;
+  }
+
+  /* Paper price tag, tied on at the left */
+  .price-tag {
+    background: #fff;
+    clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 calc(100% - 11px), 0 11px);
+    mask: radial-gradient(circle at 10px 50%, transparent 3px, #000 3.5px);
+    padding: 2px 10px 2px 20px;
+    transform-origin: 10px 50%;
+    transition: transform 300ms cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  :is(a, button):hover .price-tag,
+  :is(a, button):focus-visible .price-tag {
+    transform: rotate(-4deg);
+  }
+
+  .narrow {
+    font-stretch: 78%;
+  }
+
+  /* Order slip torn off the pad */
+  .slip-torn-top,
+  .slip-torn-bottom {
+    height: 7px;
+    background: inherit;
+  }
+  .slip-torn-top {
+    mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+    transform: scaleY(-1);
+  }
+  .slip-torn-bottom {
+    mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+  }
+  .slip-shadow {
+    filter: drop-shadow(0 1px 1px rgb(20 26 46 / 0.12)) drop-shadow(0 4px 10px rgb(20 26 46 / 0.1));
+  }
+  .leader {
+    flex: 1;
+    min-width: 1rem;
+    border-bottom: 1.5px dotted currentColor;
+    opacity: 0.35;
+    transform: translateY(-0.3em);
+  }
+
+  /* Bahi khata: red cloth cover sewn with white thread, ruled pages with a red margin line */
+  .ledger {
+    --margin: 3.75rem;
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 6px 6px 3px 3px;
+    background: var(--card);
+    box-shadow: 0 1px 2px rgb(20 26 46 / 0.08), 0 8px 20px -12px rgb(20 26 46 / 0.25);
+  }
+  .ledger-cover {
+    margin: 0 -1px;
+    border-radius: 6px 6px 0 0;
+    padding: 1.6rem 1.25rem 1.5rem;
+    color: #fff;
+    background:
+      repeating-linear-gradient(90deg, #fff 0 9px, transparent 9px 16px) 0 8px / 100% 2px no-repeat,
+      repeating-linear-gradient(90deg, #fff 0 9px, transparent 9px 16px) 0 calc(100% - 7px) / 100% 2px no-repeat,
+      #a31523;
+  }
+  .ledger-pages {
+    border-radius: 0 0 3px 3px;
+  }
+  .ledger-row {
+    border-top: 1px solid oklch(0.86 0.045 255);
+  }
+  /* The double red line next to the margin */
+  .ledger-ruled {
+    background: linear-gradient(90deg, transparent var(--margin), rgb(196 32 47 / 0.5) 0 calc(var(--margin) + 1px), transparent 0 calc(var(--margin) + 3px), rgb(196 32 47 / 0.5) 0 calc(var(--margin) + 4px), transparent 0);
+  }
+  [dir="rtl"] .ledger-ruled {
+    background: linear-gradient(-90deg, transparent var(--margin), rgb(196 32 47 / 0.5) 0 calc(var(--margin) + 1px), transparent 0 calc(var(--margin) + 3px), rgb(196 32 47 / 0.5) 0 calc(var(--margin) + 4px), transparent 0);
+  }
+
+  .stamp {
+    border: 3px solid currentColor;
+    outline: 1.5px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 4px;
+    animation: stamp 420ms cubic-bezier(0.3, 0, 0.2, 1) 150ms both;
+  }
+  .slip-bump {
+    animation: slip-bump 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .slip-in {
+    animation: slip-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .nudge {
+    animation: nudge 360ms ease;
+  }
+}
+
+@keyframes shutter-up {
+  to {
+    transform: translateY(-101%);
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-3deg) scale(2.2);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-7deg) scale(0.94);
+  }
+  to {
+    transform: rotate(-7deg) scale(1);
+  }
+}
+@keyframes slip-bump {
+  40% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes slip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes nudge {
+  25%,
+  75% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shutter-up {
+    display: none;
+  }
+  .stamp,
+  .slip-bump,
+  .slip-in,
+  .nudge,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+  .stamp {
+    transform: rotate(-7deg);
+  }
+}
