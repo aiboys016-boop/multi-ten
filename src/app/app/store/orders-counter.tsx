@@ -112,7 +112,7 @@ export function OrdersCounter({ orders, orderCount, shop, price, onMove, onPay }
                           <button type="button" disabled={moving === o.id} onClick={() => move(o, "CANCELLED")} className="mt-1 h-9 text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline">{t("cantDo")}</button>
                         )}
                         {p === "cancelled" && (
-                          <button type="button" disabled={moving === o.id} onClick={() => move(o, "PENDING")} className="mt-1 h-9 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">{t("bringBack")}</button>
+                          <p className="mt-2 text-xs font-medium text-muted-foreground">Cancelled (stock restored)</p>
                         )}
                       </article>
                       <div className="bg-card"><div className="slip-torn-bottom translate-y-[6px]" /></div>

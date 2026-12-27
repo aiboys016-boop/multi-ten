@@ -45,7 +45,10 @@ export function useMoveOrder(onMoved: (order: Order, undone: boolean) => void, o
     const { order } = res.data;
     onMoved(order, undone);
     if (undone || !isMove(status)) return;
-    toast.success(t(`moved.${status}`, { number: o.orderNumber }), { duration: 8000, action: { label: t("undo"), onClick: () => void move(order, o.status, true) } });
+    toast.success(t(`moved.${status}`, { number: o.orderNumber }), {
+      duration: 8000,
+      ...(status !== "CANCELLED" ? { action: { label: t("undo"), onClick: () => void move(order, o.status, true) } } : {}),
+    });
   }
   /** What the shopkeeper saw in the bank account; `onPaid` reloads what is on screen */
   async function pay(o: Order, payment: OrderPayment, undone = false) {

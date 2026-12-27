@@ -159,9 +159,9 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
     if (undo || !store || !isMove(status)) return;
     toast.success(t(`moved.${status}`, { number: o.orderNumber }), {
       duration: 8000,
-      action: { label: t("undo"), onClick: () => void moveOrder(order, o.status, true) },
+      ...(status !== "CANCELLED" ? { action: { label: t("undo"), onClick: () => void moveOrder(order, o.status, true) } } : {}),
       ...(order.customerPhone && status !== "COMPLETED"
-        ? { description: <a className="font-semibold underline underline-offset-4" href={chatLink(order, store, window.location.origin)} target="_blank" rel="noreferrer">{t("tell", { name: order.customerName?.split(" ")[0] || t("theCustomer") })}</a> }
+        ? { description: <a className="font-semibold underline underline-offset-4" href={chatLink(order, store, window.location.origin)} target="_blank" rel="noopener noreferrer">{t("tell", { name: order.customerName?.split(" ")[0] || t("theCustomer") })}</a> }
         : {}),
     });
   }
