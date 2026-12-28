@@ -40,22 +40,39 @@ export default async function ProductDetailPage({ params }: Props) {
 
   const texts = await shopTexts(store.language);
   const baseUrl = env().APP_URL.replace(/\/$/, "");
+  const productUrl = `${baseUrl}/store/${store.slug}/item/${encodeURIComponent(product.id)}`;
+  const storeUrl = `${baseUrl}/store/${store.slug}`;
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.name,
-    description: product.description || undefined,
-    sku: product.id,
-    image: product.images.length ? product.images : undefined,
-    brand: { "@type": "Brand", name: store.name },
-    offers: {
-      "@type": "Offer",
-      url: `${baseUrl}/store/${store.slug}/item/${encodeURIComponent(product.id)}`,
-      price: product.price,
-      priceCurrency: store.currency,
-      availability: "https://schema.org/InStock",
-      seller: { "@type": "Store", name: store.name },
-    },
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: baseUrl },
+          { "@type": "ListItem", position: 2, name: "Bazaar", item: `${baseUrl}/bazaar` },
+          { "@type": "ListItem", position: 3, name: store.name, item: storeUrl },
+          { "@type": "ListItem", position: 4, name: product.name, item: productUrl },
+        ],
+      },
+      {
+        "@type": "Product",
+        name: product.name,
+        url: productUrl,
+        description: product.description || undefined,
+        sku: product.id,
+        image: product.images.length ? product.images : undefined,
+        brand: { "@type": "Brand", name: store.name },
+        offers: {
+          "@type": "Offer",
+          url: productUrl,
+          price: product.price,
+          priceCurrency: store.currency,
+          itemCondition: "https://schema.org/NewCondition",
+          availability: "https://schema.org/InStock",
+          seller: { "@type": "Store", name: store.name, url: storeUrl },
+        },
+      },
+    ],
   };
 
   return (

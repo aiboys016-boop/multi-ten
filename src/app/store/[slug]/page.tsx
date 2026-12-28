@@ -9,6 +9,7 @@ import { env } from "@/lib/env";
 import { formatPrice } from "@/lib/store/format";
 import { safeJsonLd } from "@/lib/store/directory";
 import { getPublicStore } from "@/lib/store/public";
+import { DEMO_STORE_PHONE } from "@/lib/store/schema";
 import { shopTexts } from "@/lib/store/visitor";
 import { Storefront } from "./storefront";
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     metadataBase: new URL(env().APP_URL),
     title: { absolute: product ? `${title} · ${store.name}` : store.name },
     description,
-    alternates: { canonical: product ? `/store/${store.slug}?p=${encodeURIComponent(product.id)}` : `/store/${store.slug}` },
+    alternates: { canonical: product ? `/store/${store.slug}/item/${encodeURIComponent(product.id)}` : `/store/${store.slug}` },
     openGraph: { title, description, siteName: store.name, type: "website", ...(image ? { images: [image] } : {}) },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
   };
@@ -67,16 +68,25 @@ export default async function PublicStorePage({ params }: Props) {
     url: `${baseUrl}/store/${store.slug}`,
     description: store.description || undefined,
     image: store.logoUrl || store.products.find((x) => x.images[0])?.images[0] || undefined,
-    telephone: `+${store.whatsappNumber}`,
-    ...(store.city ? { address: { "@type": "PostalAddress", addressLocality: store.city, addressCountry: "IN" } } : {}),
+    ...(store.whatsappNumber && store.whatsappNumber !== DEMO_STORE_PHONE ? { telephone: `+${store.whatsappNumber}` } : {}),
+    ...(store.mapsUrl ? { hasMap: store.mapsUrl } : {}),
+    ...(store.instagramUrl ? { sameAs: [store.instagramUrl] } : {}),
+    paymentAccepted: store.takesUpi ? "Cash, UPI, WhatsApp Order" : "Cash, WhatsApp Order",
+    ...(store.city
+      ? {
+          address: { "@type": "PostalAddress", addressLocality: store.city, addressCountry: "IN" },
+          areaServed: { "@type": "City", name: store.city },
+        }
+      : {}),
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: `${store.name} catalog`,
       itemListElement: store.products.slice(0, 25).map((p) => ({
         "@type": "Offer",
-        url: `${baseUrl}/store/${store.slug}?p=${encodeURIComponent(p.id)}`,
+        url: `${baseUrl}/store/${store.slug}/item/${encodeURIComponent(p.id)}`,
         price: p.price,
         priceCurrency: store.currency,
+        itemCondition: "https://schema.org/NewCondition",
         availability: "https://schema.org/InStock",
         itemOffered: {
           "@type": "Product",

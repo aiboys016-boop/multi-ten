@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       { userAgent: "*", allow, disallow },
-      { userAgent: ["Google-Extended", "GPTBot", "PerplexityBot", "ClaudeBot"], allow, disallow },
+      { userAgent: ["Google-Extended", "GPTBot", "OAI-SearchBot", "PerplexityBot", "ClaudeBot"], allow, disallow },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
   };
