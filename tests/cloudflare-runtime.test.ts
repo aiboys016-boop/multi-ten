@@ -1,12 +1,15 @@
-import { describe, expect, it, afterEach } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import { burnPasswordCheck, hashPassword, verifyPassword } from "@/lib/auth/password";
 import { databaseProvider, isMysql } from "@/lib/db-provider";
 import { isInstalled } from "@/lib/install-state";
 import { sendMail, smtpConfigured } from "@/lib/mail";
-import { imageTypeOf, saveStoreImage } from "@/lib/storage";
+import { cloudinarySignature, imageTypeOf, saveStoreImage } from "@/lib/storage";
 
 afterEach(() => {
+  vi.restoreAllMocks();
   delete process.env.CLOUDINARY_CLOUD_NAME;
+  delete process.env.CLOUDINARY_API_KEY;
+  delete process.env.CLOUDINARY_API_SECRET;
   delete process.env.CLOUDINARY_UPLOAD_PRESET;
   delete process.env.RESEND_API_KEY;
   delete process.env.RESEND_FROM;
@@ -61,6 +64,29 @@ describe("Cloudflare storage magic-byte checks", () => {
     const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
     await expect(saveStoreImage("org1", jpg, "image/jpeg")).rejects.toThrow(/Google Drive|HTTPS/i);
     await expect(saveStoreImage("org1", new Uint8Array(5 * 1024 * 1024 + 1), "image/jpeg")).rejects.toThrow(/5 MB/i);
+  });
+
+  it("signs Cloudinary uploads with Web Crypto SHA-1 and validates orgId + secure_url host", async () => {
+    const sig = await cloudinarySignature({ timestamp: "1700000000", folder: "digidukaan/org1" }, "mysecret");
+    expect(sig).toMatch(/^[0-9a-f]{40}$/);
+    expect(sig).toBe(await cloudinarySignature({ folder: "digidukaan/org1", timestamp: "1700000000" }, "mysecret"));
+
+    process.env.CLOUDINARY_CLOUD_NAME = "demo99";
+    process.env.CLOUDINARY_API_KEY = "123456789012345";
+    process.env.CLOUDINARY_API_SECRET = "mysecret";
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    await expect(saveStoreImage("org1&evil=1", jpg, "image/jpeg")).rejects.toThrow(/Invalid store workspace/i);
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(JSON.stringify({ secure_url: "https://res.cloudinary.com/demo99/image/upload/v1/digidukaan/org1/pic.webp" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const url = await saveStoreImage("org1", jpg, "image/jpeg");
+    expect(url).toBe("https://res.cloudinary.com/demo99/image/upload/v1/digidukaan/org1/pic.webp");
+    const sent = fetchMock.mock.calls[0]?.[1]?.body as FormData;
+    expect(sent.get("api_key")).toBe("123456789012345");
+    expect(sent.get("folder")).toBe("digidukaan/org1");
+    expect(String(sent.get("signature"))).toMatch(/^[0-9a-f]{40}$/);
   });
 });
 

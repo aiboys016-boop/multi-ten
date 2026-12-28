@@ -4,6 +4,16 @@ export const MAX_STORE_IMAGE_BYTES = 5 * 1024 * 1024;
 export type StoreImageType = "image/jpeg" | "image/png" | "image/webp";
 
 const CLOUD_NAME_RE = /^[a-z0-9_-]+$/i;
+const ORG_ID_RE = /^[a-z0-9_-]{2,64}$/i;
+
+export async function cloudinarySignature(params: Record<string, string>, apiSecret: string): Promise<string> {
+  const canonical = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join("&");
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(`${canonical}${apiSecret}`));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 export function imageTypeOf(data: Uint8Array): StoreImageType | null {
   if (data.length < 12) return null;
@@ -20,26 +30,46 @@ export function imageTypeOf(data: Uint8Array): StoreImageType | null {
 }
 
 /**
- * Cloudflare Workers has no persistent local disk. When CLOUDINARY_CLOUD_NAME +
- * CLOUDINARY_UPLOAD_PRESET are configured (free tier, no credit card), photos upload over HTTPS;
- * otherwise sellers paste a Google Drive or HTTPS image link.
+ * Cloudflare Workers has no persistent local disk. Prefers signed Cloudinary uploads
+ * (CLOUDINARY_CLOUD_NAME + CLOUDINARY_API_KEY + CLOUDINARY_API_SECRET) using Web Crypto SHA-1,
+ * falling back to unsigned CLOUDINARY_UPLOAD_PRESET if configured.
  */
 export async function saveStoreImage(orgId: string, data: Uint8Array<ArrayBufferLike>, type: StoreImageType): Promise<string> {
   if (data.byteLength === 0 || data.byteLength > MAX_STORE_IMAGE_BYTES) {
     throw new UserInputError("The photo is larger than 5 MB.");
   }
   const cloud = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
   const preset = process.env.CLOUDINARY_UPLOAD_PRESET?.trim();
-  if (!cloud || !preset || !CLOUD_NAME_RE.test(cloud)) {
+  const hasSigned = Boolean(cloud && apiKey && apiSecret);
+  const hasUnsigned = Boolean(cloud && preset);
+
+  if (!cloud || !CLOUD_NAME_RE.test(cloud) || (!hasSigned && !hasUnsigned)) {
     throw new UserInputError("Phone photo upload is currently unavailable. Paste a Google Drive or HTTPS photo link below.");
   }
+  if (!ORG_ID_RE.test(orgId)) {
+    throw new UserInputError("Invalid store workspace identifier.");
+  }
+
   const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+  const folder = `digidukaan/${orgId}`;
   const form = new FormData();
   const copy = new Uint8Array(new ArrayBuffer(data.byteLength));
   copy.set(data);
   form.append("file", new Blob([copy], { type }), `${orgId}.${ext}`);
-  form.append("upload_preset", preset);
-  form.append("folder", `digidukaan/${orgId}`);
+  form.append("folder", folder);
+
+  if (hasSigned && apiKey && apiSecret) {
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = await cloudinarySignature({ folder, timestamp }, apiSecret);
+    form.append("api_key", apiKey);
+    form.append("timestamp", timestamp);
+    form.append("signature", signature);
+  } else if (preset) {
+    form.append("upload_preset", preset);
+  }
+
   const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloud)}/image/upload`, {
     method: "POST",
     body: form,
