@@ -17,6 +17,7 @@ import { formatPrice } from "@/lib/store/format";
 import { chatLink } from "@/lib/store/order-text";
 import { cn } from "@/lib/utils";
 import { FinanceTab } from "./finance-tab";
+import { ManualOrderDialog } from "./manual-order-dialog";
 import { OffersTab } from "./offers-tab";
 import { OrdersCounter } from "./orders-counter";
 import { KiranaAdd } from "./kirana-add";
@@ -44,6 +45,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
   // Orders waiting: that is what the shopkeeper came for
   const [tab, setTab] = useState<Tab>(!initialStore || (openSetup && canEdit) ? "setup" : initialStore.orders.some(isNew) || !canEdit ? "orders" : "products");
   const [adding, setAdding] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -70,7 +72,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
       return null;
     }
     const saved = res.data.store;
-    setStore((prev) => ({ ...(prev ?? { categories: [], products: [], orders: [], orderCount: 0, orderValue: 0 }), ...saved }));
+    setStore((prev) => ({ ...(prev ?? { categories: [], products: [], orders: [], orderCount: 0, orderValue: 0, todayCount: 0, todayValue: 0 }), ...saved }));
     return saved;
   }
 
@@ -155,7 +157,19 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
     const res = await apiFetch<{ order: Order }>("/api/store/orders", { method: "PATCH", body: { id: o.id, status } });
     if (!res.data) return void toast.error(res.error);
     const { order } = res.data;
-    slide(() => setStore((prev) => prev && { ...prev, orders: prev.orders.map((x) => (x.id === o.id ? order : x)), orderValue: prev.orderValue + worth(order) - worth(o) }));
+    const isToday = new Date(o.createdAt).toDateString() === new Date().toDateString();
+    const countDelta = (status === "CANCELLED" ? 0 : 1) - (o.status === "CANCELLED" ? 0 : 1);
+    slide(() =>
+      setStore((prev) =>
+        prev && {
+          ...prev,
+          orders: prev.orders.map((x) => (x.id === o.id ? order : x)),
+          orderValue: prev.orderValue + worth(order) - worth(o),
+          todayCount: isToday ? Math.max(0, prev.todayCount + countDelta) : prev.todayCount,
+          todayValue: isToday ? Math.max(0, prev.todayValue + worth(order) - worth(o)) : prev.todayValue,
+        },
+      ),
+    );
     if (undo || !store || !isMove(status)) return;
     toast.success(t(`moved.${status}`, { number: o.orderNumber }), {
       duration: 8000,
@@ -254,7 +268,12 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
           </div>
 
           {/* Lightweight dashboard KPI strip */}
-          <div className="grid grid-cols-2 divide-x divide-y bg-muted/20 sm:grid-cols-4 sm:divide-y-0 tabular-nums">
+          <div className="grid grid-cols-2 divide-x divide-y bg-muted/20 sm:grid-cols-5 sm:divide-y-0 tabular-nums">
+            <button type="button" onClick={() => setTab("orders")} className="col-span-2 bg-emerald-50/60 px-4 py-3 text-start transition-colors hover:bg-emerald-50 sm:col-span-1">
+              <span className="text-xs font-semibold text-emerald-800">Today&apos;s Sales</span>
+              <span className="mt-0.5 block truncate text-2xl font-extrabold text-emerald-950">{price(store.todayValue)}</span>
+              <span className="block text-[11px] font-medium text-emerald-700">{store.todayCount} {store.todayCount === 1 ? "order" : "orders"} today</span>
+            </button>
             <button type="button" onClick={() => setTab("orders")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
               <span className="text-xs font-medium text-muted-foreground">Pending Orders</span>
               <span className={cn("mt-0.5 block text-2xl font-extrabold", waiting > 0 && "text-[#c4202f]")}>{waiting}</span>
@@ -294,7 +313,17 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
         </div>
       )}
 
-      {tab === "orders" && store && <OrdersCounter orders={store.orders} orderCount={store.orderCount} shop={store} price={price} onMove={moveOrder} onPay={payOrder} />}
+      {tab === "orders" && store && (
+        <OrdersCounter
+          orders={store.orders}
+          orderCount={store.orderCount}
+          shop={store}
+          price={price}
+          onMove={moveOrder}
+          onPay={payOrder}
+          onAddManual={() => setManualOpen(true)}
+        />
+      )}
       {tab === "products" && store && (
         <ProductShelf
           products={store.products}
@@ -354,6 +383,33 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
           {store && sharing && <ShareShop name={store.name} color={store.boardColor} url={`${window.location.origin}/store/${store.slug}`} />}
         </SheetContent>
       </Sheet>
+
+      {store && (
+        <ManualOrderDialog
+          open={manualOpen}
+          onOpenChange={setManualOpen}
+          products={store.products}
+          price={price}
+          onCreated={(order, deducted) => {
+            const take = new Map<string, number>();
+            for (const d of deducted) take.set(d.productId, (take.get(d.productId) ?? 0) + d.quantity);
+            setStore(
+              (prev) =>
+                prev && {
+                  ...prev,
+                  orders: [order, ...prev.orders].slice(0, 100),
+                  orderCount: prev.orderCount + 1,
+                  orderValue: prev.orderValue + order.totalAmount,
+                  todayCount: prev.todayCount + 1,
+                  todayValue: prev.todayValue + order.totalAmount,
+                  products: prev.products.map((p) =>
+                    p.stock !== null && take.has(p.id) ? { ...p, stock: Math.max(0, p.stock - take.get(p.id)!) } : p,
+                  ),
+                },
+            );
+          }}
+        />
+      )}
 
       <Dialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
         <DialogContent>

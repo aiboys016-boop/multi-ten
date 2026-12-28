@@ -62,8 +62,10 @@ export interface StoreSettings {
 export interface StoreData extends StoreSettings {
   categories: Category[];
   products: Product[];
-  // The latest 100; orderCount and orderValue cover all orders
+  // The latest 100; orderCount and orderValue cover all orders; today* covers non-cancelled orders today
   orders: Order[];
   orderCount: number;
   orderValue: number;
+  todayCount: number;
+  todayValue: number;
 }

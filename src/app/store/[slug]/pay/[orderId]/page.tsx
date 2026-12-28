@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import QRCode from "qrcode";
+import { getEntitlements } from "@/lib/billing/entitlements";
 import { db } from "@/lib/db";
 import { SAVED_QR_LIMIT, upiUri } from "@/lib/store/upi";
 import { shopTexts } from "@/lib/store/visitor";
@@ -14,10 +15,10 @@ export default async function PayPage({ params }: { params: Promise<{ slug: stri
   const { slug, orderId } = await params;
   const order = await db.storeOrder.findFirst({
     where: { id: orderId, store: { slug } },
-    select: { id: true, orderNumber: true, totalAmount: true, status: true, payment: true, paymentRef: true, store: { select: { name: true, slug: true, boardColor: true, currency: true, language: true, upiId: true, upiBusiness: true } } },
+    select: { id: true, orderNumber: true, totalAmount: true, status: true, payment: true, paymentRef: true, store: { select: { orgId: true, isActive: true, name: true, slug: true, boardColor: true, currency: true, language: true, upiId: true, upiBusiness: true } } },
   });
-  if (!order) notFound();
-  const { upiId, upiBusiness, ...store } = order.store;
+  if (!order || !order.store.isActive || (await getEntitlements(order.store.orgId)).locked) notFound();
+  const { upiId, upiBusiness, orgId: _orgId, isActive: _isActive, ...store } = order.store;
   const uri = upiId ? upiUri({ upiId, name: store.name, amount: order.totalAmount, note: `Order ${order.orderNumber}` }) : null;
   return (
     <NextIntlClientProvider {...await shopTexts(store.language)}>

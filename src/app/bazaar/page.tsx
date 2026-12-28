@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Store } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import { getBazaarDirectory, safeJsonLd } from "@/lib/store/directory";
@@ -29,10 +29,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BazaarPage() {
-  const [brand, directory, session] = await Promise.all([
+  const [brand, directory] = await Promise.all([
     getBranding().catch(() => null),
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
-    getSession().catch(() => null),
   ]);
   const appName = brand?.appName ?? "DigiDukaan";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
@@ -72,31 +71,40 @@ export default async function BazaarPage() {
       <SiteHeader
         appName={appName}
         logoUrl={brand?.logoUrl ?? null}
-        signedIn={Boolean(session)}
         cities={directory.cities}
         active="bazaar"
       />
 
-      <section className="border-b bg-muted">
+      <section className="atelier-wash border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <nav className="mb-4 text-sm text-muted-foreground" aria-label="Breadcrumb">
-            <Link href="/" className="hover:underline">Home</Link>
-            <span className="mx-2">/</span>
-            <strong className="text-foreground">Bazaar</strong>
+          <nav className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-foreground">Home</Link>
+            <span className="mx-2 text-stone-300">/</span>
+            <strong className="text-[#8a6f3f]">Bazaar</strong>
           </nav>
-          <h1 className="max-w-3xl text-4xl leading-tight font-extrabold tracking-tight text-balance sm:text-5xl">
-            Local shops in one bazaar — order on WhatsApp.
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-            Browse verified neighborhood stores by category, check live stock, and send your order directly on WhatsApp or pay via UPI QR.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm font-semibold tabular-nums">
-            <span className="rounded-md border bg-background px-3 py-1.5">{directory.stores.length} Active Shops</span>
-            <span className="rounded-md border bg-background px-3 py-1.5">{directory.categories.length} Categories</span>
-            <span className="rounded-md border bg-background px-3 py-1.5">{directory.products.length} Live Items</span>
-            <Link href="/register" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-primary-foreground hover:opacity-90">
-              <Store className="size-4" /> List your shop free
-            </Link>
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-8">
+              <h1 className="font-serif text-4xl leading-[1.06] font-normal tracking-[-0.02em] text-balance sm:text-6xl">
+                Local shops in one bazaar — <span className="text-[#8a6f3f] italic">order on WhatsApp.</span>
+              </h1>
+              <p className="mt-3 max-w-2xl text-[15px] leading-relaxed font-light text-stone-600 sm:text-base">
+                Browse neighborhood stores by category, check live stock, and send structured orders directly on WhatsApp or pay via UPI QR.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 lg:col-span-4 lg:justify-end">
+              <Link
+                href="/sell"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0c0a09] px-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] shadow-float transition-colors hover:bg-[#8a6f3f]"
+              >
+                <Store className="size-4" /> List your shop
+              </Link>
+            </div>
+          </div>
+          <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-border pt-4 text-[10px] font-semibold uppercase tracking-[0.18em] tabular-nums text-stone-600">
+            <span className="rounded-full border border-border bg-white px-3.5 py-1">{directory.stores.length} Active Shops</span>
+            <span className="rounded-full border border-border bg-white px-3.5 py-1">{directory.categories.length} Categories</span>
+            <span className="rounded-full border border-border bg-white px-3.5 py-1">{directory.products.length} Live Items</span>
+            <span className="rounded-full border border-[#b49b67]/40 bg-[#f3ede3] px-3.5 py-1 text-[#8a6f3f]">0% Commission · Direct UPI</span>
           </div>
         </div>
       </section>
@@ -110,6 +118,13 @@ export default async function BazaarPage() {
           cities={directory.cities}
         />
       </main>
+      <SiteFooter
+        appName={appName}
+        logoUrl={brand?.logoUrl ?? null}
+        supportEmail={brand?.supportEmail}
+        cities={directory.cities}
+        categories={directory.categories}
+      />
     </div>
   );
 }

@@ -2094,12 +2094,15 @@
   },
   "board": {
     "colour": "Board colour",
+    "atelier": "Atelier Gold",
+    "haldi": "Champagne",
     "neel": "Blue",
+    "kesar": "Saffron",
     "lal": "Red",
-    "haldi": "Yellow",
+    "gulab": "Rose",
     "hara": "Green",
     "rani": "Pink",
-    "kajal": "Black"
+    "kajal": "Charcoal"
   },
   "landing": {
     "prices": "Prices",

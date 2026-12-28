@@ -47,7 +47,7 @@ export const POST = route(async (req) => {
     update: { name, ...(rawParentId !== undefined ? { parentId } : {}) },
     create: { storeId: store.id, name, slug, parentId },
   });
-  refreshPublicStore(store.slug);
+  await refreshPublicStore(store.slug);
   return NextResponse.json({ category }, { status: 201 });
 });
 
@@ -58,6 +58,6 @@ export const DELETE = route(async (req) => {
   const store = await db.store.findUnique({ where: { orgId: session.org.id }, select: { id: true, slug: true } });
   if (!store) throw new ApiError(404, "Store not found.");
   await db.storeCategory.deleteMany({ where: { id, storeId: store.id } });
-  refreshPublicStore(store.slug);
+  await refreshPublicStore(store.slug);
   return NextResponse.json({ ok: true });
 });

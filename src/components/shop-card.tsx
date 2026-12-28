@@ -9,45 +9,45 @@ interface ShopCardProps {
   showCategories?: boolean;
 }
 
-/** Shared pure-white + Cobalt shop card used identically by `/` and `/bazaar` */
+/** Shared Atelier shop card used identically by `/` and `/bazaar` */
 export function ShopCard({ shop, appName, hi = false, showCategories = false }: ShopCardProps) {
   return (
-    <article className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white">
-      <Link href={`/store/${shop.slug}`} className="block aspect-[16/10] w-full overflow-hidden bg-muted">
+    <article className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5">
+      <Link href={`/store/${shop.slug}`} className="block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
         {shop.coverImage ? (
           // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered store photo or Drive proxy
           <img src={shop.coverImage} alt={shop.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-2xl font-extrabold text-muted-foreground">
+          <div className="flex h-full items-center justify-center font-serif text-2xl text-stone-500">
             {shop.name}
           </div>
         )}
       </Link>
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col px-1.5 pt-3.5 pb-1">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/store/${shop.slug}`} className="min-w-0 text-base font-bold text-foreground hover:underline">
+          <Link href={`/store/${shop.slug}`} className="min-w-0 font-serif text-xl leading-snug text-[#0c0a09] transition-colors hover:text-[#8a6f3f]">
             {shop.name}
           </Link>
           <div className="flex shrink-0 items-center gap-1">
             {shop.businessType === "BOUTIQUE" && (
-              <span className="tag-pop rounded-md bg-muted px-2 py-0.5 text-[11px] font-bold text-foreground">
-                {hi ? "बुटीक" : "Services"}
+              <span className="rounded-full bg-[#f3ede3] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-stone-700">
+                {hi ? "बुटीक" : "Atelier"}
               </span>
             )}
             {shop.takesUpi && (
-              <span className="tag-pop rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold text-primary">
+              <span className="rounded-full border border-[#b49b67]/35 bg-[#faf7f0] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#8a6f3f]">
                 UPI
               </span>
             )}
           </div>
         </div>
 
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums text-stone-500">
           {shop.city && (
             <>
-              <span className="inline-flex items-center gap-1 text-foreground">
-                <MapPin className="size-3 text-primary" /> {shop.city}
+              <span className="inline-flex items-center gap-1 text-stone-700">
+                <MapPin className="size-3 text-[#8a6f3f]" /> {shop.city}
               </span>
               <span aria-hidden>·</span>
             </>
@@ -61,7 +61,7 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
           )}
         </p>
 
-        {shop.description && <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{shop.description}</p>}
+        {shop.description && <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-stone-500 sm:text-sm">{shop.description}</p>}
 
         {showCategories && shop.categories.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -69,7 +69,7 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
               <Link
                 key={cat.slug}
                 href={`/bazaar/${cat.slug}`}
-                className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                className="rounded-full border border-border bg-[#faf7f0] px-2.5 py-0.5 text-[10px] font-semibold text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
               >
                 {cat.name}
               </Link>
@@ -80,19 +80,19 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
         <div className="mt-auto flex items-center gap-2 pt-4">
           <Link
             href={`/store/${shop.slug}`}
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0c0a09] px-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f]"
           >
             {shop.businessType === "BOUTIQUE"
               ? hi ? "बुक / देखें" : "Book / View"
-              : hi ? "वेबसाइट खोलें" : "Visit Website"}{" "}
-            <ArrowRight className="size-4" />
+              : hi ? "वेबसाइट खोलें" : "Visit Store"}{" "}
+            <ArrowRight className="size-3.5" />
           </Link>
           <a
             href={`https://wa.me/${shop.whatsappNumber}?text=${encodeURIComponent(`Hi ${shop.name}, I found your shop on ${appName}.`)}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label={`Message ${shop.name} on WhatsApp`}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-[#0c7a43] transition-colors hover:border-[#0c7a43]"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-[#0c7a43] transition-colors hover:border-[#0c7a43] hover:bg-[#0c7a43]/5"
           >
             <MessageCircle className="size-4" />
           </a>

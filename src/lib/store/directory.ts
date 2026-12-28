@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { effectiveStatus } from "@/lib/billing/entitlements";
+import { readEdgeCache, writeEdgeCache } from "@/lib/cf-cache";
 import { db } from "@/lib/db";
 import { getBilling } from "@/lib/settings";
 import { categorySlug, resolveDriveImage, resolveDriveImageOrNull } from "./drive";
@@ -58,13 +59,15 @@ export interface BazaarDirectory {
 }
 
 export const MAX_DIRECTORY_STORES = 200;
+export const BAZAAR_DIR_CACHE_KEY = "bazaar-directory";
 
 export function isOrgLockedForDirectory(
   org: { suspendedAt: Date | null; subscription: { status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "EXPIRED"; currentPeriodEnd: Date | null } | null } | undefined,
   billing: { enabled: boolean; signupPlanId: string | null; graceDays: number } | null,
   now = new Date(),
 ): boolean {
-  if (!org || !billing) return false;
+  if (!org) return true;
+  if (!billing) return false;
   if (org.suspendedAt) return true;
   if (!billing.enabled) return false;
   if (!org.subscription) return !billing.signupPlanId;
@@ -72,10 +75,11 @@ export function isOrgLockedForDirectory(
 }
 
 /**
- * Cached public city directory loader for `/bazaar`, `/bazaar/[category]`, and `sitemap.ts`.
+ * Cached public city directory loader for `/bazaar`, `/bazaar/[category]`, `/`, and `sitemap.ts`.
+ * Uses Cloudflare regional Cache API (`caches.default`) in front of `unstable_cache`.
  * Excludes inactive stores and billing-locked workspaces.
  */
-export const getBazaarDirectory = unstable_cache(
+const loadBazaarDirectory = unstable_cache(
   async (): Promise<BazaarDirectory> => {
     const rawStores = await db.store.findMany({
       where: { isActive: true },
@@ -217,6 +221,14 @@ export const getBazaarDirectory = unstable_cache(
   ["bazaar-directory"],
   { revalidate: 60, tags: ["bazaar-directory"] },
 );
+
+export async function getBazaarDirectory(): Promise<BazaarDirectory> {
+  const cached = await readEdgeCache<BazaarDirectory>(BAZAAR_DIR_CACHE_KEY);
+  if (cached) return cached;
+  const data = await loadBazaarDirectory();
+  await writeEdgeCache(BAZAAR_DIR_CACHE_KEY, data, 60);
+  return data;
+}
 
 /** Escapes `<` so embedded JSON-LD cannot break out of `<script>` tags */
 export function safeJsonLd(data: unknown): string {

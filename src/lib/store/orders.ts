@@ -3,9 +3,10 @@ import { getEntitlements } from "@/lib/billing/entitlements";
 import { db } from "@/lib/db";
 import { UserInputError } from "@/lib/errors";
 import { publish } from "@/lib/realtime";
+import { getStoreFeatures, giftFeeForStore } from "@/lib/settings";
 import { computeCouponDiscount, normalizeCouponCode } from "./coupon";
 import { formatPrice } from "./format";
-import { giftWrapFee, isIndianNumber, storePhone, type OrderInput, type OrderIssue } from "./schema";
+import { isIndianNumber, storePhone, type OrderInput, type OrderIssue } from "./schema";
 
 /** The race for the last packet: the stock was there at the check and gone at the write */
 class StockShort extends Error {
@@ -29,7 +30,7 @@ export function buyerPhone(raw: string, storeNumber: string, t: ShopTranslator):
 }
 
 /** Saves a public store order with prices from the database and returns its WhatsApp message link */
-export async function placeOrder(store: { id: string; orgId: string; name: string; currency: string; whatsappNumber: string; isActive: boolean }, input: OrderInput, t: ShopTranslator): Promise<PlacedOrder> {
+export async function placeOrder(store: { id: string; orgId: string; slug: string; name: string; currency: string; whatsappNumber: string; isActive: boolean }, input: OrderInput, t: ShopTranslator): Promise<PlacedOrder> {
   // Closed by the owner, suspended by the platform, or the subscription has ended
   if (!store.isActive || (await getEntitlements(store.orgId)).locked) return { status: "closed" };
   const phone = buyerPhone(input.customerPhone, store.whatsappNumber, t);
@@ -49,6 +50,7 @@ export async function placeOrder(store: { id: string; orgId: string; name: strin
   }
   if (issues.length) return { status: "changed", issues };
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  if (subtotal > 2_000_000_000) throw new UserInputError("Order total exceeds the maximum allowed amount.");
 
   // Server-side per-shop coupon validation (never trusts client totals)
   let couponCode: string | null = null;
@@ -66,7 +68,8 @@ export async function placeOrder(store: { id: string; orgId: string; name: strin
     discountAmount = computeCouponDiscount(subtotal, coupon);
     if (discountAmount > 0) couponCode = coupon.code;
   }
-  const giftFee = input.giftWrap ? giftWrapFee(store.currency) : 0;
+  const features = await getStoreFeatures();
+  const giftFee = input.giftWrap ? giftFeeForStore(store.slug, store.currency, features) : 0;
   const giftMessage = input.giftWrap && input.giftMessage ? input.giftMessage.trim() : "";
   const giftNoteParts =
     giftFee > 0
@@ -119,17 +122,21 @@ export async function placeOrder(store: { id: string; orgId: string; name: strin
   // Order is already saved in Neon; CRM contact sync & Socket.IO push are omitted on Cloudflare
   await publish(`org:${store.orgId}`, "store.order", { orgId: store.orgId, orderNumber: order.orderNumber, name: input.customerName, total: formatPrice(totalAmount, store.currency) }).catch(() => {});
 
+  const oneLine = (v: string) => v.replace(/[\r\n]+/g, " ").trim();
+  const safeName = oneLine(input.customerName);
+  const safeGiftMessage = oneLine(giftMessage);
+  const safeNote = oneLine(input.customerNote ?? "");
   const lines = [
     t("message.hello", { shop: store.name, number: order.orderNumber }),
     "",
     ...items.map((i, n) => `${n + 1}. ${i.productName}${i.variant ? ` (${i.variant})` : ""} × ${i.quantity} = ${formatPrice(i.price * i.quantity, store.currency)}`),
     "",
-    ...(giftFee > 0 ? [`Gift Box & Card: +${formatPrice(giftFee, store.currency)}${giftMessage ? ` ("${giftMessage}")` : ""}`] : []),
+    ...(giftFee > 0 ? [`Gift Box & Card: +${formatPrice(giftFee, store.currency)}${safeGiftMessage ? ` ("${safeGiftMessage}")` : ""}`] : []),
     ...(couponCode && discountAmount > 0 ? [`Coupon (${couponCode}): -${formatPrice(discountAmount, store.currency)}`] : []),
     `*${t("message.total")}: ${formatPrice(totalAmount, store.currency)}*`,
-    `${t("message.name")}: ${input.customerName}`,
+    `${t("message.name")}: ${safeName}`,
     `${t("message.phone")}: +${phone}`,
-    ...(input.customerNote ? [`${t("message.note")}: ${input.customerNote}`] : []),
+    ...(safeNote ? [`${t("message.note")}: ${safeNote}`] : []),
   ];
   return {
     status: "placed",

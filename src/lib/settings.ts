@@ -75,6 +75,22 @@ export interface OfflineSettings {
 /** Admin overrides of the built-in email texts (see src/lib/email-templates.ts) */
 export type EmailTemplatesSettings = Partial<Record<string, { subject: string; heading: string; body: string; button: string }>>;
 
+export interface CampaignSettings {
+  enabled: boolean;
+  badge: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+  imageUrl: string | null;
+}
+
+export interface StoreFeaturesSettings {
+  giftWrapEnabled: boolean;
+  giftWrapFeeInr: number;
+  disabledGiftStoreSlugs: string[];
+}
+
 export interface SettingTypes {
   smtp: SmtpSettings;
   branding: BrandingSettings;
@@ -84,6 +100,8 @@ export interface SettingTypes {
   paypal: PaypalSettings;
   offline: OfflineSettings;
   emailTemplates: EmailTemplatesSettings;
+  campaign: CampaignSettings;
+  storeFeatures: StoreFeaturesSettings;
 }
 
 const SECRET_FIELDS: { [K in keyof SettingTypes]?: (keyof SettingTypes[K])[] } = {
@@ -97,7 +115,7 @@ export const DEFAULT_BRANDING: BrandingSettings = {
   appName: "DigiDukaan",
   logoUrl: null,
   faviconUrl: null,
-  primaryColor: "#1d4ed8",
+  primaryColor: "#0c0a09",
   supportEmail: null,
 };
 
@@ -163,4 +181,39 @@ export const DEFAULT_BILLING: BillingSettings = {
 
 export async function getBilling(): Promise<BillingSettings> {
   return { ...DEFAULT_BILLING, ...((await getSetting("billing")) ?? {}) };
+}
+
+export const DEFAULT_CAMPAIGN: CampaignSettings = {
+  enabled: false,
+  badge: "Featured",
+  title: "",
+  subtitle: "",
+  ctaLabel: "Explore",
+  ctaHref: "/bazaar",
+  imageUrl: null,
+};
+
+export async function getCampaign(): Promise<CampaignSettings> {
+  return { ...DEFAULT_CAMPAIGN, ...((await getSetting("campaign")) ?? {}) };
+}
+
+export const DEFAULT_STORE_FEATURES: StoreFeaturesSettings = {
+  giftWrapEnabled: true,
+  giftWrapFeeInr: 99,
+  disabledGiftStoreSlugs: [],
+};
+
+export async function getStoreFeatures(): Promise<StoreFeaturesSettings> {
+  const raw = await getSetting("storeFeatures");
+  return {
+    giftWrapEnabled: raw?.giftWrapEnabled ?? DEFAULT_STORE_FEATURES.giftWrapEnabled,
+    giftWrapFeeInr: typeof raw?.giftWrapFeeInr === "number" && Number.isFinite(raw.giftWrapFeeInr) ? Math.max(0, Math.min(2000, Math.round(raw.giftWrapFeeInr))) : DEFAULT_STORE_FEATURES.giftWrapFeeInr,
+    disabledGiftStoreSlugs: Array.isArray(raw?.disabledGiftStoreSlugs) ? raw.disabledGiftStoreSlugs.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : [],
+  };
+}
+
+export function giftFeeForStore(slug: string, currency: string, features: StoreFeaturesSettings): number {
+  if (currency !== "INR" || !features.giftWrapEnabled) return 0;
+  if (features.disabledGiftStoreSlugs.includes(slug.toLowerCase())) return 0;
+  return features.giftWrapFeeInr;
 }

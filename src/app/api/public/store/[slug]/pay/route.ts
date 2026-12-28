@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { shopTranslator } from "@/i18n/shop";
 import { ApiError, clientIp, route } from "@/lib/api";
+import { getEntitlements } from "@/lib/billing/entitlements";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { publish } from "@/lib/realtime";
@@ -25,9 +26,9 @@ export const POST = route<{ params: Promise<{ slug: string }> }>(async (req, ctx
 
   const order = await db.storeOrder.findFirst({
     where: { id: orderId, store: { slug } },
-    select: { id: true, orderNumber: true, totalAmount: true, customerName: true, status: true, payment: true, store: { select: { orgId: true, currency: true, upiId: true } } },
+    select: { id: true, orderNumber: true, totalAmount: true, customerName: true, status: true, payment: true, store: { select: { orgId: true, isActive: true, currency: true, upiId: true } } },
   });
-  if (!order?.store.upiId) throw new ApiError(404, t("pay.unavailable"));
+  if (!order?.store.upiId || !order.store.isActive || (await getEntitlements(order.store.orgId)).locked) throw new ApiError(404, t("pay.unavailable"));
   if (order.status === "CANCELLED") throw new ApiError(409, t("pay.cancelled"));
   // Not when the shop has marked it paid in the meantime
   const { count } = await db.storeOrder.updateMany({ where: { id: order.id, payment: { not: "PAID" }, status: { not: "CANCELLED" } }, data: { payment: "CLAIMED", ...(ref ? { paymentRef: ref } : {}) } });

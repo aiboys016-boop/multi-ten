@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { apiFetch } from "@/lib/client/api-client";
+import type { CampaignSettings, StoreFeaturesSettings } from "@/lib/settings";
 
 function useSave(key: string) {
   const t = useTranslations("admin");
@@ -133,6 +134,95 @@ export function SmtpForm({
           <Button type="button" variant="outline" onClick={sendTest} disabled={testing}>
             {t("sendTest")}
           </Button>
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}
+
+export function CampaignForm({ initial }: { initial: CampaignSettings }) {
+  const { save, error, pending } = useSave("campaign");
+  return (
+    <Card>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          save({
+            enabled: f.get("campaignEnabled") === "on",
+            badge: String(f.get("campaignBadge") ?? "Featured"),
+            title: String(f.get("campaignTitle") ?? ""),
+            subtitle: String(f.get("campaignSubtitle") ?? ""),
+            ctaLabel: String(f.get("campaignCtaLabel") ?? "Explore"),
+            ctaHref: String(f.get("campaignCtaHref") ?? "/bazaar"),
+            imageUrl: String(f.get("campaignImageUrl") ?? "") || null,
+          });
+        }}
+      >
+        <CardHeader>
+          <CardTitle>Top Campaign Banner</CardTitle>
+          <CardDescription>Super Admin sponsored/featured strip shown at the top of the home page (/).</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <FormMessage type="error">{error}</FormMessage>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" name="campaignEnabled" defaultChecked={initial.enabled} className="size-4 accent-[var(--primary)]" />
+            Show campaign banner on homepage
+          </label>
+          <Field id="campaignBadge" label="Badge" defaultValue={initial.badge} maxLength={30} placeholder="Featured" />
+          <Field id="campaignTitle" label="Title" defaultValue={initial.title} maxLength={90} placeholder="Festive Edit — Aipan Studio" />
+          <Field id="campaignSubtitle" label="Subtitle" defaultValue={initial.subtitle} maxLength={180} placeholder="Hand-painted Kumaoni pooja thalis made to order." />
+          <Field id="campaignCtaLabel" label="Button label" defaultValue={initial.ctaLabel} maxLength={30} placeholder="Visit Shop" />
+          <Field id="campaignCtaHref" label="Button link" defaultValue={initial.ctaHref} maxLength={500} placeholder="/store/aipan-studio" />
+          <Field id="campaignImageUrl" label="Thumbnail URL (optional)" defaultValue={initial.imageUrl ?? ""} maxLength={500} placeholder="/demo/aipan/aipan-thali-1.jpg" />
+        </CardContent>
+        <CardFooter className="mt-6">
+          <Button type="submit" disabled={pending}>Save campaign</Button>
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}
+
+export function StoreFeaturesForm({ initial }: { initial: StoreFeaturesSettings }) {
+  const { save, error, pending } = useSave("storeFeatures");
+  return (
+    <Card>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          const disabledSlugs = String(f.get("disabledGiftStoreSlugs") ?? "")
+            .split(",")
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+          save({
+            giftWrapEnabled: f.get("giftWrapEnabled") === "on",
+            giftWrapFeeInr: Number(f.get("giftWrapFeeInr") ?? 99),
+            disabledGiftStoreSlugs: disabledSlugs,
+          });
+        }}
+      >
+        <CardHeader>
+          <CardTitle>Gift Box &amp; Card Controls</CardTitle>
+          <CardDescription>Toggle the optional gift wrapping + printed card upsell globally or hide it for specific shops.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <FormMessage type="error">{error}</FormMessage>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" name="giftWrapEnabled" defaultChecked={initial.giftWrapEnabled} className="size-4 accent-[var(--primary)]" />
+            Enable Gift Box &amp; printed card across shops
+          </label>
+          <Field id="giftWrapFeeInr" type="number" label="Fee (INR)" defaultValue={initial.giftWrapFeeInr} min={0} max={2000} />
+          <Field
+            id="disabledGiftStoreSlugs"
+            label="Hide for store slugs (comma-separated)"
+            defaultValue={initial.disabledGiftStoreSlugs.join(", ")}
+            placeholder="gupta-kirana, bytezone-electronics"
+          />
+        </CardContent>
+        <CardFooter className="mt-6">
+          <Button type="submit" disabled={pending}>Save feature controls</Button>
         </CardFooter>
       </form>
     </Card>

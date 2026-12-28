@@ -56,6 +56,6 @@ export const PATCH = route<RouteContext<"/api/admin/workspaces/[id]">>(async (re
   await audit({ action: `admin.workspace.${input.action}`, orgId: id, userId: session.user.id, targetType: "organization", targetId: id, meta: { ...input }, ip: clientIp(req) });
   // Reflect suspend/unsuspend/plan changes immediately on /, /bazaar, and /store/[slug]
   const store = await db.store.findUnique({ where: { orgId: id }, select: { slug: true } });
-  refreshPublicStore(...(store ? [store.slug] : []));
+  await refreshPublicStore(...(store ? [store.slug] : []));
   return NextResponse.json({ ok: true });
 });

@@ -48,7 +48,7 @@ export default async function PublicStorePage({ params }: Props) {
             <div className="bg-white px-6 py-7 text-center">
               <p className="text-3xl font-extrabold">{t("closed")}</p>
               <p className="mt-2 text-base text-muted-foreground">{t("closedText")}</p>
-              <a href={`https://wa.me/${store.whatsappNumber}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-12 items-center gap-2 rounded-md bg-[#0c7a43] px-5 text-base font-bold text-white">
+              <a href={`https://wa.me/${store.whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex h-12 items-center gap-2 rounded-md bg-[#0c7a43] px-5 text-base font-bold text-white">
                 <MessageCircle className="size-5" /> {t("leaveMessage")}
               </a>
               <NextIntlClientProvider {...texts}><LanguageSwitch className="mt-2 block w-full" /></NextIntlClientProvider>

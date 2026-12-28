@@ -51,13 +51,13 @@ export const POST = route(async (req) => {
       for (const d of items) made.push(await tx.storeProduct.create({ data: productData(d, store.id), include: productInclude }));
       return made;
     });
-    refreshPublicStore(store.slug);
+    await refreshPublicStore(store.slug);
     return NextResponse.json({ products }, { status: 201 });
   }
   const d = productCreateSchema.parse(json);
   await assertCategory(store.id, d.categoryId);
   const product = await db.storeProduct.create({ data: productData(d, store.id), include: productInclude });
-  refreshPublicStore(store.slug);
+  await refreshPublicStore(store.slug);
   return NextResponse.json({ product }, { status: 201 });
 });
 
@@ -84,7 +84,7 @@ export const PATCH = route(async (req) => {
     include: productInclude,
   });
   if (d.images) await deleteStoreImages(store.orgId, existing.images.filter((url) => !d.images!.includes(url)));
-  refreshPublicStore(store.slug);
+  await refreshPublicStore(store.slug);
   return NextResponse.json({ product });
 });
 
@@ -97,7 +97,7 @@ export const DELETE = route(async (req) => {
   if (existing) {
     await db.storeProduct.delete({ where: { id: existing.id } });
     await deleteStoreImages(store.orgId, existing.images);
-    refreshPublicStore(store.slug);
+    await refreshPublicStore(store.slug);
   }
   return NextResponse.json({ ok: true });
 });

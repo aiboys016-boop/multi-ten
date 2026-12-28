@@ -46,7 +46,7 @@ export interface SiteHeaderProps {
   appName: string;
   logoUrl: string | null;
   hi?: boolean;
-  signedIn: boolean;
+  signedIn?: boolean;
   cities?: string[];
   city?: string;
   onCityChange?: (city: string) => void;
@@ -68,8 +68,15 @@ export function SiteHeader({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [localCity, setLocalCity] = useState("ALL");
+  const [localSignedIn, setLocalSignedIn] = useState(false);
 
   const city = controlledCity ?? localCity;
+  const isSignedIn = signedIn !== undefined ? signedIn : localSignedIn;
+
+  useEffect(() => {
+    if (signedIn !== undefined) return;
+    setLocalSignedIn(/(?:^|;\s*)dd_signed_in=1(?:;|$)/.test(document.cookie));
+  }, [signedIn]);
 
   useEffect(() => {
     if (controlledCity !== undefined) return;
@@ -110,10 +117,34 @@ export function SiteHeader({
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
+    <>
+      <div className="flex h-8 items-center overflow-hidden bg-[#0c0a09] text-[#fafaf9]/90">
+        <div className="animate-marquee flex whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.26em]">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex shrink-0">
+              {(hi
+                ? ["0% कमीशन · सीधा UPI भुगतान", "हर दुकान की अपनी वेबसाइट", "सीधा WhatsApp ऑर्डर", "कोई ऐप डाउनलोड नहीं"]
+                : ["0% Commission · Direct UPI Payments", "Standalone Websites for Local Shops", "Order Straight on WhatsApp", "No App Download Needed"]
+              ).map((msg) => (
+                <span key={msg} className="mx-8 inline-flex items-center gap-3">
+                  <span className="size-1 rounded-full bg-[#b49b67]" aria-hidden />
+                  {msg}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <header className="sticky top-0 z-30 border-b border-border bg-[#fafaf9]/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-[70px] max-w-6xl items-center gap-3 px-4 sm:gap-4 sm:px-6">
         <Link href="/" className="min-w-0 shrink-0">
-          <Brand appName={appName} logoUrl={logoUrl} className="text-base font-extrabold tracking-tight sm:text-lg" />
+          {logoUrl ? (
+            <Brand appName={appName} logoUrl={logoUrl} className="text-base font-extrabold tracking-tight sm:text-lg" />
+          ) : (
+            <span className="font-serif text-[25px] leading-none font-semibold tracking-tight text-[#0c0a09]">
+              {appName}<span className="text-[#b49b67]">.</span>
+            </span>
+          )}
         </Link>
 
         {cities.length > 0 && (
@@ -133,69 +164,65 @@ export function SiteHeader({
           </label>
         )}
 
-        <nav className="hidden items-center gap-1 text-sm font-medium text-muted-foreground lg:ms-3 lg:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-6 text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500 lg:ms-5 lg:flex" aria-label="Main navigation">
           {links.map((item) => (
             <Link
               key={item.key}
               href={item.href}
               aria-current={resolvedActive === item.key ? "page" : undefined}
               className={cn(
-                "rounded-md px-3 py-2 whitespace-nowrap transition-colors hover:bg-muted hover:text-foreground",
-                resolvedActive === item.key && "bg-muted font-semibold text-foreground",
+                "relative py-1 whitespace-nowrap transition-colors hover:text-[#0c0a09]",
+                resolvedActive === item.key && "font-semibold text-[#0c0a09]",
               )}
             >
               {item.label}
+              {resolvedActive === item.key && (
+                <span className="absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-[#b49b67]" aria-hidden />
+              )}
             </Link>
           ))}
         </nav>
 
         <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <LanguageSwitch className="hidden h-10 px-2 text-xs sm:inline-flex sm:text-sm" />
-          {signedIn ? (
+          {isSignedIn ? (
             <Link
               href="/app/store"
-              className="hidden h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-90 sm:inline-flex"
+              className="hidden h-9 items-center rounded-full bg-[#0c0a09] px-5 text-[10px] font-semibold uppercase tracking-[0.2em] whitespace-nowrap text-[#fafaf9] transition-colors hover:bg-[#8a6f3f] sm:inline-flex"
             >
               {hi ? "डैशबोर्ड" : "Dashboard"}
             </Link>
           ) : (
-            <>
-              <Link
-                href="/login"
-                className="hidden h-10 items-center rounded-md px-3 text-sm font-semibold whitespace-nowrap text-foreground hover:bg-muted sm:inline-flex"
-              >
-                {hi ? "लॉगिन" : "Sign in"}
-              </Link>
-              <Link
-                href="/sell"
-                className="hidden h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold whitespace-nowrap text-primary-foreground transition-opacity hover:opacity-90 sm:inline-flex"
-              >
-                {hi ? "वेबसाइट बनाएँ" : "Create Shop"}
-              </Link>
-            </>
+            <Link
+              href="/login"
+              title={hi ? "दुकानदार लॉगिन — ग्राहक बिना लॉगिन के ऑर्डर कर सकते हैं" : "Seller login — buyers can order without signing in"}
+              className="hidden h-9 items-center rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#0c0a09] sm:inline-flex"
+            >
+              {hi ? "लॉगिन" : "Login"}
+            </Link>
           )}
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="flex size-10 items-center justify-center rounded-md border border-border lg:hidden"
+            className="flex size-10 items-center justify-center rounded-full border border-border lg:hidden"
           >
             {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
         </div>
       </div>
 
-      <div className={cn("border-t border-border bg-white lg:hidden", !menuOpen && "hidden")}>
-        <nav className="mx-auto grid max-w-6xl gap-1 px-4 py-3 text-sm font-semibold sm:px-6" aria-label="Mobile navigation">
+      <div className={cn("border-t border-border bg-[#fafaf9] lg:hidden", !menuOpen && "hidden")}>
+        <nav className="mx-auto grid max-w-6xl gap-1 px-4 py-3 text-sm font-medium sm:px-6" aria-label="Mobile navigation">
           {links.map((item) => (
             <Link
               key={item.key}
               href={item.href}
               onClick={() => setMenuOpen(false)}
               className={cn(
-                "rounded-md px-3 py-2.5 hover:bg-muted",
-                resolvedActive === item.key && "bg-muted text-foreground",
+                "rounded-lg px-3 py-2.5 hover:bg-[#f3ede3]",
+                resolvedActive === item.key && "bg-[#f3ede3] font-semibold text-[#0c0a09]",
               )}
             >
               {item.label}
@@ -203,23 +230,19 @@ export function SiteHeader({
           ))}
           <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-3">
             <LanguageSwitch className="h-10 px-2 text-sm" />
-            {signedIn ? (
-              <Link href="/app/store" onClick={() => setMenuOpen(false)} className="ms-auto inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">
+            {isSignedIn ? (
+              <Link href="/app/store" onClick={() => setMenuOpen(false)} className="ms-auto inline-flex h-10 items-center rounded-full bg-[#0c0a09] px-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#fafaf9]">
                 {hi ? "डैशबोर्ड" : "Dashboard"}
               </Link>
             ) : (
-              <div className="ms-auto flex gap-2">
-                <Link href="/login" onClick={() => setMenuOpen(false)} className="inline-flex h-10 items-center rounded-md border border-border px-4 text-sm font-semibold">
-                  {hi ? "लॉगिन" : "Sign in"}
-                </Link>
-                <Link href="/sell" onClick={() => setMenuOpen(false)} className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground">
-                  {hi ? "वेबसाइट बनाएँ" : "Create Shop"}
-                </Link>
-              </div>
+              <Link href="/login" onClick={() => setMenuOpen(false)} className="ms-auto inline-flex h-10 items-center rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-700">
+                {hi ? "लॉगिन" : "Login"}
+              </Link>
             )}
           </div>
         </nav>
       </div>
     </header>
+    </>
   );
 }

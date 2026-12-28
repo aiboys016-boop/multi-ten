@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, ExternalLink, QrCode, Smartphone, Store, Wallet } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, ExternalLink, Gift, Layers, MessageCircle, QrCode, RefreshCw, ShieldCheck, Smartphone, Store, Wallet, X } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TryAnOrder } from "@/components/landing/try-an-order";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { getSession } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/billing/money";
 import { FEATURE_KEYS, LIMIT_KEYS, UNLIMITED, readFeatures, readLimits } from "@/lib/billing/plans";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { getBilling, getBranding } from "@/lib/settings";
 import { getBazaarDirectory } from "@/lib/store/directory";
 import { cn } from "@/lib/utils";
@@ -17,10 +19,22 @@ const DEMO_STORE_SLUG = "sharma-shoes";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "For Sellers — Create Your Shop Website",
-  description: "Give your local shop its own easy website with WhatsApp ordering, live stock, UPI QR, and dashboard.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const brand = await getBranding().catch(() => null);
+  const name = brand?.appName ?? "DigiDukaan";
+  const baseUrl = env().APP_URL.replace(/\/$/, "");
+  return {
+    title: "For Sellers — Create Your Shop Website",
+    description: "Give your local shop its own easy website with WhatsApp ordering, live stock, UPI QR, and dashboard — 0% commission.",
+    alternates: { canonical: "/sell" },
+    openGraph: {
+      title: `Launch Your Shop Website | ${name}`,
+      description: `Standalone storefront URL, live stock, WhatsApp orders, and direct UPI QR — 0% commission.`,
+      type: "website",
+      url: `${baseUrl}/sell`,
+    },
+  };
+}
 
 /** Clean seller onboarding page matching the exact visual language of `/` (no mismatched retro box) */
 export default async function SellPage() {
@@ -35,6 +49,7 @@ export default async function SellPage() {
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
   ]);
   const demoHref = demoStore ? `/store/${demoStore.slug}` : null;
+  const displayHost = new URL(env().APP_URL).host;
   const primaryHref = session ? "/onboarding?new=1" : "/register";
   const primaryLabel = session ? "Create a New Shop" : "Create Free Shop";
   const plans = billing.enabled
@@ -55,13 +70,18 @@ export default async function SellPage() {
       />
 
       <main>
-        {/* Clean Modern Seller Hero */}
-        <section className="border-b border-border bg-white">
+        {/* Clean Editorial Seller Hero */}
+        <section className="atelier-wash border-b border-border">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-16">
             <div className="lg:col-span-7">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">For Local Shopkeepers</p>
-              <h1 className="mt-3 text-3xl leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl">
-                Give your shop its own clean website and WhatsApp order desk.
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#b49b67]/40 bg-white px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8a6f3f]">
+                <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
+                Partner With Us · For Shopkeepers &amp; Brands
+              </p>
+              <h1 className="mt-4 font-serif text-4xl leading-[1.06] font-normal tracking-tight text-balance sm:text-5xl lg:text-6xl">
+                Give your shop its own{" "}
+                <span className="text-[#8a6f3f] italic">atelier website</span>{" "}
+                and WhatsApp desk.
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
                 Share one simple link in your Instagram bio, WhatsApp status, and Google Business profile. Customers browse your real stock, send neat orders, and pay your UPI directly with zero commission.
@@ -90,17 +110,20 @@ export default async function SellPage() {
               )}
             </div>
 
-            {/* Deep Navy Website Preview Frame */}
+            {/* Obsidian Website Preview Frame with Champagne Gold Glow */}
             <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-2xl border border-slate-800 bg-foreground text-white shadow-xl shadow-slate-900/15">
+              <div
+                className="overflow-hidden rounded-2xl border border-stone-800 bg-[#0c0a09] text-[#fafaf9] shadow-xl"
+                style={{ backgroundImage: "radial-gradient(circle at 90% 10%, rgba(180,155,103,0.28), transparent 55%)" }}
+              >
                 <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-4 py-3 text-xs">
                   <span className="flex gap-1.5" aria-hidden>
                     <span className="size-2.5 rounded-full bg-white/25" />
                     <span className="size-2.5 rounded-full bg-white/25" />
                     <span className="size-2.5 rounded-full bg-white/25" />
                   </span>
-                  <span className="ms-2 truncate rounded-md bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-slate-100">
-                    yourcity.app/store/your-shop
+                  <span className="ms-2 truncate rounded-md bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-[#d8c49a]">
+                    {displayHost}/store/your-shop
                   </span>
                 </div>
                 <div className="divide-y divide-white/10 px-5 py-2">
@@ -110,16 +133,50 @@ export default async function SellPage() {
                     { icon: QrCode, title: "Printable counter QR poster", desc: "One-click download for your physical shop desk." },
                   ].map(({ icon: Icon, title, desc }) => (
                     <div key={title} className="flex items-start gap-3.5 py-4">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/20 text-blue-300 ring-1 ring-blue-400/20">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#b49b67]/20 text-[#d8c49a] ring-1 ring-[#b49b67]/30">
                         <Icon className="size-4" />
                       </span>
                       <div>
                         <p className="text-sm font-semibold text-white">{title}</p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-slate-300">{desc}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-stone-300">{desc}</p>
                       </div>
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Old DM Chaos vs 1-Link Flow */}
+        <section className="border-b border-border bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+            <div className="mb-7 max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Why Shops Switch</p>
+              <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">Stop losing buyers to 6 back-and-forth DM questions.</h2>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-border bg-[#faf7f0] p-6">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">The Old WhatsApp / DM Way</p>
+                <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
+                  {["“Size kya hai? Color kaunsa?”", "“Address, pincode, phone number bhejo”", "“Payment karke screenshot bhejo”", "Buyers get tired and leave without ordering"].map((line) => (
+                    <li key={line} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-border/80 text-foreground"><X className="size-3" /></span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-2xl border border-primary/25 bg-accent/50 p-6">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">With One {brand.appName} Link</p>
+                <ul className="mt-4 space-y-2.5 text-sm font-medium text-foreground">
+                  {["Buyer picks size, variant & optional +₹99 gift box", "Clean itemized order arrives on your WhatsApp", "Exact-amount UPI QR paid straight to your bank", "1-tap Packed, Shipped, Refill & Review follow-ups"].map((line) => (
+                    <li key={line} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="size-3" /></span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
           </div>
@@ -138,6 +195,63 @@ export default async function SellPage() {
               </div>
             </div>
             <TryAnOrder />
+          </div>
+        </section>
+
+        {/* Lightweight Flagship Bento Features */}
+        <section className="border-b border-border bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+            <div className="mb-8 max-w-2xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">Built for Local Retail</p>
+              <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">Everything a shop needs — zero heavy software.</h2>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                { icon: Layers, title: "3-Level Categories & Stock", desc: "Organize Clothes › Winter Wear › Hoodie with live counts that auto-decrement on order." },
+                { icon: Gift, title: "+₹99 Gift Box & Card Upsell", desc: "Built for hampers, jewellery & boutiques — custom card notes ride right into the WhatsApp slip." },
+                { icon: RefreshCw, title: "1-Tap Refill & Review", desc: "Turn past buyers into repeat revenue from Customers with pre-filled WhatsApp reminders." },
+                { icon: MessageCircle, title: "Zero Ban Risk", desc: "Official wa.me links only — keep your main business WhatsApp safe with zero API fees." },
+                { icon: Wallet, title: "Buyer Coupons & Direct UPI", desc: "Create festive or clearance promo codes per shop; money lands straight in your account." },
+                { icon: ShieldCheck, title: "Full Seller + Admin Control", desc: "Sellers run their shop, stock & team. Platform admin manages approvals, plans & safety." },
+              ].map(({ icon: Icon, title, desc }) => (
+                <div key={title} className="card-lift rounded-2xl border border-border bg-[#faf7f0] p-6 transition-colors hover:bg-white">
+                  <span className="flex size-10 items-center justify-center rounded-xl border border-[#b49b67]/30 bg-white text-[#8a6f3f]">
+                    <Icon className="size-4" />
+                  </span>
+                  <h3 className="mt-4 font-serif text-xl text-foreground">{title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-stone-600 sm:text-sm">{desc}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Clean Dual Control Strip */}
+            <div className="mt-8 grid gap-4 rounded-2xl border border-stone-800 bg-[#0c0a09] p-6 text-[#fafaf9] sm:grid-cols-2 sm:p-8" style={{ backgroundImage: "radial-gradient(circle at 90% 10%, rgba(180,155,103,0.24), transparent 55%)" }}>
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#b49b67]">Shopkeeper Control (/app)</p>
+                <p className="mt-2 font-serif text-2xl">Your shop, your rules.</p>
+                <p className="mt-1.5 text-sm text-stone-300">Edit banner, colors, UPI ID, stock, coupons, staff roles, and 1-tap order updates from any phone.</p>
+              </div>
+              <div className="border-t border-white/10 pt-5 sm:border-s sm:border-t-0 sm:ps-8 sm:pt-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#d8c49a]">Platform Admin Control (/admin)</p>
+                <p className="mt-2 font-serif text-2xl">Separated and locked down.</p>
+                <p className="mt-1.5 text-sm text-stone-300">Verify or suspend shops, manage subscription plans, platform coupons, invoices, and branding securely.</p>
+              </div>
+            </div>
+
+            {/* Built for Every Shop Type */}
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+                <span className="me-1 text-stone-500">Works for:</span>
+                {["Hampers & Gifts", "Jewellery", "Boutiques", "Shoes & Apparel", "Electronics"].map((kind) => (
+                  <span key={kind} className="inline-flex items-center gap-1 rounded-full border border-border bg-[#faf7f0] px-3 py-1">
+                    <CheckCircle2 className="size-3 text-[#8a6f3f]" /> {kind}
+                  </span>
+                ))}
+              </div>
+              <Link href={primaryHref} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+                {primaryLabel} <ArrowRight className="size-4" />
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -192,6 +306,13 @@ export default async function SellPage() {
           </section>
         )}
       </main>
+      <SiteFooter
+        appName={brand.appName}
+        logoUrl={brand.logoUrl}
+        supportEmail={brand.supportEmail}
+        cities={directory.cities}
+        categories={directory.categories}
+      />
     </div>
   );
 }

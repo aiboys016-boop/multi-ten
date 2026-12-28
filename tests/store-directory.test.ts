@@ -86,6 +86,10 @@ describe("storeSettingsSchema businessType", () => {
     expect(storeSettingsSchema.safeParse({ ...base, mapsUrl: "", instagramUrl: null }).success).toBe(true);
     expect(storeSettingsSchema.safeParse({ ...base, mapsUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(storeSettingsSchema.safeParse({ ...base, mapsUrl: "https://evil.example/maps" }).success).toBe(false);
+    expect(storeSettingsSchema.safeParse({ ...base, mapsUrl: "https://maps.google.evil.com/" }).success).toBe(false);
+    expect(storeSettingsSchema.safeParse({ ...base, mapsUrl: "https://www.google.evil.com/maps" }).success).toBe(false);
+    expect(storeSettingsSchema.safeParse({ ...base, mapsUrl: "https://user:pass@maps.app.goo.gl/abc" }).success).toBe(false);
+    expect(storeSettingsSchema.safeParse({ ...base, mapsUrl: "https://www.google.co.in/maps/place/Test" }).success).toBe(true);
     expect(storeSettingsSchema.safeParse({ ...base, instagramUrl: "https://evil.example/ig" }).success).toBe(false);
     expect(storeSettingsSchema.safeParse({ ...base, instagramUrl: "http://insecure.example/ig" }).success).toBe(false);
   });
@@ -95,6 +99,7 @@ describe("storeSettingsSchema businessType", () => {
     expect(isSafeImageUrl("/demo/black-runner.jpg")).toBe(true);
     expect(isSafeImageUrl("/api/img?id=1234567890&w=800")).toBe(true);
     expect(isSafeImageUrl("//evil.example/x.png")).toBe(false);
+    expect(isSafeImageUrl("/\\evil.example/x.png")).toBe(false);
     expect(isSafeImageUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeImageUrl("data:image/svg+xml,<svg onload=alert(1)>")).toBe(false);
     expect(isSafeImageUrl("http://insecure.example/x.jpg")).toBe(false);

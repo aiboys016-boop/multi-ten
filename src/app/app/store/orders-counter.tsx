@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { MessageCircle, PackageCheck, Star, Truck } from "lucide-react";
+import { MessageCircle, PackageCheck, Plus, Star, Truck } from "lucide-react";
 import { OrderAge } from "@/components/store/order-age";
 import { PaymentCheck } from "@/components/store/order-payment";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import type { Order, OrderPayment, OrderStatus } from "./types";
 
 const PILES: Pile[] = ["new", "confirmed", "done"];
 
-export function OrdersCounter({ orders, orderCount, shop, price, onMove, onPay }: { orders: Order[]; orderCount: number; shop: ShopVoice; price: (n: number) => string; onMove: (o: Order, status: OrderStatus) => Promise<void>; onPay: (o: Order, payment: OrderPayment) => Promise<void> }) {
+export function OrdersCounter({ orders, orderCount, shop, price, onMove, onPay, onAddManual }: { orders: Order[]; orderCount: number; shop: ShopVoice; price: (n: number) => string; onMove: (o: Order, status: OrderStatus) => Promise<void>; onPay: (o: Order, payment: OrderPayment) => Promise<void>; onAddManual?: () => void }) {
   const t = useTranslations("counter");
   const origin = useOrigin();
   const [pile, setPile] = useState<Pile>("new");
@@ -32,6 +32,16 @@ export function OrdersCounter({ orders, orderCount, shop, price, onMove, onPay }
 
   return (
     <div>
+      {onAddManual && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-4 py-2.5">
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            Took an order directly on WhatsApp or at the counter? Record it here to keep today&apos;s sales &amp; stock accurate.
+          </p>
+          <Button type="button" onClick={onAddManual} className="h-9 shrink-0 text-xs font-semibold sm:text-sm">
+            <Plus className="size-4" /> Add WhatsApp / Counter Order
+          </Button>
+        </div>
+      )}
       {/* Phone: one pile at a time */}
       <div className="mb-4 flex gap-1 overflow-x-auto rounded-md bg-muted p-1 lg:hidden" role="group" aria-label={t("piles")}>
         {piles.map((p) => (

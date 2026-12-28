@@ -9,7 +9,7 @@ import { DEMO_STORE_PHONE, storePhone, storeSettingsSchema } from "@/lib/store/s
 
 export const GET = route(async () => {
   const session = await requireApiOrg("AGENT");
-  return NextResponse.json({ store: await storeForDashboard(session.org.id), orgName: session.org.name, orgSlug: session.org.slug });
+  return NextResponse.json({ store: await storeForDashboard(session.org.id, session.org.timezone), orgName: session.org.name, orgSlug: session.org.slug });
 });
 
 /** Creates or updates the workspace's store */
@@ -54,6 +54,6 @@ export const PUT = route(async (req) => {
     ].filter((u): u is string => Boolean(u));
     if (removed.length) await deleteStoreImages(orgId, removed);
   }
-  refreshPublicStore(store.slug, ...(before ? [before.slug] : []));
+  await refreshPublicStore(store.slug, ...(before ? [before.slug] : []));
   return NextResponse.json({ store });
 });

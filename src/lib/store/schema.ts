@@ -19,9 +19,9 @@ export const DEMO_STORE_PHONE = "910000000000";
 
 export const isIndianNumber = (digits: string) => /^91\d{10}$/.test(digits);
 
-/** Allows only https:// URLs or single-slash relative paths (blocks javascript:, data:, http:, //evil.com) */
+/** Allows only https:// URLs or single-slash relative paths (blocks javascript:, data:, http:, //evil.com, /\evil.com) */
 export function isSafeImageUrl(v: string): boolean {
-  if (/^\/(?!\/)/.test(v)) return true;
+  if (/^\/(?![/\\])/.test(v)) return true;
   try {
     return new URL(v).protocol === "https:";
   } catch {
@@ -31,16 +31,23 @@ export function isSafeImageUrl(v: string): boolean {
 
 export const safeImageUrlSchema = z.string().trim().max(500).refine(isSafeImageUrl, "The photo link must use https:// or start with /.");
 
+const GOOGLE_MAPS_TLDS = new Set([
+  "com", "co.in", "co.uk", "com.au", "ca", "de", "fr", "es", "it", "nl",
+  "ae", "sg", "jp", "co.nz", "com.br", "com.mx", "co.za", "ie", "ch",
+  "at", "be", "se", "no", "dk", "fi", "pl", "pt",
+]);
+
 function isAllowedMapsUrl(v: string): boolean {
   if (!v) return true;
   try {
     const u = new URL(v);
-    if (u.protocol !== "https:") return false;
+    if (u.protocol !== "https:" || u.username || u.password) return false;
     const h = u.hostname.toLowerCase();
     if (h === "maps.app.goo.gl") return true;
     if (h === "goo.gl") return u.pathname.startsWith("/maps");
-    if (h.startsWith("maps.google.")) return true;
-    return /^(www\.)?google\.[a-z.]{2,}$/.test(h) && u.pathname.startsWith("/maps");
+    const m = /^(?:maps\.|(?:www\.)?)google\.([a-z.]+)$/.exec(h);
+    if (!m || !GOOGLE_MAPS_TLDS.has(m[1]!)) return false;
+    return h.startsWith("maps.google.") || u.pathname.startsWith("/maps");
   } catch {
     return false;
   }
@@ -121,6 +128,8 @@ export const orderSchema = z.object({
   language: z.enum(LOCALES).optional(),
   // Optional buyer promo code (validated server-side against this store's active coupons)
   couponCode: z.string().trim().max(24).optional().default(""),
+  // Cloudflare Turnstile token (verified server-side when TURNSTILE_SECRET is configured)
+  turnstileToken: z.string().max(2048).optional(),
   items: z
     .array(
       z.object({

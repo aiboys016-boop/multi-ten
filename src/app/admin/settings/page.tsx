@@ -3,18 +3,20 @@ import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { EMAIL_TEMPLATES, EMAIL_TEMPLATE_KEYS } from "@/lib/email-templates";
 import { env } from "@/lib/env";
-import { getBilling, getBranding, getSetting } from "@/lib/settings";
+import { getBilling, getBranding, getCampaign, getSetting, getStoreFeatures } from "@/lib/settings";
 import { BillingForm, EmailTemplatesForm, GatewayForms } from "./billing-forms";
-import { BrandingForm, SmtpForm } from "./settings-forms";
+import { BrandingForm, CampaignForm, SmtpForm, StoreFeaturesForm } from "./settings-forms";
 
 export const metadata: Metadata = { title: "Platform settings" };
 
 export default async function AdminSettingsPage() {
-  const [t, smtp, branding, billing, stripe, razorpay, paypal, offline, templates, plans] = await Promise.all([
+  const [t, smtp, branding, billing, campaign, storeFeatures, stripe, razorpay, paypal, offline, templates, plans] = await Promise.all([
     getTranslations("admin"),
     getSetting("smtp"),
     getBranding(),
     getBilling(),
+    getCampaign(),
+    getStoreFeatures(),
     getSetting("stripe"),
     getSetting("razorpay"),
     getSetting("paypal"),
@@ -27,6 +29,8 @@ export default async function AdminSettingsPage() {
     <div className="grid gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("settings")}</h1>
       <BrandingForm initial={branding} />
+      <CampaignForm initial={campaign} />
+      <StoreFeaturesForm initial={storeFeatures} />
       {/* The stored SMTP password is never sent to the browser */}
       <SmtpForm
         initial={{

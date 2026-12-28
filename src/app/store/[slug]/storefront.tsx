@@ -5,12 +5,27 @@ import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ExternalLink, MapPin, MessageCircle, Minus, Package, Plus, Search, Share2, ShoppingBag, X } from "lucide-react";
+import {
+  Copy,
+  ExternalLink,
+  Images,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Package,
+  Plus,
+  QrCode,
+  Search,
+  Share2,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { formatPrice } from "@/lib/store/format";
 import { descendantCategoryIds } from "@/lib/store/categories";
+import { formatPrice } from "@/lib/store/format";
 import type { PublicStore } from "@/lib/store/public";
 import { boardVars } from "@/lib/store/theme";
 import { cn } from "@/lib/utils";
@@ -20,12 +35,15 @@ import { cartKey, savingOf, useCart } from "./use-cart";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Lets the shelf rearrange itself instead of jumping, where the browser can */
 function rearrange(update: () => void) {
   if (!document.startViewTransition || calm()) return update();
   document.startViewTransition(() => flushSync(update));
 }
 
+/**
+ * Unified SHELF.-inspired luxury Atelier storefront for every shop on DigiDukaan
+ * (hampers, jewellery, boutiques, clothing, shoes, electronics, kirana).
+ */
 export function Storefront({ store }: { store: PublicStore }) {
   const t = useTranslations("shop");
   const router = useRouter();
@@ -37,11 +55,9 @@ export function Storefront({ store }: { store: PublicStore }) {
   const [category, setCategory] = useState<string | null>(null);
   const slipBar = useRef<HTMLButtonElement>(null);
 
-  // What is open lives in the address, so the phone's back button closes it and a product can be shared
   const slipOpen = params.get("order") === "1";
   const product = slipOpen ? undefined : store.products.find((p) => p.id === params.get("p"));
   const [shown, setShown] = useState<StoreProduct | undefined>(product);
-  // Stays while the sheet slides away
   if (product && product !== shown) setShown(product);
 
   const open = (search: string) => window.history.pushState({ opened: true }, "", search);
@@ -50,7 +66,6 @@ export function Storefront({ store }: { store: PublicStore }) {
     else window.history.replaceState(null, "", window.location.pathname);
   }
 
-  /** "UK 7 to UK 10" for sizes in numbers, a plain list for the rest */
   const variantsLine = (v: string[]) => (v.length > 2 && /\d/.test(v[0]!) && /\d/.test(v.at(-1)!) ? t("range", { from: v[0]!, to: v.at(-1)! }) : v.join(", "));
 
   const catById = useMemo(() => new Map(store.categories.map((c) => [c.id, c])), [store.categories]);
@@ -76,7 +91,6 @@ export function Storefront({ store }: { store: PublicStore }) {
     );
   }, [store.products, store.categories, category, query]);
 
-  // Only shelves that have something on them (directly or inside a sub-category)
   const rootCategories = useMemo(
     () => store.categories.filter((c) => (!c.parentId || !catById.has(c.parentId)) && populatedIds.has(c.id)),
     [store.categories, catById, populatedIds],
@@ -95,26 +109,46 @@ export function Storefront({ store }: { store: PublicStore }) {
   const activeSubParent = useMemo(() => {
     const last = activePath.at(-1);
     if (!last) return null;
-    const hasKids = store.categories.some((c) => c.parentId === last.id && populatedIds.has(c.id));
-    if (hasKids) return last;
-    const prev = activePath.at(-2);
-    return prev ?? null;
+    if (store.categories.some((c) => c.parentId === last.id && populatedIds.has(c.id))) return last;
+    return activePath.at(-2) ?? null;
   }, [activePath, store.categories, populatedIds]);
   const subCategories = useMemo(
     () => (activeSubParent ? store.categories.filter((c) => c.parentId === activeSubParent.id && populatedIds.has(c.id)) : []),
     [activeSubParent, store.categories, populatedIds],
   );
 
+  const categorySections = useMemo(() => {
+    const groups = rootCategories
+      .map((root) => {
+        const ids = descendantCategoryIds(root.id, store.categories);
+        const items = store.products.filter((p) => p.categoryId !== null && ids.has(p.categoryId));
+        return { id: root.id, name: root.name, items };
+      })
+      .filter((g) => g.items.length > 0);
+    const categorized = new Set(groups.flatMap((g) => g.items.map((i) => i.id)));
+    const uncategorized = store.products.filter((p) => !categorized.has(p.id));
+    if (uncategorized.length > 0) groups.push({ id: "__other", name: "More Picks", items: uncategorized });
+    return groups;
+  }, [rootCategories, store.categories, store.products]);
+
+  const showSectioned = !category && !query.trim() && categorySections.length >= 2;
+
   async function share(p?: StoreProduct) {
-    const url = `${window.location.origin}/store/${store.slug}${p ? `?p=${p.id}` : ""}`;
+    const url = `${window.location.origin}/store/${store.slug}${p ? `/item/${p.id}` : ""}`;
     const text = p ? t("shareProductText", { name: p.name, price: price(p.price), shop: store.name }) : t("shareText", { shop: store.name });
     if (navigator.share) return void navigator.share({ title: p?.name ?? store.name, text, url }).catch(() => {});
     await navigator.clipboard.writeText(url).then(() => toast.success(t("linkCopied")), () => toast.error(t("linkFailed")));
   }
 
+  async function copyShopLink() {
+    await navigator.clipboard.writeText(`${window.location.origin}/store/${store.slug}`).then(() => toast.success(t("linkCopied")), () => toast.error(t("linkFailed")));
+  }
+
   function add(p: StoreProduct, variant: string | null, quantity: number, from: Element | null) {
     cart.add(p, variant, quantity);
-    // The product photo arcs smoothly into the top-right Shopping Bag button
+    toast.success(`Added ${p.name}`, {
+      action: { label: "Checkout", onClick: () => open("?order=1") },
+    });
     const src = p.images[0];
     const target = slipBar.current;
     if (!from || !src || !target || calm()) return;
@@ -130,8 +164,8 @@ export function Storefront({ store }: { store: PublicStore }) {
       height: `${a.height}px`,
       objectFit: "cover",
       pointerEvents: "none",
-      borderRadius: "14px",
-      boxShadow: "0 16px 32px -12px rgba(15, 23, 42, 0.35)",
+      borderRadius: "16px",
+      boxShadow: "0 16px 32px -12px rgba(12, 10, 9, 0.3)",
     });
     document.body.append(ghost);
     const x = b.left + b.width / 2 - (a.left + a.width / 2);
@@ -139,315 +173,439 @@ export function Storefront({ store }: { store: PublicStore }) {
     ghost
       .animate(
         [
-          { transform: "translate(0, 0) scale(1) rotate(0deg)", opacity: 1 },
-          { transform: `translate(${x * 0.55}px, ${y * 0.35 - 40}px) scale(0.45) rotate(8deg)`, opacity: 0.92, offset: 0.45 },
-          { transform: `translate(${x}px, ${y}px) scale(${28 / a.width}) rotate(-10deg)`, opacity: 0.25 },
+          { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          { transform: `translate(${x * 0.55}px, ${y * 0.35 - 36}px) scale(0.45)`, opacity: 0.9, offset: 0.45 },
+          { transform: `translate(${x}px, ${y}px) scale(${28 / a.width})`, opacity: 0.2 },
         ],
-        { duration: 540, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       )
-      .finished.finally(() => {
-        ghost.remove();
-        target.animate(
-          [{ transform: "scale(1)" }, { transform: "scale(1.22) rotate(-6deg)" }, { transform: "scale(0.95) rotate(3deg)" }, { transform: "scale(1)" }],
-          { duration: 360, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-        );
-      });
+      .finished.finally(() => ghost.remove());
   }
 
-  const tab = (active: boolean) =>
-    cn("h-11 shrink-0 border-b-[3px] px-1 text-base font-semibold transition-colors", active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground");
-
-  return (
-    <div className="min-h-dvh bg-[#f8fafc] pb-12" style={boardVars(store.boardColor)}>
-      {/* Bold, Refined Full-Width Store Banner (uses the shop's chosen boardColor cleanly — no cartoon shadow or shutter) */}
-      <header
-        className="relative overflow-hidden text-white"
-        style={{ background: "linear-gradient(135deg, var(--board) 0%, color-mix(in srgb, var(--board) 82%, #0f172a) 100%)" }}
+  const renderProductCard = (p: StoreProduct, idx: number) => {
+    const count = cart.items.filter((i) => i.productId === p.id).reduce((s, i) => s + i.quantity, 0);
+    const saving = savingOf(p);
+    const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
+    return (
+      <article
+        key={p.id}
+        className="group reveal card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5 sm:p-3"
+        style={{ animationDelay: `${Math.min(idx, 7) * 40}ms` }}
       >
-        {store.coverUrl && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- custom store banner background */}
-            <img src={store.coverUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0f172a]/85 via-[#0f172a]/60 to-[#0f172a]/35" aria-hidden />
-          </>
-        )}
-        <div
-          className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-white/10 blur-3xl"
-          aria-hidden
-        />
-        <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-11">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex min-w-0 items-start gap-4 sm:items-center">
-              {store.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- the shop's own logo, any host
-                <img src={store.logoUrl} alt={store.name} className="size-16 shrink-0 rounded-2xl border-2 border-white/25 bg-white object-cover shadow-md sm:size-20" />
-              ) : (
-                <div
-                  className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-white/25 bg-white/15 text-2xl font-extrabold text-white backdrop-blur-sm sm:size-20 sm:text-3xl"
-                  aria-hidden
-                >
-                  {store.name.slice(0, 1).toUpperCase()}
-                </div>
-              )}
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-white/18 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
-                    {store.businessType === "BOUTIQUE" ? "Boutique" : "Shop"}
-                  </span>
-                  {store.takesUpi && (
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0f172a]">
-                      UPI Ready
-                    </span>
-                  )}
-                  {store.city && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] font-semibold text-white/95 backdrop-blur-sm">
-                      <MapPin className="size-3" /> {store.city}
-                    </span>
-                  )}
-                </div>
-                <h1 className="mt-2 text-3xl leading-[1.08] font-extrabold tracking-[-0.03em] text-white sm:text-4xl lg:text-5xl">
-                  {store.name}
-                </h1>
-                {store.description && (
-                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
-                    {store.description}
-                  </p>
-                )}
-              </div>
-            </div>
+        <Link href={`/store/${store.slug}/item/${p.id}`} className="relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
+          {p.images[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element -- merchant photos from any host
+            <img src={p.images[0]} alt={p.name} loading={idx < 4 ? "eager" : "lazy"} data-photo className="img-zoom h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full items-center justify-center text-stone-400"><Package className="size-8" /></span>
+          )}
+          {off > 0 && (
+            <span className="absolute start-3 top-3 rounded-full bg-[#0c0a09]/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9] backdrop-blur-md">
+              −{off}%
+            </span>
+          )}
+          {p.images.length > 1 && (
+            <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-[#0c0a09] backdrop-blur-md">
+              <Images className="size-3" /> {p.images.length}
+            </span>
+          )}
+        </Link>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {store.mapsUrl && (
-                <a
-                  href={store.mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/25 bg-white/12 px-3.5 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/22"
-                >
-                  <MapPin className="size-3.5" /> Maps
-                </a>
-              )}
-              {store.instagramUrl && (
-                <a
-                  href={store.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-white/25 bg-white/12 px-3.5 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/22"
-                >
-                  <ExternalLink className="size-3.5" /> Instagram
-                </a>
-              )}
-              <a
-                href={`https://wa.me/${store.whatsappNumber}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#0c7a43] px-4 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-95"
-              >
-                <MessageCircle className="size-4" /> WhatsApp
-              </a>
+        <div className="flex flex-1 flex-col px-1.5 pt-3.5 pb-1">
+          <Link href={`/store/${store.slug}/item/${p.id}`} className="line-clamp-1 font-serif text-lg leading-snug text-[#0c0a09] transition-colors group-hover:text-[#8a6f3f]">
+            {p.name}
+          </Link>
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed font-light text-stone-500">
+            {p.description || (p.variants.length ? variantsLine(p.variants) : "")}
+          </p>
+          {p.stock !== null && p.stock <= 5 && (
+            <p className="mt-1 text-[11px] font-semibold text-[#8a6f3f]">Only {p.stock} left</p>
+          )}
+
+          <div className="mt-auto flex items-center justify-between gap-2 pt-3.5">
+            <div className="flex items-baseline gap-1.5 tabular-nums">
+              <span className="font-serif text-lg font-semibold text-[#0c0a09]">{price(p.price)}</span>
+              {saving > 0 && <s className="text-[11px] text-stone-400">{price(p.compareAtPrice!)}</s>}
             </div>
+            {count > 0 && !p.variants.length ? (
+              <div className="inline-flex h-9 items-center rounded-full bg-[#0c0a09] text-[#fafaf9]">
+                <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), -1)} className="flex h-full w-8 items-center justify-center" aria-label={t("lessNamed", { name: p.name })}><Minus className="size-3.5" /></button>
+                <span className="min-w-5 text-center text-xs font-bold tabular-nums">{count}</span>
+                <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), 1)} className="flex h-full w-8 items-center justify-center" aria-label={t("moreNamed", { name: p.name })}><Plus className="size-3.5" /></button>
+              </div>
+            ) : p.variants.length ? (
+              <Link
+                href={`/store/${store.slug}/item/${p.id}`}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0c0a09] px-3.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f]"
+              >
+                <MessageCircle className="size-3" /> Order
+              </Link>
+            ) : (
+              <button
+                type="button"
+                aria-label={t("addNamed", { name: p.name })}
+                onClick={(e) => add(p, null, 1, e.currentTarget.closest("article")!.querySelector("[data-photo]"))}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0c0a09] px-3.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f]"
+              >
+                <MessageCircle className="size-3" /> {count ? `${count}+` : "Order"}
+              </button>
+            )}
           </div>
         </div>
-        {/* Signature creative shutter strip under the refined banner */}
-        <div className="shutter h-2.5" aria-hidden />
-        <div className="shutter-foot" aria-hidden />
-      </header>
+      </article>
+    );
+  };
 
-      <div className="relative overflow-clip">
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-dvh shutter-up" aria-hidden>
-          <div className="shutter h-[calc(100%-16px)]" />
-          <div className="shutter-foot" />
+  return (
+    <div className="min-h-dvh bg-[#fafaf9] text-[#0c0a09]" style={boardVars(store.boardColor)}>
+      {/* Announcement Marquee Strip */}
+      <div className="flex h-8 items-center overflow-hidden bg-[#0c0a09] text-[#fafaf9]/90">
+        <div className="animate-marquee flex whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.26em]">
+          {[0, 1].map((dup) => (
+            <div key={dup} className="flex shrink-0">
+              {[
+                store.takesUpi ? "Direct UPI QR Accepted" : "Direct WhatsApp Ordering",
+                store.city ? `${store.city} · Official Online Store` : "Official Online Store",
+                "Zero Extra Platform Fees",
+                "Optional Gift Box & Custom Card",
+              ].map((msg) => (
+                <span key={msg} className="mx-8 inline-flex items-center gap-3">
+                  <span className="size-1 rounded-full bg-[#b49b67]" aria-hidden />
+                  {msg}
+                </span>
+              ))}
+            </div>
+          ))}
         </div>
-        <nav className="sticky top-0 z-20 border-b border-border bg-white/95 backdrop-blur-md" aria-label={t("shelves")}>
-          <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 sm:px-6">
-            {searching ? (
-              <div className="flex h-12 flex-1 items-center gap-2">
-                <Search className="size-5 shrink-0 text-muted-foreground" />
-                <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchPlaceholder")} aria-label={t("search")} className="h-full min-w-0 flex-1 bg-transparent text-base outline-none" />
-                <button type="button" className="flex size-10 items-center justify-center" aria-label={t("closeSearch")} onClick={() => rearrange(() => { setQuery(""); setSearching(false); })}><X className="size-5" /></button>
+      </div>
+
+      {/* Glass Store Header */}
+      <nav className="sticky top-0 z-30 border-b border-border bg-[#fafaf9]/85 backdrop-blur-xl" aria-label={t("shelves")}>
+        <div className="mx-auto flex h-[70px] max-w-6xl items-center gap-3 px-4 sm:px-6">
+          {searching ? (
+            <div className="flex h-12 flex-1 items-center gap-2">
+              <Search className="size-4 shrink-0 text-stone-400" />
+              <input
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("search")}
+                className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none sm:text-base"
+              />
+              <button type="button" className="flex size-10 items-center justify-center" aria-label={t("closeSearch")} onClick={() => rearrange(() => { setQuery(""); setSearching(false); })}>
+                <X className="size-4" />
+              </button>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => rearrange(() => setCategory(null))}
+                className="flex min-w-0 shrink-0 items-baseline gap-1 text-start"
+              >
+                {store.logoUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element -- shop logo
+                  <img src={store.logoUrl} alt="" className="me-1.5 size-8 self-center rounded-lg border border-border object-cover" />
+                )}
+                <span className="max-w-[42vw] truncate font-serif text-xl font-semibold tracking-tight text-[#0c0a09] sm:max-w-none sm:text-2xl">
+                  {store.name}<span className="text-[#b49b67]">.</span>
+                </span>
+              </button>
+
+              <div className="hidden min-w-0 flex-1 items-center justify-center gap-6 text-[11px] font-medium uppercase tracking-[0.2em] text-stone-500 md:flex">
+                <button
+                  type="button"
+                  onClick={() => rearrange(() => setCategory(null))}
+                  className={cn("relative py-1 whitespace-nowrap transition-colors hover:text-[#0c0a09]", !category && "font-semibold text-[#0c0a09]")}
+                >
+                  {t("all")}
+                  {!category && <span className="absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-[#b49b67]" aria-hidden />}
+                </button>
+                {rootCategories.slice(0, 5).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => rearrange(() => setCategory(c.id))}
+                    className={cn("relative py-1 whitespace-nowrap transition-colors hover:text-[#0c0a09]", activePath[0]?.id === c.id && "font-semibold text-[#0c0a09]")}
+                  >
+                    {c.name}
+                    {activePath[0]?.id === c.id && <span className="absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-[#b49b67]" aria-hidden />}
+                  </button>
+                ))}
               </div>
-            ) : (
-              <>
-                <div className="flex h-12 min-w-0 flex-1 items-end gap-5 overflow-x-auto [scrollbar-width:none]">
-                  <button type="button" aria-pressed={!category} className={tab(!category)} onClick={() => rearrange(() => setCategory(null))}>{t("all")}</button>
-                  {rootCategories.map((c) => (
-                    <button key={c.id} type="button" aria-pressed={activePath[0]?.id === c.id} className={tab(activePath[0]?.id === c.id)} onClick={() => rearrange(() => setCategory(c.id))}>{c.name}</button>
-                  ))}
-                </div>
-                <button type="button" className="flex size-10 shrink-0 items-center justify-center rounded-lg transition-transform hover:bg-muted active:scale-95" aria-label={t("search")} onClick={() => setSearching(true)}><Search className="size-4" /></button>
+
+              <div className="ms-auto flex shrink-0 items-center gap-1">
+                <button type="button" className="flex size-9 items-center justify-center rounded-full text-stone-600 hover:bg-[#f3ede3] hover:text-[#0c0a09]" aria-label={t("search")} onClick={() => setSearching(true)}>
+                  <Search className="size-4" />
+                </button>
                 <LanguageSwitch />
-                <button type="button" className="flex size-10 shrink-0 items-center justify-center rounded-lg transition-transform hover:bg-muted active:scale-95" aria-label={t("share")} onClick={() => share()}><Share2 className="size-4" /></button>
+                <button type="button" className="hidden size-9 items-center justify-center rounded-full text-stone-600 hover:bg-[#f3ede3] hover:text-[#0c0a09] sm:flex" aria-label={t("share")} onClick={() => share()}>
+                  <Share2 className="size-4" />
+                </button>
                 <button
                   ref={slipBar}
                   type="button"
                   onClick={() => open("?order=1")}
                   aria-label={t("openOrder", { items: t("items", { count: cart.count }), total: price(cart.total) })}
                   className={cn(
-                    "relative ms-1 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-all active:scale-95",
-                    cart.count > 0 ? "bg-primary text-primary-foreground shadow-sm" : "border border-border bg-white text-foreground hover:border-foreground/40",
+                    "relative ms-1 inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors",
+                    cart.count > 0 ? "bg-[#0c0a09] text-[#fafaf9]" : "border border-border bg-white text-[#0c0a09] hover:border-[#b49b67]",
                   )}
                 >
                   <ShoppingBag className="size-4" />
-                  <span className="hidden sm:inline">{store.businessType === "BOUTIQUE" ? "Slot" : "Bag"}</span>
-                  {cart.count > 0 && (
-                    <span key={cart.count} className="slip-bump inline-flex min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] leading-5 font-extrabold text-primary tabular-nums">
-                      {cart.count}
-                    </span>
-                  )}
+                  {cart.count > 0 && <span className="tabular-nums">{cart.count}</span>}
                 </button>
-              </>
-            )}
-          </div>
-          {!searching && activeSubParent && subCategories.length > 0 && (
-            <div className="border-t border-border/70 bg-[#f8fafc]/90">
-              <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
-                {activePath.length >= 2 && activeSubParent.parentId && (
-                  <button
-                    type="button"
-                    onClick={() => rearrange(() => setCategory(activeSubParent.parentId))}
-                    className="shrink-0 rounded-full px-2 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
-                  >
-                    ← {catById.get(activeSubParent.parentId)?.name}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  aria-pressed={category === activeSubParent.id}
-                  onClick={() => rearrange(() => setCategory(activeSubParent.id))}
-                  className={cn(
-                    "shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
-                    category === activeSubParent.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-white text-foreground hover:border-primary/50",
-                  )}
-                >
-                  All {activeSubParent.name}
-                </button>
-                {subCategories.map((sc) => (
-                  <button
-                    key={sc.id}
-                    type="button"
-                    aria-pressed={category === sc.id}
-                    onClick={() => rearrange(() => setCategory(sc.id))}
-                    className={cn(
-                      "shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
-                      category === sc.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-white text-foreground hover:border-primary/50",
-                    )}
-                  >
-                    {sc.name}
-                  </button>
-                ))}
               </div>
-            </div>
+            </>
           )}
-        </nav>
+        </div>
 
-        <main className="mx-auto max-w-6xl px-3 pt-4 sm:px-6 sm:pt-6">
-          {visible.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-white px-6 py-20 text-center">
-              <p className="text-xl font-bold">{store.products.length ? t("noMatch") : t("empty")}</p>
-              <p className="mt-1 text-base text-muted-foreground">{store.products.length ? t("noMatchText") : t("emptyText")}</p>
-              <a href={`https://wa.me/${store.whatsappNumber}${query.trim() ? `?text=${encodeURIComponent(t("askMessage", { query: query.trim() }))}` : ""}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-[#0c7a43] px-5 text-sm font-bold text-white"><MessageCircle className="size-4" /> {t("ask")}</a>
+        {/* Mobile Category Rail (clean fade mask, zero mid-word dead stop) */}
+        {!searching && rootCategories.length > 0 && (
+          <div className="relative border-t border-border/70 bg-[#fafaf9] md:hidden">
+            <div className="flex items-center gap-4 overflow-x-auto px-4 py-2.5 pe-10 text-[11px] font-medium uppercase tracking-[0.18em] text-stone-500 [scrollbar-width:none]">
+              <button type="button" onClick={() => rearrange(() => setCategory(null))} className={cn("shrink-0 whitespace-nowrap", !category && "font-bold text-[#0c0a09] underline decoration-[#b49b67] underline-offset-4")}>
+                {t("all")}
+              </button>
+              {rootCategories.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => rearrange(() => setCategory(c.id))}
+                  className={cn("shrink-0 whitespace-nowrap", activePath[0]?.id === c.id && "font-bold text-[#0c0a09] underline decoration-[#b49b67] underline-offset-4")}
+                >
+                  {c.name}
+                </button>
+              ))}
             </div>
-          ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-              {visible.map((p, idx) => {
-                const count = cart.items.filter((i) => i.productId === p.id).reduce((s, i) => s + i.quantity, 0);
-                const saving = savingOf(p);
-                const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
-                return (
-                  <li
-                    key={p.id}
-                    className="group reveal card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white"
-                    style={{ viewTransitionName: `p-${p.id}`, animationDelay: `${Math.min(idx, 7) * 45}ms` }}
-                  >
-                    <button type="button" onClick={() => open(`?p=${p.id}`)} className="flex flex-1 flex-col text-start focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">
-                      <span className="relative block aspect-[4/5] w-full overflow-hidden bg-muted">
-                        {p.images[0] ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- photos come from any host the shop uses
-                          <img src={p.images[0]} alt="" loading={idx < 4 ? "eager" : "lazy"} data-photo className="img-zoom h-full w-full object-cover group-active:scale-[0.98]" />
-                        ) : (
-                          <span className="flex h-full items-center justify-center text-muted-foreground"><Package className="size-8" /></span>
-                        )}
-                        {off > 0 && (
-                          <span className="tag-pop absolute start-2.5 top-2.5 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground shadow-sm">
-                            −{off}%
-                          </span>
-                        )}
-                        <span className="tag-pop absolute start-2.5 bottom-2.5 drop-shadow-md">
-                          <span className="price-tag flex items-baseline gap-1.5 text-foreground tabular-nums">
-                            <span className="narrow text-lg leading-6 font-extrabold sm:text-xl sm:leading-7">{price(p.price)}</span>
-                            {saving > 0 && <s className="narrow text-xs text-muted-foreground sm:text-sm">{price(p.compareAtPrice!)}</s>}
-                          </span>
-                        </span>
-                      </span>
-                      <span className="block px-3 pt-3">
-                        <span className="line-clamp-2 text-sm leading-snug font-semibold sm:text-base">{p.name}</span>
-                        <span className="block truncate text-xs text-muted-foreground sm:text-sm">
-                          {p.variants.length ? variantsLine(p.variants) : p.description}
-                        </span>
-                        {p.stock !== null && p.stock <= 5 && (
-                          <span className="mt-0.5 block text-xs font-semibold text-destructive sm:text-sm">{t("stockLeft", { count: p.stock })}</span>
-                        )}
-                      </span>
-                    </button>
-                    <div className="p-3">
-                      {count > 0 && !p.variants.length ? (
-                        <div className="flex h-11 items-center justify-between rounded-md bg-primary text-primary-foreground">
-                          <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), -1)} className="flex h-full w-12 items-center justify-center" aria-label={t("lessNamed", { name: p.name })}><Minus className="size-4" /></button>
-                          <span className="text-lg font-bold tabular-nums" aria-live="polite">{count}</span>
-                          <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), 1)} className="flex h-full w-12 items-center justify-center" aria-label={t("moreNamed", { name: p.name })}><Plus className="size-4" /></button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          aria-label={t("addNamed", { name: p.name })}
-                          onClick={(e) => (p.variants.length ? open(`?p=${p.id}`) : add(p, null, 1, e.currentTarget.closest("li")!.querySelector("[data-photo]")))}
-                          className={cn("h-11 w-full rounded-xl border border-primary text-sm font-bold transition-all duration-200 active:scale-[0.96]", count ? "bg-primary text-primary-foreground shadow-sm" : "bg-white text-primary hover:bg-primary hover:text-primary-foreground")}
-                        >
-                          {count ? t("addedMore", { count }) : store.businessType === "BOUTIQUE" ? "Book" : t("add")}
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </main>
-      </div>
-
-      <footer className="space-y-3 border-t border-border/70 px-4 py-6 text-center text-xs text-muted-foreground">
-        {(store.mapsUrl || store.instagramUrl) && (
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {store.mapsUrl && (
-              <a
-                href={store.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-white px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                <MapPin className="size-3.5 text-primary" /> Google Maps
-              </a>
-            )}
-            {store.instagramUrl && (
-              <a
-                href={store.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-white px-3.5 text-xs font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
-              >
-                <ExternalLink className="size-3.5 text-primary" /> Instagram
-              </a>
-            )}
+            <div className="pointer-events-none absolute inset-y-0 end-0 w-8 bg-gradient-to-l from-[#fafaf9] to-transparent" aria-hidden />
           </div>
         )}
-        <Link
-          href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"}
-          className="inline-block font-medium transition-colors hover:text-foreground hover:underline"
-        >
-          ← Browse {store.city ? `${store.city} ` : "more local "}shops on DigiDukaan
-        </Link>
+
+        {/* Sub-categories */}
+        {!searching && activeSubParent && subCategories.length > 0 && (
+          <div className="border-t border-border/70 bg-[#faf7f0]">
+            <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
+              {activePath.length >= 2 && activeSubParent.parentId && (
+                <button type="button" onClick={() => rearrange(() => setCategory(activeSubParent.parentId))} className="shrink-0 px-2 py-1 text-[11px] font-medium text-stone-500 hover:text-[#0c0a09]">
+                  ← {catById.get(activeSubParent.parentId)?.name}
+                </button>
+              )}
+              <button
+                type="button"
+                aria-pressed={category === activeSubParent.id}
+                onClick={() => rearrange(() => setCategory(activeSubParent.id))}
+                className={cn("shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors", category === activeSubParent.id ? "border-[#0c0a09] bg-[#0c0a09] text-[#fafaf9]" : "border-border bg-white text-stone-700")}
+              >
+                All {activeSubParent.name}
+              </button>
+              {subCategories.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  aria-pressed={category === sc.id}
+                  onClick={() => rearrange(() => setCategory(sc.id))}
+                  className={cn("shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors", category === sc.id ? "border-[#0c0a09] bg-[#0c0a09] text-[#fafaf9]" : "border-border bg-white text-stone-700")}
+                >
+                  {sc.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </nav>
+
+      {/* Compact Editorial Store Hero (products appear right above the fold) */}
+      <header className="relative overflow-hidden border-b border-border bg-[#faf7f0]">
+        {store.coverUrl && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element -- store cover backdrop */}
+            <img src={store.coverUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-22" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#fafaf9]/78 via-[#faf7f0]/82 to-[#fafaf9]" aria-hidden />
+          </>
+        )}
+        <div className="relative mx-auto max-w-4xl px-4 py-6 text-center sm:px-6 sm:py-8">
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-white/90 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8a6f3f]">
+            <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
+            <span>{store.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}</span>
+            {store.city && <span>· {store.city}</span>}
+            {store.takesUpi && <span>· UPI Ready</span>}
+          </div>
+          <h1 className="mt-2.5 font-serif text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[#0c0a09] sm:text-5xl">
+            {store.name}
+          </h1>
+          {store.description && (
+            <p className="mx-auto mt-2 line-clamp-2 max-w-xl text-xs leading-relaxed font-light text-stone-600 sm:text-sm">
+              {store.description}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            <a
+              href="#catalog"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0c0a09] px-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] shadow-float transition-colors hover:bg-[#8a6f3f]"
+            >
+              <ShoppingBag className="size-3.5" /> Browse Collection
+            </a>
+            <a
+              href={`https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent(`Hi ${store.name}, I have a question before ordering.`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
+            >
+              <MessageCircle className="size-3.5" /> Ask on WhatsApp
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main id="catalog" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-7 sm:px-6 sm:py-9">
+        {/* Subtle SHELF.-style info strip */}
+        <div className="mb-8 flex items-center justify-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-center text-xs text-stone-600 shadow-xs">
+          <Sparkles className="size-4 shrink-0 text-[#b49b67]" />
+          <span>
+            {store.takesUpi
+              ? "Direct WhatsApp & exact-amount UPI QR orders — zero platform commission, confirm directly with the shop."
+              : "Direct WhatsApp ordering — browse pieces, pick your option, and confirm directly with the shop."}
+          </span>
+        </div>
+
+        {visible.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#d6cec2] bg-white px-6 py-20 text-center">
+            <p className="font-serif text-2xl text-[#0c0a09]">{store.products.length ? t("noMatch") : t("empty")}</p>
+            <p className="mt-2 text-sm text-stone-500">{store.products.length ? t("noMatchText") : t("emptyText")}</p>
+            <a
+              href={`https://wa.me/${store.whatsappNumber}${query.trim() ? `?text=${encodeURIComponent(t("askMessage", { query: query.trim() }))}` : ""}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-[#0c0a09] px-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9]"
+            >
+              <MessageCircle className="size-4" /> {t("ask")}
+            </a>
+          </div>
+        ) : showSectioned ? (
+          <div className="space-y-16">
+            {categorySections.map((sec) => (
+              <section key={sec.id} id={`cat-${sec.id}`} className="scroll-mt-24">
+                <div className="mb-8 text-center">
+                  <h2 className="font-serif text-3xl font-normal tracking-tight text-[#0c0a09] sm:text-5xl">
+                    {sec.name}
+                  </h2>
+                  <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.28em] text-stone-400 tabular-nums">
+                    {sec.items.length} {sec.items.length === 1 ? "piece" : "pieces"} · {store.takesUpi ? "UPI & WhatsApp" : "Direct WhatsApp"}
+                  </p>
+                  <div className="mx-auto mt-3.5 h-1.5 w-8 rounded-full bg-[#f3ede3] ring-1 ring-[#b49b67]/30" aria-hidden />
+                </div>
+                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+                  {sec.items.map((p, idx) => renderProductCard(p, idx))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <section>
+            <div className="mb-8 text-center">
+              <h2 className="font-serif text-3xl font-normal tracking-tight text-[#0c0a09] sm:text-5xl">
+                {query.trim() ? `“${query.trim()}”` : activePath.at(-1)?.name ?? "Collection"}
+              </h2>
+              <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.28em] text-stone-400 tabular-nums">
+                {visible.length} {visible.length === 1 ? "piece" : "pieces"}
+              </p>
+              <div className="mx-auto mt-3.5 h-1.5 w-8 rounded-full bg-[#f3ede3] ring-1 ring-[#b49b67]/30" aria-hidden />
+            </div>
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+              {visible.map((p, idx) => renderProductCard(p, idx))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Dark Luxury Store Footer (matches SHELF. Footer.astro) */}
+      <footer className="relative mt-16 bg-[#0c0a09] text-stone-300">
+        <div className="h-px w-full bg-gradient-to-r from-transparent via-[#b49b67]/60 to-transparent" aria-hidden />
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <p className="font-serif text-3xl text-[#fafaf9]">{store.name}<span className="text-[#b49b67]">.</span></p>
+            {store.description && (
+              <p className="max-w-sm text-xs leading-relaxed font-light text-stone-400 sm:text-sm">
+                {store.description}
+              </p>
+            )}
+            <div className="flex items-center gap-2.5 pt-1">
+              <a href={`https://wa.me/${store.whatsappNumber}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="flex size-10 items-center justify-center rounded-full border border-stone-700 text-stone-400 transition-colors hover:border-[#b49b67] hover:text-[#b49b67]">
+                <MessageCircle className="size-4" />
+              </a>
+              {store.instagramUrl && (
+                <a href={store.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="flex size-10 items-center justify-center rounded-full border border-stone-700 text-stone-400 transition-colors hover:border-[#b49b67] hover:text-[#b49b67]">
+                  <ExternalLink className="size-4" />
+                </a>
+              )}
+              {store.mapsUrl && (
+                <a href={store.mapsUrl} target="_blank" rel="noopener noreferrer" aria-label="Google Maps" className="flex size-10 items-center justify-center rounded-full border border-stone-700 text-stone-400 transition-colors hover:border-[#b49b67] hover:text-[#b49b67]">
+                  <MapPin className="size-4" />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div className="lg:col-span-2">
+            <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#b49b67]">Shop</p>
+            <ul className="space-y-2.5 text-stone-400">
+              <li>
+                <button type="button" onClick={() => { rearrange(() => setCategory(null)); window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); }} className="hover:text-[#fafaf9]">
+                  All Pieces ({store.products.length})
+                </button>
+              </li>
+              {rootCategories.slice(0, 5).map((c) => (
+                <li key={c.id}>
+                  <button type="button" onClick={() => { rearrange(() => setCategory(c.id)); window.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); }} className="hover:text-[#fafaf9]">
+                    {c.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:col-span-2">
+            <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#b49b67]">Links</p>
+            <ul className="space-y-2.5 text-stone-400">
+              <li><button type="button" onClick={copyShopLink} className="inline-flex items-center gap-1.5 hover:text-[#fafaf9]"><Copy className="size-3.5" /> Copy link</button></li>
+              <li><button type="button" onClick={() => share()} className="inline-flex items-center gap-1.5 hover:text-[#fafaf9]"><Share2 className="size-3.5" /> Share store</button></li>
+              <li><Link href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="hover:text-[#fafaf9]">Local Bazaar</Link></li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-3">
+            <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#b49b67]">The Promise</p>
+            <ul className="space-y-2.5 text-stone-400">
+              <li className="flex gap-2.5"><span className="text-[#b49b67]">✦</span> Direct WhatsApp ordering</li>
+              <li className="flex gap-2.5"><span className="text-[#b49b67]">✦</span> {store.takesUpi ? "Direct UPI QR (0% fee)" : "Confirm payment on chat"}</li>
+              <li className="flex gap-2.5"><span className="text-[#b49b67]">✦</span> Local independent store</li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="border-t border-stone-800 px-4 py-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="me-1 text-[9px] font-semibold uppercase tracking-[0.24em] text-stone-500">Payments</span>
+              {(store.takesUpi ? ["UPI", "GPay", "PhonePe", "Paytm", "COD"] : ["WhatsApp", "Cash / COD"]).map((m) => (
+                <span key={m} className="rounded border border-stone-700 bg-white/[0.03] px-2.5 py-1 text-[10px] font-semibold tracking-wider text-stone-300">
+                  {m}
+                </span>
+              ))}
+            </div>
+            <p className="text-[11px] tracking-wider text-stone-500">
+              © {new Date().getFullYear()} {store.name}{store.city ? ` · ${store.city}` : ""} ·{" "}
+              <Link href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="text-[#d8c49a] hover:underline">
+                Powered by DigiDukaan
+              </Link>
+            </p>
+          </div>
+        </div>
       </footer>
 
+      {/* Fallback Quick-View Sheet for legacy `?p=` links */}
       <Sheet open={!!product} onOpenChange={(o) => !o && close()}>
         <SheetContent side="bottom" style={boardVars(store.boardColor)} className="mx-auto max-h-[92dvh] gap-0 overflow-hidden rounded-t-2xl sm:mb-4 sm:max-w-4xl sm:rounded-2xl sm:border sm:border-border [&>[data-slot=sheet-close]]:size-10 [&>[data-slot=sheet-close]]:rounded-full [&>[data-slot=sheet-close]]:bg-white [&>[data-slot=sheet-close]]:shadow-sm">
           {shown && (
@@ -470,6 +628,17 @@ export function Storefront({ store }: { store: PublicStore }) {
           <OrderSlip store={store} cart={cart} price={price} onClose={close} onStale={() => router.refresh()} />
         </SheetContent>
       </Sheet>
+
+      {/* Subtle Floating WhatsApp Button (matches SHELF.) */}
+      <a
+        href={`https://wa.me/${store.whatsappNumber}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`WhatsApp ${store.name}`}
+        className="fixed end-5 bottom-5 z-20 flex size-12 items-center justify-center rounded-full bg-[#0c0a09] text-[#fafaf9] shadow-lg ring-1 ring-[#b49b67]/40 transition-transform hover:scale-105 hover:bg-[#8a6f3f]"
+      >
+        <MessageCircle className="size-5" />
+      </a>
     </div>
   );
 }

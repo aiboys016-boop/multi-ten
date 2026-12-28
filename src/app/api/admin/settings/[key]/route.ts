@@ -76,6 +76,21 @@ const stripeSchema = z.object({ enabled: z.boolean(), secretKey: secret, webhook
 const razorpaySchema = z.object({ enabled: z.boolean(), keyId: z.string().trim().max(100).default(""), keySecret: secret, webhookSecret: secret });
 const paypalSchema = z.object({ enabled: z.boolean(), mode: z.enum(["sandbox", "live"]), clientId: z.string().trim().max(200).default(""), clientSecret: secret, webhookId: z.string().trim().max(100).default("") });
 const offlineSchema = z.object({ enabled: z.boolean(), instructions: text(3000) });
+const safeHref = (v: string) => /^\/(?![/\\])/.test(v) || isPublicHttpUrl(v);
+const campaignSchema = z.object({
+  enabled: z.boolean(),
+  badge: z.string().trim().max(30).default("Featured"),
+  title: z.string().trim().max(90).default(""),
+  subtitle: z.string().trim().max(180).default(""),
+  ctaLabel: z.string().trim().max(30).default("Explore"),
+  ctaHref: z.string().trim().max(500).default("/bazaar").refine(safeHref, "Use a path starting with / or an https:// URL."),
+  imageUrl: imageUrl("Campaign image"),
+});
+const storeFeaturesSchema = z.object({
+  giftWrapEnabled: z.boolean(),
+  giftWrapFeeInr: z.coerce.number().int().min(0).max(2000),
+  disabledGiftStoreSlugs: z.array(z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,60}$/)).max(500).default([]),
+});
 const templateSchema = z.object({ subject: text(200), heading: text(200), body: text(3000), button: text(60) });
 const emailTemplatesSchema = z.object(Object.fromEntries(EMAIL_TEMPLATE_KEYS.map((k) => [k, templateSchema.optional()]))).strict();
 
@@ -101,7 +116,7 @@ export const PUT = route<RouteContext<"/api/admin/settings/[key]">>(async (req, 
     if (value.signupPlanId && !(await db.plan.findFirst({ where: { id: value.signupPlanId, isActive: true } }))) throw new ApiError(400, "Choose an active plan for new workspaces.");
     if (value.enabled && !value.signupPlanId) throw new ApiError(400, "Choose the plan new workspaces start on before turning billing on.");
     await setSetting("billing", value);
-    refreshPublicStore();
+    await refreshPublicStore();
   } else if (key === "stripe") {
     const value = await keepSecrets("stripe", await parseBody(req, stripeSchema), ["secretKey", "webhookSecret"]);
     if (value.enabled && !value.secretKey) throw new ApiError(400, "Enter the Stripe secret key.");
@@ -119,6 +134,16 @@ export const PUT = route<RouteContext<"/api/admin/settings/[key]">>(async (req, 
     const value = await parseBody(req, offlineSchema);
     if (value.enabled && !value.instructions) throw new ApiError(400, "Write the payment instructions (bank details) customers should follow.");
     await setSetting("offline", value);
+  } else if (key === "campaign") {
+    const value = await parseBody(req, campaignSchema);
+    if (value.enabled && !value.title) throw new ApiError(400, "Enter a campaign title before enabling.");
+    await setSetting("campaign", value);
+    await refreshPublicStore();
+  } else if (key === "storeFeatures") {
+    const value = await parseBody(req, storeFeaturesSchema);
+    await setSetting("storeFeatures", value);
+    const activeStores = await db.store.findMany({ select: { slug: true } });
+    await refreshPublicStore(...activeStores.map((s) => s.slug));
   } else if (key === "emailTemplates") {
     const value = await parseBody(req, emailTemplatesSchema);
     // Only keep templates the admin actually changed

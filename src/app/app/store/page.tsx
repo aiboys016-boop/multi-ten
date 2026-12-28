@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StorePage({ searchParams }: PageProps<"/app/store">) {
   const [session, { setup }] = await Promise.all([requireOrg("AGENT"), searchParams]);
-  const store = await storeForDashboard(session.org.id);
+  const store = await storeForDashboard(session.org.id, session.org.timezone);
 
   return (
     <StoreDashboard

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Anek_Devanagari, Anek_Latin } from "next/font/google";
+import { Anek_Devanagari, Anek_Latin, Bodoni_Moda } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { RTL_LOCALES } from "@/i18n/config";
+import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import "./globals.css";
 
@@ -13,13 +14,25 @@ import "./globals.css";
 // centre text in buttons; Hindi letters load only on pages that use them.
 const anek = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek", display: "swap" });
 const anekHindi = Anek_Devanagari({ subsets: ["devanagari"], axes: ["wdth"], variable: "--font-anek-hindi", display: "swap", preload: false });
+const bodoni = Bodoni_Moda({ subsets: ["latin"], variable: "--font-bodoni", display: "swap", preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
   const appName = brand?.appName ?? "DigiDukaan";
+  let metadataBase: URL | undefined;
+  try {
+    metadataBase = new URL(env().APP_URL.replace(/\/$/, ""));
+  } catch {
+    metadataBase = undefined;
+  }
   return {
+    ...(metadataBase ? { metadataBase } : {}),
     title: { default: appName, template: `%s · ${appName}` },
-    description: "Digital shops, local bazaar, WhatsApp orders, team inbox, automation and AI.",
+    description: "Multi-city digital storefronts and WhatsApp ordering for independent local shops — 0% commission, direct UPI QR, zero app download.",
+    openGraph: {
+      siteName: appName,
+      type: "website",
+    },
     // White-label favicon from Admin › Settings (falls back to /favicon.ico)
     ...(brand?.faviconUrl ? { icons: { icon: brand.faviconUrl } } : {}),
   };
@@ -32,7 +45,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Branding color from Admin > Settings (validated hex, so safe to inline)
   const color = brand && HEX_COLOR.test(brand.primaryColor) ? brand.primaryColor : null;
   return (
-    <html lang={locale} dir={RTL_LOCALES.includes(locale) ? "rtl" : "ltr"} className={`${anek.variable} ${anekHindi.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang={locale} dir={RTL_LOCALES.includes(locale) ? "rtl" : "ltr"} className={`${anek.variable} ${anekHindi.variable} ${bodoni.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         {color && <style>{`:root{--primary:${color};--ring:${color}}`}</style>}
       </head>

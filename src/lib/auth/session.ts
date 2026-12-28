@@ -12,12 +12,23 @@ export function roleAtLeast(role: OrgRole, min: OrgRole): boolean {
   return ROLE_RANK[role] >= ROLE_RANK[min];
 }
 
+export const SIGNED_IN_FLAG_COOKIE = "dd_signed_in";
+
 export async function setSessionCookie(userId: string, sessionVersion: number, orgId?: string, opts: { impersonatorId?: string; impersonatorSessionVersion?: number } = {}) {
   // Impersonation sessions are short: an admin's view-as ends by itself after two hours
   const ttl = opts.impersonatorId ? IMPERSONATION_TTL_SECONDS : SESSION_TTL_SECONDS;
   const imp = opts.impersonatorId ? { imp: opts.impersonatorId, impSv: opts.impersonatorSessionVersion } : {};
-  (await cookies()).set(SESSION_COOKIE, signSession({ sub: userId, sv: sessionVersion, org: orgId, ...imp }, ttl), {
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, signSession({ sub: userId, sv: sessionVersion, org: orgId, ...imp }, ttl), {
     httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: ttl,
+  });
+  // Non-sensitive presence flag so public edge-cacheable pages toggle Sign in / Dashboard without SSR cookie reads
+  jar.set(SIGNED_IN_FLAG_COOKIE, "1", {
+    httpOnly: false,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
@@ -28,7 +39,9 @@ export async function setSessionCookie(userId: string, sessionVersion: number, o
 export const IMPERSONATION_TTL_SECONDS = 2 * 60 * 60;
 
 export async function clearSessionCookie() {
-  (await cookies()).delete(SESSION_COOKIE);
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+  jar.delete(SIGNED_IN_FLAG_COOKIE);
 }
 
 /**

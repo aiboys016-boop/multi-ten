@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MessageCircle, Package } from "lucide-react";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getSession } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import { getBazaarDirectory, safeJsonLd } from "@/lib/store/directory";
@@ -41,10 +41,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BazaarCategoryPage({ params }: Props) {
   const { category } = await params;
-  const [brand, dir, session] = await Promise.all([
+  const [brand, dir] = await Promise.all([
     getBranding().catch(() => null),
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
-    getSession().catch(() => null),
   ]);
   const cat = dir.categories.find((c) => c.slug === category);
   if (!cat) notFound();
@@ -90,7 +89,6 @@ export default async function BazaarCategoryPage({ params }: Props) {
       <SiteHeader
         appName={appName}
         logoUrl={brand?.logoUrl ?? null}
-        signedIn={Boolean(session)}
         cities={dir.cities}
         active="bazaar"
       />
@@ -195,7 +193,7 @@ export default async function BazaarCategoryPage({ params }: Props) {
                     <a
                       href={`https://wa.me/${shop.whatsappNumber}?text=${encodeURIComponent(`Hi ${shop.name}, I found your ${cat.name} items on ${appName}.`)}`}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       aria-label={`Chat with ${shop.name} on WhatsApp`}
                       className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#0c7a43] text-white hover:bg-[#0a6637]"
                     >
@@ -208,6 +206,13 @@ export default async function BazaarCategoryPage({ params }: Props) {
           </div>
         </section>
       </main>
+      <SiteFooter
+        appName={appName}
+        logoUrl={brand?.logoUrl ?? null}
+        supportEmail={brand?.supportEmail}
+        cities={dir.cities}
+        categories={dir.categories}
+      />
     </div>
   );
 }
