@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getSession } from "@/lib/auth/session";
+import { getSession, SIGNED_IN_FLAG_COOKIE } from "@/lib/auth/session";
 import { SESSION_COOKIE } from "@/lib/auth/token";
 
 /**
@@ -11,6 +11,8 @@ export async function GET(req: NextRequest) {
   const session = await getSession();
   if (session) return NextResponse.redirect(new URL("/app", req.url));
   const res = NextResponse.redirect(new URL("/login", req.url));
+  res.headers.set("Cache-Control", "no-store");
   res.cookies.delete(SESSION_COOKIE);
+  res.cookies.delete(SIGNED_IN_FLAG_COOKIE);
   return res;
 }

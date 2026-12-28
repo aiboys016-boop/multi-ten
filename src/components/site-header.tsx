@@ -198,7 +198,7 @@ export function SiteHeader({
               title={hi ? "दुकानदार लॉगिन — ग्राहक बिना लॉगिन के ऑर्डर कर सकते हैं" : "Seller login — buyers can order without signing in"}
               className="hidden h-9 items-center rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.18em] whitespace-nowrap text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#0c0a09] sm:inline-flex"
             >
-              {hi ? "लॉगिन" : "Login"}
+              {hi ? "दुकानदार लॉगिन" : "Seller Login"}
             </Link>
           )}
           <button
@@ -236,7 +236,7 @@ export function SiteHeader({
               </Link>
             ) : (
               <Link href="/login" onClick={() => setMenuOpen(false)} className="ms-auto inline-flex h-10 items-center rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-700">
-                {hi ? "लॉगिन" : "Login"}
+                {hi ? "दुकानदार लॉगिन" : "Seller Login"}
               </Link>
             )}
           </div>

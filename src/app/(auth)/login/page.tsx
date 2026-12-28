@@ -18,7 +18,7 @@ export default async function LoginPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">{t("signInTitle")}</CardTitle>
+        <CardTitle className="text-xl"><h1 className="m-0 text-xl font-semibold tracking-tight">{t("signInTitle")}</h1></CardTitle>
         <CardDescription>{t("signInSubtitle")}</CardDescription>
       </CardHeader>
       <CardContent>
