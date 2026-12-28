@@ -421,26 +421,36 @@ export function Storefront({ store }: { store: PublicStore }) {
         {store.coverUrl && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- store cover backdrop */}
-            <img src={store.coverUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fafaf9]/92 via-[#faf7f0]/86 to-[#fafaf9]/80" aria-hidden />
+            <img src={store.coverUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fafaf9]/94 via-[#faf7f0]/70 to-[#fafaf9]/35" aria-hidden />
           </>
         )}
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-4 text-center sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-6 sm:py-5 sm:text-start">
-          <div className="min-w-0">
-            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-border bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f] sm:justify-start">
-              <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
-              <span>{store.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}</span>
-              {store.city && <span>· {store.city}</span>}
-              {store.takesUpi && <span>· UPI Ready</span>}
-            </div>
-            <h1 className="mt-2 font-serif text-3xl leading-[1.06] font-normal tracking-[-0.02em] text-[#0c0a09] sm:text-4xl">
-              {store.name}
-            </h1>
-            {store.description && (
-              <p className="mt-1 line-clamp-1 max-w-xl text-xs leading-relaxed font-light text-stone-600 sm:text-sm">
-                {store.description}
-              </p>
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-5 text-center sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-6 sm:py-7 sm:text-start">
+          <div className="flex min-w-0 flex-col items-center gap-3 sm:flex-row sm:items-center sm:gap-4">
+            {store.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- shop logo emblem
+              <img
+                src={store.logoUrl}
+                alt={`${store.name} logo`}
+                className="size-16 shrink-0 rounded-full border border-[#b49b67]/50 bg-white object-cover shadow-sm sm:size-20"
+              />
             )}
+            <div className="min-w-0">
+              <div className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-border bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f] sm:justify-start">
+                <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
+                <span>{store.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}</span>
+                {store.city && <span>· {store.city}</span>}
+                {store.takesUpi && <span>· UPI Ready</span>}
+              </div>
+              <h1 className="mt-2 font-serif text-3xl leading-[1.06] font-normal tracking-[-0.02em] text-[#0c0a09] sm:text-4xl">
+                {store.name}
+              </h1>
+              {store.description && (
+                <p className="mt-1 line-clamp-1 max-w-xl text-xs leading-relaxed font-normal text-stone-700 sm:text-sm">
+                  {store.description}
+                </p>
+              )}
+            </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:justify-end">
             <a
