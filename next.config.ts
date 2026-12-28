@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
       { source: "/", headers: edgeHtmlCache },
       { source: "/bazaar", headers: edgeHtmlCache },
       { source: "/bazaar/:category", headers: edgeHtmlCache },
+      { source: "/city/:city", headers: edgeHtmlCache },
       { source: "/store/:slug", headers: edgeHtmlCache },
       { source: "/store/:slug/item/:id", headers: edgeHtmlCache },
     ];

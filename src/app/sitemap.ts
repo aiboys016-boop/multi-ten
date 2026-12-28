@@ -1,13 +1,19 @@
 import type { MetadataRoute } from "next";
 import { env } from "@/lib/env";
 import { getBazaarDirectory } from "@/lib/store/directory";
+import { categorySlug } from "@/lib/store/drive";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   const now = new Date();
-  const { stores, categories } = await getBazaarDirectory().catch(() => ({ stores: [], categories: [] }));
+  const { stores, categories, products, cities } = await getBazaarDirectory().catch(() => ({
+    stores: [],
+    categories: [],
+    products: [],
+    cities: [],
+  }));
 
   return [
     { url: baseUrl, lastModified: now, changeFrequency: "daily", priority: 1 },
@@ -18,6 +24,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${baseUrl}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${baseUrl}/llms.txt`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
+    ...cities.map((c) => ({
+      url: `${baseUrl}/city/${categorySlug(c)}`,
+      lastModified: now,
+      changeFrequency: "daily" as const,
+      priority: 0.85,
+    })),
     ...categories.map((cat) => ({
       url: `${baseUrl}/bazaar/${cat.slug}`,
       lastModified: now,
@@ -29,6 +41,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "daily" as const,
       priority: 0.8,
+    })),
+    ...products.slice(0, 5000).map((p) => ({
+      url: `${baseUrl}/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
     })),
   ];
 }

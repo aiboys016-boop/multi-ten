@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 import { Brand } from "@/components/brand";
 import type { BazaarCategory } from "@/lib/store/directory";
+import { categorySlug } from "@/lib/store/drive";
 
 export interface SiteFooterProps {
   appName: string;
@@ -57,7 +58,7 @@ export function SiteFooter({
             {cities.length > 0 ? (
               cities.slice(0, 6).map((c) => (
                 <li key={c}>
-                  <Link href={`/bazaar?city=${encodeURIComponent(c)}`} className="transition-colors hover:text-[#fafaf9]">
+                  <Link href={`/city/${categorySlug(c)}`} className="transition-colors hover:text-[#fafaf9]">
                     {c}
                   </Link>
                 </li>

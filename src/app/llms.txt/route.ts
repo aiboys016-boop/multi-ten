@@ -1,6 +1,7 @@
 import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import { getBazaarDirectory } from "@/lib/store/directory";
+import { categorySlug } from "@/lib/store/drive";
 import { formatPrice } from "@/lib/store/format";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,9 @@ export async function GET() {
     `- Terms of Service: ${baseUrl}/terms`,
     `- Privacy Policy: ${baseUrl}/privacy`,
     `- Sitemap: ${baseUrl}/sitemap.xml`,
-    ...(dir.cities.length > 0 ? ["", `## Active Cities (${dir.cities.length})`, `- ${dir.cities.map(clean).join(", ")}`] : []),
+    ...(dir.cities.length > 0
+      ? ["", `## Active Cities (${dir.cities.length})`, ...dir.cities.map((c) => `- [${clean(c)}](${baseUrl}/city/${categorySlug(c)})`)]
+      : []),
     "",
     `## Categories (${dir.categories.length})`,
     ...dir.categories.map(
