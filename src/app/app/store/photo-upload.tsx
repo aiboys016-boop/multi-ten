@@ -6,6 +6,7 @@ import { ImagePlus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { resolveDriveImage } from "@/lib/store/drive";
+import { isSafeImageUrl } from "@/lib/store/schema";
 import { cn } from "@/lib/utils";
 
 const MAX_SIDE = 1000;
@@ -43,6 +44,20 @@ export function PhotoUpload({ label, value, onChange, onBusyChange, disabled }: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [linkMode, setLinkMode] = useState(false);
+  const [linkInput, setLinkInput] = useState("");
+
+  function applyLink(raw: string) {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const resolved = resolveDriveImage(trimmed);
+    if (!isSafeImageUrl(resolved)) {
+      setError("Paste a valid https:// photo link or Google Drive share link.");
+      return;
+    }
+    setError(null);
+    setLinkInput("");
+    onChange(resolved);
+  }
 
   async function upload(file: File) {
     setError(null);
@@ -110,15 +125,27 @@ export function PhotoUpload({ label, value, onChange, onBusyChange, disabled }: 
         )}
       </div>
       {linkMode && !value && (
-        <Input
-          type="url"
-          placeholder="https://... or Google Drive share link"
-          aria-label={t("link", { label })}
-          onBlur={(e) => {
-            const next = resolveDriveImage(e.target.value);
-            if (next) onChange(next);
-          }}
-        />
+        <div className="flex gap-2">
+          <Input
+            type="url"
+            value={linkInput}
+            placeholder="https://... or Google Drive share link"
+            aria-label={t("link", { label })}
+            onChange={(e) => setLinkInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                applyLink(linkInput);
+              }
+            }}
+            onBlur={(e) => {
+              if (e.target.value.trim()) applyLink(e.target.value);
+            }}
+          />
+          <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => applyLink(linkInput)}>
+            Use
+          </Button>
+        </div>
       )}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>

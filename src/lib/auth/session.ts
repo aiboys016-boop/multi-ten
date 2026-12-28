@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import type { OrgRole } from "@prisma/client";
@@ -110,7 +110,7 @@ export async function requireOrg(minRole: OrgRole = "AGENT") {
 }
 
 export async function requireSuperAdmin() {
-  const session = await requireUser();
-  if (session.user.platformRole !== "SUPER_ADMIN") redirect("/app");
+  const session = await getSession();
+  if (!session || !session.user.emailVerifiedAt || session.user.platformRole !== "SUPER_ADMIN") notFound();
   return session;
 }

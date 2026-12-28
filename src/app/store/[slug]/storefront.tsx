@@ -212,7 +212,7 @@ export function Storefront({ store }: { store: PublicStore }) {
         </Link>
 
         <div className="flex flex-1 flex-col px-1.5 pt-3.5 pb-1">
-          <Link href={`/store/${store.slug}/item/${p.id}`} className="line-clamp-1 font-serif text-lg leading-snug text-[#0c0a09] transition-colors group-hover:text-[#8a6f3f]">
+          <Link href={`/store/${store.slug}/item/${p.id}`} className="line-clamp-2 font-serif text-[15px] leading-snug text-[#0c0a09] transition-colors group-hover:text-[#8a6f3f] sm:text-lg">
             {p.name}
           </Link>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed font-light text-stone-500">
@@ -222,21 +222,21 @@ export function Storefront({ store }: { store: PublicStore }) {
             <p className="mt-1 text-[11px] font-semibold text-[#8a6f3f]">Only {p.stock} left</p>
           )}
 
-          <div className="mt-auto flex items-center justify-between gap-2 pt-3.5">
-            <div className="flex items-baseline gap-1.5 tabular-nums">
-              <span className="font-serif text-lg font-semibold text-[#0c0a09]">{price(p.price)}</span>
+          <div className="mt-auto flex items-center justify-between gap-1.5 pt-3 sm:gap-2 sm:pt-3.5">
+            <div className="flex items-baseline gap-1 tabular-nums sm:gap-1.5">
+              <span className="font-serif text-base font-semibold text-[#0c0a09] sm:text-lg">{price(p.price)}</span>
               {saving > 0 && <s className="text-[11px] text-stone-400">{price(p.compareAtPrice!)}</s>}
             </div>
             {count > 0 && !p.variants.length ? (
-              <div className="inline-flex h-9 items-center rounded-full bg-[#0c0a09] text-[#fafaf9]">
-                <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), -1)} className="flex h-full w-8 items-center justify-center" aria-label={t("lessNamed", { name: p.name })}><Minus className="size-3.5" /></button>
-                <span className="min-w-5 text-center text-xs font-bold tabular-nums">{count}</span>
-                <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), 1)} className="flex h-full w-8 items-center justify-center" aria-label={t("moreNamed", { name: p.name })}><Plus className="size-3.5" /></button>
+              <div className="inline-flex h-8 items-center rounded-full bg-[#0c0a09] text-[#fafaf9] sm:h-9">
+                <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), -1)} className="flex h-full w-7 items-center justify-center sm:w-8" aria-label={t("lessNamed", { name: p.name })}><Minus className="size-3.5" /></button>
+                <span className="min-w-4 text-center text-xs font-bold tabular-nums sm:min-w-5">{count}</span>
+                <button type="button" onClick={() => cart.changeQty(cartKey(p.id, null), 1)} className="flex h-full w-7 items-center justify-center sm:w-8" aria-label={t("moreNamed", { name: p.name })}><Plus className="size-3.5" /></button>
               </div>
             ) : p.variants.length ? (
               <Link
                 href={`/store/${store.slug}/item/${p.id}`}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0c0a09] px-3.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f]"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#0c0a09] px-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f] sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-[10px] sm:tracking-[0.16em]"
               >
                 <MessageCircle className="size-3" /> Order
               </Link>
@@ -245,7 +245,7 @@ export function Storefront({ store }: { store: PublicStore }) {
                 type="button"
                 aria-label={t("addNamed", { name: p.name })}
                 onClick={(e) => add(p, null, 1, e.currentTarget.closest("article")!.querySelector("[data-photo]"))}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#0c0a09] px-3.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f]"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#0c0a09] px-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f] sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-[10px] sm:tracking-[0.16em]"
               >
                 <MessageCircle className="size-3" /> {count ? `${count}+` : "Order"}
               </button>
@@ -629,13 +629,13 @@ export function Storefront({ store }: { store: PublicStore }) {
         </SheetContent>
       </Sheet>
 
-      {/* Subtle Floating WhatsApp Button (matches SHELF.) */}
+      {/* Subtle Floating WhatsApp Button (desktop only so it never overlaps mobile 2-col product cards) */}
       <a
         href={`https://wa.me/${store.whatsappNumber}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`WhatsApp ${store.name}`}
-        className="fixed end-5 bottom-5 z-20 flex size-12 items-center justify-center rounded-full bg-[#0c0a09] text-[#fafaf9] shadow-lg ring-1 ring-[#b49b67]/40 transition-transform hover:scale-105 hover:bg-[#8a6f3f]"
+        className="fixed end-5 bottom-5 z-20 hidden size-12 items-center justify-center rounded-full bg-[#0c0a09] text-[#fafaf9] shadow-lg ring-1 ring-[#b49b67]/40 transition-transform hover:scale-105 hover:bg-[#8a6f3f] sm:flex"
       >
         <MessageCircle className="size-5" />
       </a>

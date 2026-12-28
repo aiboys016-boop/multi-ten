@@ -75,7 +75,10 @@ export async function saveStoreImage(orgId: string, data: Uint8Array<ArrayBuffer
     body: form,
     signal: AbortSignal.timeout(15_000),
   });
-  if (!res.ok) throw new UserInputError("Could not upload photo right now. Paste a Google Drive or HTTPS link instead.");
+  if (!res.ok) {
+    console.error("[storage] cloudinary upload failed", { status: res.status });
+    throw new UserInputError("Could not upload photo right now. Paste a Google Drive or HTTPS link instead.");
+  }
   const json = (await res.json()) as { secure_url?: unknown };
   if (typeof json.secure_url !== "string") {
     throw new UserInputError("Upload did not return a valid photo link.");
