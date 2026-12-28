@@ -184,7 +184,7 @@ export function SiteHeader({
         </nav>
 
         <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <LanguageSwitch className="hidden h-10 px-2 text-xs sm:inline-flex sm:text-sm" />
+          <LanguageSwitch className="hidden h-9 items-center px-2 text-xs sm:inline-flex sm:text-sm" />
           {isSignedIn ? (
             <Link
               href="/app/store"
