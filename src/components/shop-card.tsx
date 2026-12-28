@@ -17,6 +17,11 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
         {shop.coverImage ? (
           // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered store photo or Drive proxy
           <img src={shop.coverImage} alt={shop.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
+        ) : shop.logoUrl ? (
+          <div className="flex h-full items-center justify-center bg-[#faf7f0] p-6">
+            {/* eslint-disable-next-line @next/next/no-img-element -- shop logo fallback when no cover photo */}
+            <img src={shop.logoUrl} alt={`${shop.name} logo`} loading="lazy" className="size-20 rounded-full border border-border bg-white object-cover shadow-sm" />
+          </div>
         ) : (
           <div className="flex h-full items-center justify-center font-serif text-2xl text-stone-500">
             {shop.name}
@@ -26,10 +31,14 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
 
       <div className="flex flex-1 flex-col px-1.5 pt-3.5 pb-1">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/store/${shop.slug}`} className="min-w-0 font-serif text-xl leading-snug text-[#0c0a09] transition-colors hover:text-[#8a6f3f]">
-            {shop.name}
+          <Link href={`/store/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-2.5 text-[#0c0a09] transition-colors hover:text-[#8a6f3f]">
+            {shop.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- shop logo emblem
+              <img src={shop.logoUrl} alt={`${shop.name} logo`} loading="lazy" className="size-9 shrink-0 rounded-full border border-border bg-white object-cover shadow-xs" />
+            )}
+            <span className="min-w-0 truncate font-serif text-lg leading-snug sm:text-xl">{shop.name}</span>
           </Link>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 pt-0.5">
             {shop.businessType === "BOUTIQUE" && (
               <span className="rounded-full bg-[#f3ede3] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-stone-700">
                 {hi ? "बुटीक" : "Atelier"}

@@ -51,6 +51,22 @@ export const POST = route(async (req) => {
   return NextResponse.json({ category }, { status: 201 });
 });
 
+const reorderSchema = z.object({
+  ids: z.array(z.string().min(1).max(60)).min(1).max(200),
+});
+
+export const PATCH = route(async (req) => {
+  const session = await requireApiOrg("ADMIN");
+  const store = await db.store.findUnique({ where: { orgId: session.org.id }, select: { id: true, slug: true } });
+  if (!store) throw new ApiError(404, "Store not found.");
+  const { ids } = await parseBody(req, reorderSchema);
+  await db.$transaction(
+    ids.map((id, sortOrder) => db.storeCategory.updateMany({ where: { id, storeId: store.id }, data: { sortOrder } })),
+  );
+  await refreshPublicStore(store.slug);
+  return NextResponse.json({ ok: true });
+});
+
 export const DELETE = route(async (req) => {
   const session = await requireApiOrg("ADMIN");
   const id = req.nextUrl.searchParams.get("id");

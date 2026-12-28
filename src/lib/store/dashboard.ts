@@ -29,8 +29,8 @@ export async function storeForDashboard(orgId: string, timeZone = "Asia/Kolkata"
   const store = await db.store.findUnique({
     where: { orgId },
     include: {
-      categories: { orderBy: { name: "asc" } },
-      products: { orderBy: { createdAt: "desc" }, include: productInclude },
+      categories: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }] },
+      products: { orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], include: productInclude },
       orders: { orderBy: { createdAt: "desc" }, take: 100, include: orderInclude },
     },
   });

@@ -344,6 +344,7 @@ model StoreCategory {
   children  StoreCategory[] @relation("StoreCategoryTree")
   name      String
   slug      String
+  sortOrder Int             @default(0)
   products  StoreProduct[]
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
@@ -366,6 +367,7 @@ model StoreProduct {
   images         String[]
   variants       String[]
   isAvailable    Boolean          @default(true)
+  sortOrder      Int              @default(0)
   // How many are left; null means the shop doesn't count stock
   stock          Int?
   orderItems     StoreOrderItem[]

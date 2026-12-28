@@ -198,7 +198,7 @@ export async function getCampaign(): Promise<CampaignSettings> {
 }
 
 export const DEFAULT_STORE_FEATURES: StoreFeaturesSettings = {
-  giftWrapEnabled: true,
+  giftWrapEnabled: false,
   giftWrapFeeInr: 99,
   disabledGiftStoreSlugs: [],
 };

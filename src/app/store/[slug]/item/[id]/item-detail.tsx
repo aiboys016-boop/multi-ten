@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   ChevronLeft,
+  ChevronRight,
   Copy,
   ExternalLink,
   Gift,
@@ -30,6 +31,7 @@ import { formatPrice } from "@/lib/store/format";
 import type { PublicStore } from "@/lib/store/public";
 import { boardVars } from "@/lib/store/theme";
 import { cn } from "@/lib/utils";
+import { showAddedToBagToast } from "../../bag-toast";
 import { OrderSlip } from "../../order-slip";
 import type { StoreProduct } from "../../product-sheet";
 import { savingOf, useCart } from "../../use-cart";
@@ -41,6 +43,15 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
   const cart = useCart(store);
   const price = (amount: number) => formatPrice(amount, store.currency);
   const [activeImg, setActiveImg] = useState(0);
+  const galleryRef = useRef<HTMLDivElement>(null);
+  function goToImg(next: number) {
+    const count = product.images.length;
+    if (!count) return;
+    const target = ((next % count) + count) % count;
+    setActiveImg(target);
+    const el = galleryRef.current;
+    if (el) el.scrollTo({ left: target * el.clientWidth, behavior: "smooth" });
+  }
   const [variant, setVariant] = useState<string | null>(product.variants.length === 1 ? product.variants[0]! : null);
   const [quantity, setQuantity] = useState(1);
   const [missed, setMissed] = useState(0);
@@ -74,8 +85,13 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
   function handleAddOnly() {
     if (needsSize) return setMissed((n) => n + 1);
     cart.add(product, variant, quantity);
-    toast.success(`Added ${product.name} to bag`, {
-      action: { label: "Checkout", onClick: () => setSlipOpen(true) },
+    showAddedToBagToast({
+      name: product.name,
+      image: product.images[0],
+      variant,
+      quantity,
+      priceLabel: price(product.price),
+      onViewBag: () => setSlipOpen(true),
     });
   }
 
@@ -97,13 +113,15 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
         : `Payment and pickup/delivery are confirmed directly with ${store.name} on WhatsApp.`,
     },
     {
-      q: "How do I pick my size or option?",
-      a: product.variants.length
-        ? `Available options for this piece: ${product.variants.join(", ")}. Message ${store.name} on WhatsApp anytime for measurements or custom requests.`
-        : `This item comes in a standard ready option. Message ${store.name} on WhatsApp for custom notes or gift requests.`,
+      q: product.variants.length > 1 ? "How do I pick my option?" : "What option is included?",
+      a: product.variants.length > 1
+        ? `Available options: ${product.variants.join(", ")}. Message ${store.name} on WhatsApp anytime for help choosing or custom requests.`
+        : product.variants.length === 1
+          ? `This item comes in ${product.variants[0]}. Message ${store.name} on WhatsApp for bulk orders or custom requests.`
+          : `This item comes in a standard ready option. Message ${store.name} on WhatsApp for bulk orders or custom requests.`,
     },
     {
-      q: "What about delivery, gifting, and exchange?",
+      q: store.giftWrapEnabled && store.giftWrapFee > 0 ? "What about delivery, gifting, and returns?" : "What about delivery and returns?",
       a: `Local pickup, shipping across India,${store.giftWrapEnabled && store.giftWrapFee > 0 ? ` optional +${price(store.giftWrapFee)} gift box & printed card,` : ""} and exchanges are handled directly by ${store.name}. Tap Chat on WhatsApp before confirming your order.`,
     },
   ];
@@ -112,30 +130,9 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
 
   return (
     <div className="min-h-dvh bg-[#fafaf9] pb-24 text-[#0c0a09] sm:pb-0" style={boardVars(store.boardColor)}>
-      {/* Minimal Announcement Marquee */}
-      <div className="flex h-8 items-center overflow-hidden bg-[#0c0a09] text-[#fafaf9]/90">
-        <div className="animate-marquee flex whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.26em]">
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex shrink-0">
-              {[
-                store.takesUpi ? "Direct UPI QR Accepted" : "Direct WhatsApp Ordering",
-                "Zero Extra Platform Fee",
-                store.city ? `Official Store · ${store.city}` : `Official Store · ${store.name}`,
-                "Gift Box & Custom Card Optional",
-              ].map((line) => (
-                <span key={line} className="mx-8 inline-flex items-center gap-3">
-                  <span className="size-1 rounded-full bg-[#b49b67]" aria-hidden />
-                  {line}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Glass Store Navbar */}
+      {/* Glass Store Navbar (matches storefront single clean row) */}
       <header className="sticky top-0 z-30 border-b border-border bg-[#fafaf9]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-[60px] max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link href={`/store/${store.slug}`} className="inline-flex min-w-0 items-center gap-2">
             <ArrowLeft className="size-4 shrink-0 text-stone-500" />
             <span className="truncate font-serif text-xl font-semibold tracking-tight text-[#0c0a09] sm:text-2xl">
@@ -163,98 +160,149 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-6 sm:pt-9">
+      <main className="mx-auto max-w-5xl px-4 pt-4 pb-14 sm:px-6 sm:pt-6">
         {/* Back Breadcrumb */}
-        <nav className="mb-6 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-400" aria-label="Breadcrumb">
+        <nav className="mb-4 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-400" aria-label="Breadcrumb">
           <Link href={`/store/${store.slug}`} className="inline-flex items-center gap-1 hover:text-[#0c0a09]">
             <ChevronLeft className="size-3.5" /> {categoryName ?? store.name}
           </Link>
         </nav>
 
-        {/* Two-Column Editorial PDP */}
-        <section className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-14">
-          {/* Left Sticky Gallery (1–2 photos) */}
-          <div className="self-start lg:sticky lg:top-24">
-            <div className="group relative aspect-[3/4] overflow-hidden rounded-[1.6rem] border border-border bg-[#f3ede3] shadow-float">
-              {mainSrc ? (
-                // eslint-disable-next-line @next/next/no-img-element -- merchant photos from any host
-                <img
-                  src={mainSrc}
-                  alt={product.name}
-                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-stone-400">
-                  <Package className="size-12" />
+        {/* Two-Column Balanced PDP (fits photo, thumbnails, price & order CTAs inside one laptop screen) */}
+        <section className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start lg:gap-10">
+          {/* Left Sticky Compact Gallery (1–2 photos) */}
+          <div className="self-start lg:sticky lg:top-20 lg:col-span-5">
+            <div className="flex flex-col gap-3 sm:flex-row-reverse sm:items-start sm:justify-end">
+              <div className="group relative mx-auto aspect-[3/4] w-full max-w-[380px] overflow-hidden rounded-[1.4rem] border border-border bg-white shadow-float sm:mx-0 lg:max-h-[500px]">
+                {product.images.length > 0 ? (
+                  <div
+                    ref={galleryRef}
+                    onScroll={(e) => {
+                      const el = e.currentTarget;
+                      if (!el.clientWidth) return;
+                      const idx = Math.round(el.scrollLeft / el.clientWidth);
+                      if (idx !== activeImg && idx >= 0 && idx < product.images.length) setActiveImg(idx);
+                    }}
+                    className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none]"
+                    aria-label={`${product.name} photos`}
+                  >
+                    {product.images.map((src, i) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- merchant photos from any host
+                      <img
+                        key={`${src}-${i}`}
+                        src={src}
+                        alt={i ? `${product.name} photo ${i + 1}` : product.name}
+                        loading={i === 0 ? "eager" : "lazy"}
+                        className="h-full w-full shrink-0 snap-center object-cover"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex h-full items-center justify-center text-stone-400">
+                    <Package className="size-12" />
+                  </div>
+                )}
+                {pct > 0 && (
+                  <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-[#0c0a09]/85 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9] backdrop-blur-md">
+                    −{pct}%
+                  </span>
+                )}
+                {product.stock !== null && product.stock <= 5 && (
+                  <span className="pointer-events-none absolute end-3 top-3 rounded-full border border-[#b49b67]/40 bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a6f3f] backdrop-blur-md">
+                    Only {product.stock} left
+                  </span>
+                )}
+                {product.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => goToImg(activeImg - 1)}
+                      aria-label="Previous photo"
+                      className="absolute start-2.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#0c0a09] shadow-sm backdrop-blur-md transition-colors hover:bg-[#0c0a09] hover:text-[#fafaf9]"
+                    >
+                      <ChevronLeft className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => goToImg(activeImg + 1)}
+                      aria-label="Next photo"
+                      className="absolute end-2.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#0c0a09] shadow-sm backdrop-blur-md transition-colors hover:bg-[#0c0a09] hover:text-[#fafaf9]"
+                    >
+                      <ChevronRight className="size-4" />
+                    </button>
+                    <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5" aria-hidden>
+                      {product.images.map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => goToImg(i)}
+                          className={cn(
+                            "h-1.5 rounded-full transition-all",
+                            i === activeImg ? "w-5 bg-[#0c0a09]" : "w-1.5 bg-[#0c0a09]/35",
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+                {product.images.length > 0 && (
+                  <span className="pointer-events-none absolute end-3 bottom-3 rounded-full bg-[#0c0a09]/70 px-2.5 py-0.5 text-[10px] font-semibold tabular-nums text-[#fafaf9] backdrop-blur-md">
+                    {activeImg + 1} / {product.images.length}
+                  </span>
+                )}
+              </div>
+
+              {product.images.length > 1 && (
+                <div className="flex justify-center gap-2.5 sm:flex-col sm:justify-start">
+                  {product.images.map((src, i) => (
+                    <button
+                      key={src}
+                      type="button"
+                      onClick={() => goToImg(i)}
+                      className={cn(
+                        "size-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-all",
+                        i === activeImg ? "border-[#0c0a09] shadow-sm" : "border-border opacity-70 hover:opacity-100",
+                      )}
+                      aria-label={`View photo ${i + 1}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element -- gallery thumbnail */}
+                      <img src={src} alt="" className="h-full w-full object-cover" />
+                    </button>
+                  ))}
                 </div>
               )}
-              {pct > 0 && (
-                <span className="absolute start-4 top-4 rounded-full bg-[#0c0a09]/85 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#fafaf9] backdrop-blur-md">
-                  −{pct}%
-                </span>
-              )}
-              {product.stock !== null && product.stock <= 5 && (
-                <span className="absolute end-4 top-4 rounded-full border border-[#b49b67]/40 bg-white/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8a6f3f] backdrop-blur-md">
-                  Only {product.stock} left
-                </span>
-              )}
-              {product.images.length > 0 && (
-                <span className="absolute end-4 bottom-4 rounded-full bg-[#0c0a09]/70 px-2.5 py-1 text-[10px] font-semibold tabular-nums text-[#fafaf9] backdrop-blur-md">
-                  {activeImg + 1} / {product.images.length}
-                </span>
-              )}
             </div>
-
-            {product.images.length > 1 && (
-              <div className="mt-4 flex gap-3">
-                {product.images.map((src, i) => (
-                  <button
-                    key={src}
-                    type="button"
-                    onClick={() => setActiveImg(i)}
-                    className={cn(
-                      "size-20 overflow-hidden rounded-xl border-2 bg-white transition-all",
-                      i === activeImg ? "border-[#0c0a09] shadow-sm" : "border-border opacity-70 hover:opacity-100",
-                    )}
-                    aria-label={`View photo ${i + 1}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- gallery thumbnail */}
-                    <img src={src} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* Right Product Details Column */}
-          <div>
+          <div className="lg:col-span-7">
             <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a6f3f]">
               {categoryName ?? store.name}
             </p>
-            <h1 className="mt-2 font-serif text-3xl leading-[1.1] font-normal text-[#0c0a09] sm:text-[42px]">
+            <h1 className="mt-1.5 font-serif text-2xl leading-[1.12] font-normal text-[#0c0a09] sm:text-[34px]">
               {product.name}
             </h1>
 
             {/* Subtle Craft Pill Tags */}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full border border-border bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-600">
+            <div className="mt-3 flex flex-wrap gap-2">
+              <span className="rounded-full border border-border bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-600">
                 {store.businessType === "BOUTIQUE" ? "Custom Crafted" : "Live Stock"}
               </span>
               {store.takesUpi && (
-                <span className="rounded-full border border-[#b49b67]/40 bg-[#faf7f0] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6f3f]">
+                <span className="rounded-full border border-[#b49b67]/40 bg-[#faf7f0] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6f3f]">
                   UPI · GPay Ready
                 </span>
               )}
               {store.city && (
-                <span className="rounded-full border border-border bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-600">
+                <span className="rounded-full border border-border bg-white px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-600">
                   {store.city}
                 </span>
               )}
             </div>
 
             {/* Price */}
-            <div className="mt-6 flex items-end gap-3 border-b border-border pb-5 tabular-nums">
-              <span className="font-serif text-[38px] leading-none text-[#0c0a09]">{price(product.price)}</span>
+            <div className="mt-4 flex items-end gap-3 border-b border-border pb-4 tabular-nums">
+              <span className="font-serif text-[32px] leading-none text-[#0c0a09]">{price(product.price)}</span>
               {saving > 0 && (
                 <>
                   <span className="mb-1 text-base text-stone-400 line-through">{price(product.compareAtPrice!)}</span>
@@ -371,21 +419,21 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
             </div>
 
             {/* Consistent Seller / Shopkeeper Card (identical structure across all shops) */}
-            <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-border bg-[#faf7f0] p-4">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-[#faf7f0] p-3.5 sm:flex-nowrap sm:gap-4 sm:p-4">
               <div className="flex min-w-0 items-center gap-3">
                 {store.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- shop logo
-                  <img src={store.logoUrl} alt={store.name} className="size-11 shrink-0 rounded-xl border border-border bg-white object-cover" />
+                  <img src={store.logoUrl} alt={store.name} className="size-10 shrink-0 rounded-full border border-border bg-white object-cover sm:size-11" />
                 ) : (
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#b49b67]/30 bg-white font-serif text-xl text-[#0c0a09]">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#b49b67]/30 bg-white font-serif text-lg text-[#0c0a09] sm:size-11 sm:text-xl">
                     {store.name.slice(0, 1).toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f]">
                     Sold directly by{store.city ? ` · ${store.city}` : ""}
                   </p>
-                  <p className="truncate font-serif text-lg leading-tight text-[#0c0a09]">{store.name}</p>
+                  <p className="font-serif text-[17px] leading-tight text-[#0c0a09] sm:truncate sm:text-lg">{store.name}</p>
                   <p className="text-[11px] text-stone-500 tabular-nums">
                     {store.products.length} live {store.products.length === 1 ? "item" : "items"} · 0% platform markup
                   </p>
@@ -393,7 +441,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
               </div>
               <Link
                 href={`/store/${store.slug}`}
-                className="inline-flex h-9 shrink-0 items-center rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
+                className="inline-flex h-9 w-full shrink-0 items-center justify-center rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f] sm:w-auto"
               >
                 Visit Shop
               </Link>
@@ -402,52 +450,59 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
         </section>
 
         {/* Good to know FAQ Accordions (zero JS bloat) */}
-        <section className="mt-20">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-stone-400">Honest answers, no fine print</p>
-          <h2 className="mt-1 font-serif text-3xl font-normal text-[#0c0a09] sm:text-4xl">Good to know</h2>
-          <div className="mt-6 space-y-3">
+        <section className="mt-12 sm:mt-14">
+          <h2 className="font-serif text-2xl font-normal text-[#0c0a09] sm:text-3xl">Good to know</h2>
+          <div className="mt-4 space-y-2.5">
             {faqs.map((f) => (
-              <details key={f.q} className="group rounded-2xl border border-border bg-white px-5 py-4">
+              <details key={f.q} className="group rounded-xl border border-border bg-white px-4 py-3.5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-[#0c0a09]">
                   {f.q}
                   <span className="text-lg leading-none text-stone-400 transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed font-light text-stone-600">{f.a}</p>
+                <p className="mt-2.5 text-xs leading-relaxed font-light text-stone-600 sm:text-sm">{f.a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        {/* Honest Reviews Section (zero fake reviews) */}
-        <section className="mt-16">
-          <h2 className="font-serif text-3xl font-normal text-[#0c0a09] sm:text-4xl">Reviews</h2>
-          <div className="mt-5 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#d6cec2] bg-white px-6 py-12 text-center">
-            <MessageCircle className="size-6 text-[#b49b67]" />
-            <p className="mt-3 text-sm text-stone-600">No reviews yet — place an order and share your experience with {store.name}.</p>
+        {/* Compact Honest Reviews Bar (zero fake reviews, zero bloated empty box) */}
+        <section className="mt-8 sm:mt-10">
+          <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-border bg-[#faf7f0] px-5 py-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#b49b67]/40 bg-white text-[#8a6f3f]">
+                <MessageCircle className="size-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-serif text-xl leading-tight font-normal text-[#0c0a09]">Reviews</h2>
+                <p className="mt-0.5 text-xs text-stone-600">
+                  Ordered from {store.name}? Share your honest experience on WhatsApp.
+                </p>
+              </div>
+            </div>
             <a
               href={reviewWaUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex h-10 items-center gap-2 rounded-full border border-[#d6cec2] px-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
             >
-              Send feedback on WhatsApp
+              <MessageCircle className="size-3.5" /> Write a Review
             </a>
           </div>
         </section>
 
         {/* You may also like */}
         {related.length > 0 && (
-          <section className="mt-20">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-stone-400">More from {store.name}</p>
-            <h2 className="mt-1 font-serif text-3xl font-normal text-[#0c0a09] sm:text-4xl">You may also like</h2>
-            <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+          <section className="mt-12 sm:mt-14">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400">More from {store.name}</p>
+            <h2 className="mt-0.5 font-serif text-2xl font-normal text-[#0c0a09] sm:text-3xl">You may also like</h2>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-5">
               {related.map((p) => (
                 <Link
                   key={p.id}
                   href={`/store/${store.slug}/item/${p.id}`}
-                  className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5"
+                  className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white p-2 sm:rounded-[1.4rem] sm:p-2.5"
                 >
-                  <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-[#f3ede3]">
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#f3ede3] sm:rounded-2xl">
                     {p.images[0] ? (
                       // eslint-disable-next-line @next/next/no-img-element -- merchant product photo
                       <img src={p.images[0]} alt={p.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
@@ -455,11 +510,11 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
                       <div className="flex h-full items-center justify-center text-stone-400"><Package className="size-8" /></div>
                     )}
                   </div>
-                  <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
-                    <p className="line-clamp-1 font-serif text-base text-[#0c0a09] sm:text-lg">{p.name}</p>
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold tabular-nums text-stone-700">{price(p.price)}</span>
-                      <span className="rounded-full bg-[#0c0a09] px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9]">Order</span>
+                  <div className="flex flex-1 flex-col px-1 pt-2.5 pb-0.5 sm:px-1.5 sm:pt-3 sm:pb-1">
+                    <p className="line-clamp-2 font-serif text-[14px] leading-snug text-[#0c0a09] sm:text-base">{p.name}</p>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                      <span className="font-serif text-sm font-semibold tabular-nums text-[#0c0a09] sm:text-base">{price(p.price)}</span>
+                      <span className="rounded-full bg-[#0c0a09] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#fafaf9]">View</span>
                     </div>
                   </div>
                 </Link>

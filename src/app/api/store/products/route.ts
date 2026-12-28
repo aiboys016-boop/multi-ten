@@ -63,7 +63,18 @@ export const POST = route(async (req) => {
 
 export const PATCH = route(async (req) => {
   const store = await requireStore();
-  const { id, ...d } = await parseBody(req, productUpdateSchema);
+  const json = await req.json().catch(() => {
+    throw new ApiError(400, "Request body must be valid JSON.");
+  });
+  if (json && typeof json === "object" && Array.isArray((json as { ids?: unknown }).ids)) {
+    const { ids } = z.object({ ids: z.array(z.string().min(1).max(60)).min(1).max(500) }).parse(json);
+    await db.$transaction(
+      ids.map((id, sortOrder) => db.storeProduct.updateMany({ where: { id, storeId: store.id }, data: { sortOrder } })),
+    );
+    await refreshPublicStore(store.slug);
+    return NextResponse.json({ ok: true });
+  }
+  const { id, ...d } = productUpdateSchema.parse(json);
   const existing = await db.storeProduct.findFirst({ where: { id, storeId: store.id } });
   if (!existing) throw new ApiError(404, "This product was deleted.");
   await assertCategory(store.id, d.categoryId);

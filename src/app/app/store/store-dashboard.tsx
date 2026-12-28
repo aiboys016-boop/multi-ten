@@ -109,6 +109,45 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
     return true;
   }
 
+  async function reorderCategories(ids: string[]) {
+    if (!store) return false;
+    const prevCats = store.categories;
+    const rank = new Map(ids.map((id, idx) => [id, idx]));
+    setStore((prev) => {
+      if (!prev) return prev;
+      // Preserve relative positions of categories not in the reordered sibling slice
+      const inSlice = new Set(ids);
+      let cursor = 0;
+      const byId = new Map(prev.categories.map((c) => [c.id, c]));
+      const next = prev.categories.map((c) => (inSlice.has(c.id) ? byId.get(ids[cursor++]!)! : c));
+      return { ...prev, categories: next.map((c) => (rank.has(c.id) ? { ...c, sortOrder: rank.get(c.id) } : c)) };
+    });
+    const res = await apiFetch<{ ok: boolean }>("/api/store/categories", { method: "PATCH", body: { ids } });
+    if (!res.ok) {
+      setStore((prev) => prev && { ...prev, categories: prevCats });
+      toast.error(res.error);
+      return false;
+    }
+    toast.success("Category order saved");
+    return true;
+  }
+
+  async function reorderProducts(ids: string[]) {
+    if (!store) return false;
+    const prevProds = store.products;
+    const byId = new Map(store.products.map((p) => [p.id, p]));
+    const nextProds = ids.map((id, idx) => byId.get(id)).filter((p): p is Product => Boolean(p)).map((p, sortOrder) => ({ ...p, sortOrder }));
+    setStore((prev) => prev && { ...prev, products: nextProds });
+    const res = await apiFetch<{ ok: boolean }>("/api/store/products", { method: "PATCH", body: { ids } });
+    if (!res.ok) {
+      setStore((prev) => prev && { ...prev, products: prevProds });
+      toast.error(res.error);
+      return false;
+    }
+    toast.success("Product order saved");
+    return true;
+  }
+
   const replaceProduct = (product: Product) => setStore((prev) => prev && { ...prev, products: prev.products.map((x) => (x.id === product.id ? product : x)) });
 
   async function patchProduct(p: Product, change: { price?: number; isAvailable?: boolean; stock?: number | null }) {
@@ -345,6 +384,8 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
           onDelete={(p) => setDeleting({ kind: "product", id: p.id, name: p.name })}
           onDeleteCategory={(c) => setDeleting({ kind: "category", id: c.id, name: c.name })}
           onAddCategory={addCategory}
+          onReorderCategories={reorderCategories}
+          onReorderProducts={reorderProducts}
           onPatch={patchProduct}
         />
       )}

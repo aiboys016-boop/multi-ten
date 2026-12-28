@@ -44,10 +44,10 @@ export async function getPublicStore(slug: string) {
           boardColor: true,
           language: true,
           upiId: true,
-          categories: { orderBy: { name: "asc" }, select: { id: true, name: true, parentId: true } },
+          categories: { orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true, parentId: true } },
           products: {
             where: { isAvailable: true, OR: [{ stock: null }, { stock: { gt: 0 } }] },
-            orderBy: { createdAt: "desc" },
+            orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
             select: { id: true, name: true, description: true, price: true, compareAtPrice: true, images: true, variants: true, categoryId: true, stock: true },
           },
         },

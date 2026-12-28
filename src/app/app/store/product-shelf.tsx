@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Minus, Package, Pencil, Plus, Search, ShoppingBasket, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Package, Pencil, Plus, Search, ShoppingBasket, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -74,6 +74,8 @@ export function ProductShelf({
   onDelete,
   onDeleteCategory,
   onAddCategory,
+  onReorderCategories,
+  onReorderProducts,
   onPatch,
 }: {
   products: Product[];
@@ -86,6 +88,8 @@ export function ProductShelf({
   onDelete: (p: Product) => void;
   onDeleteCategory: (c: Category) => void;
   onAddCategory: (name: string, parentId?: string | null) => Promise<boolean>;
+  onReorderCategories?: (ids: string[]) => Promise<boolean>;
+  onReorderProducts?: (ids: string[]) => Promise<boolean>;
   onKirana: () => void;
   onPatch: (p: Product, change: { price?: number; isAvailable?: boolean; stock?: number | null }) => Promise<boolean>;
 }) {
@@ -125,6 +129,33 @@ export function ProductShelf({
   };
   const childrenOf = (parentId: string) => categories.filter((c) => c.parentId === parentId);
   const activeChildren = active ? childrenOf(active.id) : [];
+  const activeSiblings = active ? (active.parentId && catById.has(active.parentId) ? childrenOf(active.parentId) : rootCategories) : [];
+  const activeSiblingIdx = active ? activeSiblings.findIndex((s) => s.id === active.id) : -1;
+
+  function moveCategory(delta: -1 | 1) {
+    if (!onReorderCategories || !active || activeSiblingIdx < 0) return;
+    const nextIdx = activeSiblingIdx + delta;
+    if (nextIdx < 0 || nextIdx >= activeSiblings.length) return;
+    const next = [...activeSiblings];
+    const [moved] = next.splice(activeSiblingIdx, 1);
+    next.splice(nextIdx, 0, moved!);
+    void onReorderCategories(next.map((c) => c.id));
+  }
+
+  function moveProduct(productId: string, delta: -1 | 1) {
+    if (!onReorderProducts || query.trim()) return;
+    const idx = visible.findIndex((p) => p.id === productId);
+    const nextIdx = idx + delta;
+    if (idx < 0 || nextIdx < 0 || nextIdx >= visible.length) return;
+    const swapped = [...visible];
+    const [moved] = swapped.splice(idx, 1);
+    swapped.splice(nextIdx, 0, moved!);
+    // Apply the reordered slice positions back into the full product list so unshown categories keep their slots
+    const visibleSet = new Set(visible.map((p) => p.id));
+    let cursor = 0;
+    const fullIds = products.map((p) => (visibleSet.has(p.id) ? swapped[cursor++]!.id : p.id));
+    void onReorderProducts(fullIds);
+  }
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -167,6 +198,30 @@ export function ProductShelf({
             >
               + Sub-category
             </button>
+          )}
+          {canEdit && active && activeSiblings.length > 1 && onReorderCategories && (
+            <span className="inline-flex h-10 items-center overflow-hidden rounded-md border bg-card">
+              <button
+                type="button"
+                disabled={activeSiblingIdx <= 0}
+                onClick={() => moveCategory(-1)}
+                aria-label={`Move ${active.name} left`}
+                title="Move category left"
+                className="flex h-full w-8 items-center justify-center hover:bg-accent disabled:opacity-35"
+              >
+                <ArrowLeft className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={activeSiblingIdx >= activeSiblings.length - 1}
+                onClick={() => moveCategory(1)}
+                aria-label={`Move ${active.name} right`}
+                title="Move category right"
+                className="flex h-full w-8 items-center justify-center border-s hover:bg-accent disabled:opacity-35"
+              >
+                <ArrowRight className="size-3.5" />
+              </button>
+            </span>
           )}
           {canEdit && active && <Button variant="ghost" className="h-10 text-[15px] text-muted-foreground hover:text-destructive" onClick={() => onDeleteCategory(active)}><Trash2 className="size-4" /> {t("removeCategory", { name: active.name })}</Button>}
           {canEdit && !active && newCategory === null && (
@@ -270,7 +325,31 @@ export function ProductShelf({
                       </label>
                     );
                   })()}
-                  <div className="-me-2 flex">
+                  <div className="-me-2 flex items-center">
+                    {onReorderProducts && !query.trim() && visible.length > 1 && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          className="size-9"
+                          disabled={visible[0]?.id === p.id}
+                          aria-label={`Move ${p.name} up`}
+                          title="Move up (feature first)"
+                          onClick={() => moveProduct(p.id, -1)}
+                        >
+                          <ArrowUp className="size-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="size-9"
+                          disabled={visible.at(-1)?.id === p.id}
+                          aria-label={`Move ${p.name} down`}
+                          title="Move down"
+                          onClick={() => moveProduct(p.id, 1)}
+                        >
+                          <ArrowDown className="size-3.5" />
+                        </Button>
+                      </>
+                    )}
                     <Button variant="ghost" className="size-10" aria-label={t("edit", { name: p.name })} onClick={() => onEdit(p)}><Pencil className="size-4" /></Button>
                     <Button variant="ghost" className="size-10 hover:text-destructive" aria-label={t("delete", { name: p.name })} onClick={() => onDelete(p)}><Trash2 className="size-4" /></Button>
                   </div>

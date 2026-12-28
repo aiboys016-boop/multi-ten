@@ -3,6 +3,7 @@ export interface Category {
   name: string;
   slug: string;
   parentId: string | null;
+  sortOrder?: number;
 }
 
 export interface Product {
@@ -14,6 +15,7 @@ export interface Product {
   images: string[];
   variants: string[];
   isAvailable: boolean;
+  sortOrder?: number;
   /** How many are left; null = the shop doesn't count stock */
   stock: number | null;
   categoryId: string | null;
