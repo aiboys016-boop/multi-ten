@@ -231,9 +231,15 @@ export function ProductShelf({
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-md border-2 border-dashed px-6 py-14 text-center">
-          <p className="text-lg font-bold">{products.length ? t("nothing") : t("empty")}</p>
-          <p className="mt-1 text-base text-muted-foreground">{products.length ? t("nothingText") : t("emptyText")}</p>
+        <div className="rounded-[1.4rem] border border-dashed border-[#d6cec2] bg-[#faf7f0]/60 px-6 py-14 text-center">
+          <Package className="mx-auto size-7 text-[#b49b67]" />
+          <p className="mt-3 font-serif text-2xl font-normal text-[#0c0a09]">{products.length ? t("nothing") : t("empty")}</p>
+          <p className="mx-auto mt-1.5 max-w-md text-sm font-light text-stone-600">{products.length ? t("nothingText") : t("emptyText")}</p>
+          {canEdit && !products.length && (
+            <Button type="button" onClick={onAdd} className="mt-5 h-10 rounded-full bg-[#0c0a09] px-6 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#fafaf9] hover:bg-[#8a6f3f]">
+              <Plus className="size-3.5" /> Add First Item
+            </Button>
+          )}
         </div>
       ) : (
         <ul className="divide-y border-y bg-card">

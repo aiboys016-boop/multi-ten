@@ -204,52 +204,59 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
   return (
     <div className="grid gap-6">
       {store ? (
-        <header className="overflow-hidden rounded-2xl border border-border bg-white shadow-xs">
-          {/* Clean Deep Navy Identity Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0f172a] px-5 py-5 text-white">
+        <header className="overflow-hidden rounded-[1.5rem] border border-border bg-white shadow-float">
+          {/* Unified Atelier Obsidian Identity Bar */}
+          <div className="relative flex flex-wrap items-center justify-between gap-4 bg-[#0c0a09] px-5 py-5 text-[#fafaf9] sm:px-6">
+            <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#b49b67]/70 to-transparent" aria-hidden />
             <div className="flex min-w-0 items-center gap-3.5">
-              {store.logoUrl && (
+              {store.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- store logo
                 <img src={store.logoUrl} alt="" className="size-12 shrink-0 rounded-xl border border-white/15 bg-white object-cover" />
+              ) : (
+                <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-[#b49b67]/40 bg-white/5 font-serif text-2xl text-[#d8c49a]">
+                  {store.name.slice(0, 1).toUpperCase()}
+                </div>
               )}
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-2xl font-extrabold tracking-tight">{store.name}</h1>
-                  <span className="rounded-md bg-white/12 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-200">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="truncate font-serif text-2xl font-normal tracking-tight text-[#fafaf9] sm:text-3xl">
+                    {store.name}<span className="text-[#b49b67]">.</span>
+                  </h1>
+                  <span className="rounded-full border border-[#b49b67]/40 bg-white/5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d8c49a]">
                     {store.businessType === "BOUTIQUE" ? "Boutique" : "Shop"}
                   </span>
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-stone-300">
                   {store.city && <span>{store.city}</span>}
                   {store.city && <span aria-hidden>·</span>}
                   <span>{storeType || "Online Store"}</span>
                   <span aria-hidden>·</span>
-                  <span className={cn("font-semibold", store.upiId ? "text-emerald-300" : "text-slate-300")}>
+                  <span className={cn("font-semibold", store.upiId ? "text-[#d8c49a]" : "text-stone-300")}>
                     {store.upiId ? "UPI Ready" : "WhatsApp Only"}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 max-sm:w-full">
-              <label className="flex h-10 items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-3 text-sm font-semibold">
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+              <label className="flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 text-xs font-semibold uppercase tracking-[0.14em]">
                 <Switch checked={store.isActive} disabled={!canEdit || switching} onCheckedChange={setOpen} aria-label={t("shopIsOpen")} />
-                <span className={store.isActive ? "text-emerald-300" : "text-slate-300"}>{store.isActive ? t("open") : t("closed")}</span>
+                <span className={store.isActive ? "text-[#d8c49a]" : "text-stone-400"}>{store.isActive ? t("open") : t("closed")}</span>
               </label>
-              <Button className="h-10 bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 max-sm:flex-1" onClick={() => setSharing(true)}>
-                <QrCode className="size-4" /> QR &amp; Share
+              <Button className="h-10 rounded-full bg-[#b49b67] px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0c0a09] hover:bg-[#d8c49a] max-sm:flex-1" onClick={() => setSharing(true)}>
+                <QrCode className="size-3.5" /> QR &amp; Share
               </Button>
-              <a href={`/store/${store.slug}`} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-10 border-white/20 bg-transparent text-sm font-semibold text-white hover:bg-white/10 hover:text-white max-sm:flex-1")}>
-                <ExternalLink className="size-4" /> {t("see")}
+              <a href={`/store/${store.slug}`} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "h-10 rounded-full border-white/25 bg-transparent px-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9] hover:bg-white/10 hover:text-[#fafaf9] max-sm:flex-1")}>
+                <ExternalLink className="size-3.5" /> {t("see")}
               </a>
             </div>
           </div>
 
-          {/* Lightweight Instagram / WhatsApp bio link bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[#f8fafc] px-5 py-2.5">
+          {/* Warm Parchment Bio Link bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[#faf7f0] px-5 py-2.5 sm:px-6">
             <div className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
-              <span className="shrink-0 font-semibold text-muted-foreground">Bio Link:</span>
-              <code className="truncate rounded bg-background px-2 py-0.5 font-semibold text-foreground border">
+              <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">Bio Link</span>
+              <code className="truncate rounded-full border border-[#d6cec2] bg-white px-3 py-0.5 text-xs font-medium text-[#0c0a09]">
                 /store/{store.slug}
               </code>
             </div>
@@ -260,54 +267,55 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
                 if (await copy(url)) toast.success("Shop link copied — paste it in your Instagram bio or WhatsApp!");
                 else toast.error("Could not copy link");
               }}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border bg-background px-3 text-xs font-bold transition-colors hover:border-primary"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[#d6cec2] bg-white px-3.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
             >
-              {copied ? <Check className="size-3.5 text-emerald-700" /> : <Copy className="size-3.5" />}
-              {copied ? "Copied!" : "Copy Bio Link"}
+              {copied ? <Check className="size-3.5 text-[#8a6f3f]" /> : <Copy className="size-3.5" />}
+              {copied ? "Copied" : "Copy Bio Link"}
             </button>
           </div>
 
-          {/* Lightweight dashboard KPI strip */}
-          <div className="grid grid-cols-2 divide-x divide-y bg-muted/20 sm:grid-cols-5 sm:divide-y-0 tabular-nums">
-            <button type="button" onClick={() => setTab("orders")} className="col-span-2 bg-emerald-50/60 px-4 py-3 text-start transition-colors hover:bg-emerald-50 sm:col-span-1">
-              <span className="text-xs font-semibold text-emerald-800">Today&apos;s Sales</span>
-              <span className="mt-0.5 block truncate text-2xl font-extrabold text-emerald-950">{price(store.todayValue)}</span>
-              <span className="block text-[11px] font-medium text-emerald-700">{store.todayCount} {store.todayCount === 1 ? "order" : "orders"} today</span>
+          {/* Atelier KPI strip */}
+          <div className="grid grid-cols-2 divide-x divide-y divide-border/80 bg-white sm:grid-cols-5 sm:divide-y-0 tabular-nums">
+            <button type="button" onClick={() => setTab("orders")} className="col-span-2 bg-[#faf7f0]/70 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0] sm:col-span-1">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">Today&apos;s Sales</span>
+              <span className="mt-1 block truncate font-serif text-3xl leading-none font-normal text-[#0c0a09]">{price(store.todayValue)}</span>
+              <span className="mt-1 block text-[11px] text-stone-500">{store.todayCount} {store.todayCount === 1 ? "order" : "orders"} today</span>
             </button>
-            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
-              <span className="text-xs font-medium text-muted-foreground">Pending Orders</span>
-              <span className={cn("mt-0.5 block text-2xl font-extrabold", waiting > 0 && "text-[#c4202f]")}>{waiting}</span>
+            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Pending</span>
+              <span className={cn("mt-1 block font-serif text-3xl leading-none font-normal", waiting > 0 ? "text-[#8a6f3f]" : "text-[#0c0a09]")}>{waiting}</span>
             </button>
-            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
-              <span className="text-xs font-medium text-muted-foreground">Total Orders</span>
-              <span className="mt-0.5 block text-2xl font-extrabold">{store.orderCount}</span>
+            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Total Orders</span>
+              <span className="mt-1 block font-serif text-3xl leading-none font-normal text-[#0c0a09]">{store.orderCount}</span>
             </button>
-            <div className="px-4 py-3">
-              <span className="text-xs font-medium text-muted-foreground">Order Value</span>
-              <span className="mt-0.5 block truncate text-2xl font-extrabold">{price(store.orderValue)}</span>
+            <div className="px-4 py-3.5">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Order Value</span>
+              <span className="mt-1 block truncate font-serif text-3xl leading-none font-normal text-[#0c0a09]">{price(store.orderValue)}</span>
             </div>
-            <button type="button" onClick={() => setTab("products")} className="px-4 py-3 text-start transition-colors hover:bg-muted/50">
-              <span className="text-xs font-medium text-muted-foreground">{store.businessType === "BOUTIQUE" ? "Live Services" : "Live Items"}</span>
-              <span className="mt-0.5 flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold">{liveProducts}</span>
-                {lowStock > 0 && <span className="text-xs font-semibold text-amber-700">{lowStock} low</span>}
+            <button type="button" onClick={() => setTab("products")} className="px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">{store.businessType === "BOUTIQUE" ? "Live Services" : "Live Items"}</span>
+              <span className="mt-1 flex items-baseline gap-2">
+                <span className="font-serif text-3xl leading-none font-normal text-[#0c0a09]">{liveProducts}</span>
+                {lowStock > 0 && <span className="text-[11px] font-semibold text-[#8a6f3f]">{lowStock} low</span>}
               </span>
             </button>
           </div>
         </header>
       ) : (
-        <header>
-          <h1 className="text-3xl font-semibold">{t("putUp")}</h1>
-          <p className="mt-1 text-lg text-muted-foreground">{t("putUpText")}</p>
+        <header className="border-b border-border pb-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#8a6f3f]">Store Setup</p>
+          <h1 className="mt-1 font-serif text-3xl font-normal tracking-tight text-[#0c0a09] sm:text-4xl">{t("putUp")}</h1>
+          <p className="mt-1.5 text-sm text-stone-500 sm:text-base">{t("putUpText")}</p>
         </header>
       )}
 
       {store && (
-        <div className="flex gap-5 overflow-x-auto border-b-2 [scrollbar-width:none]" role="group" aria-label={t("sections")}>
+        <div className="flex gap-6 overflow-x-auto border-b border-border [scrollbar-width:none]" role="group" aria-label={t("sections")}>
           {tabs.map((x) => (
-            <button key={x.id} type="button" aria-pressed={tab === x.id} onClick={() => setTab(x.id)} className={cn("-mb-0.5 flex h-11 shrink-0 items-center gap-2 border-b-4 text-base font-bold transition-colors sm:text-lg", tab === x.id ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+            <button key={x.id} type="button" aria-pressed={tab === x.id} onClick={() => setTab(x.id)} className={cn("relative -mb-px flex h-11 shrink-0 items-center gap-2 border-b-2 text-[11px] font-semibold uppercase tracking-[0.2em] whitespace-nowrap transition-colors", tab === x.id ? "border-[#b49b67] text-[#0c0a09]" : "border-transparent text-stone-500 hover:text-[#0c0a09]")}>
               {x.label}
-              {!!x.badge && <span className="min-w-6 rounded-full bg-[#c4202f] px-1.5 text-center text-sm leading-6 text-white tabular-nums">{x.badge}<span className="sr-only"> {t("badgeNew")}</span></span>}
+              {!!x.badge && <span className="min-w-5 rounded-full bg-[#0c0a09] px-1.5 text-center text-[10px] leading-5 text-[#fafaf9] tabular-nums">{x.badge}<span className="sr-only"> {t("badgeNew")}</span></span>}
             </button>
           ))}
         </div>

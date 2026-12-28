@@ -2,16 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check } from "lucide-react";
+import { Check, MessageCircle, Package, ShoppingBag } from "lucide-react";
 import { NativeSelect } from "@/components/native-select";
-import { Signboard } from "@/components/store/signboard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { LOCALE_NAMES, LOCALES } from "@/i18n/config";
-import { BOARD_COLORS, BOARDS, DEFAULT_BOARD, DRAFT_SHOP_KEY } from "@/lib/store/theme";
-import { cn } from "@/lib/utils";
+import { BOARD_COLORS, BOARDS, boardVars, DEFAULT_BOARD, DRAFT_SHOP_KEY } from "@/lib/store/theme";
 import { PhotoUpload } from "./photo-upload";
 import type { Product, StoreSettings } from "./types";
 import { UpiField } from "./upi-field";
@@ -160,22 +158,64 @@ export function ShopSetup({ store, defaults, products, price, canEdit, onSave }:
         </div>
         <PhotoUpload label={t("logo")} value={form.logoUrl ?? ""} onChange={(logoUrl) => set({ logoUrl })} onBusyChange={setUploading} disabled={!canEdit} />
         <PhotoUpload label="Banner background photo (optional)" value={form.coverUrl ?? ""} onChange={(coverUrl) => set({ coverUrl })} onBusyChange={setUploading} disabled={!canEdit} />
-        {canEdit && <Button type="submit" disabled={saving || uploading} className="h-12 text-base font-bold sm:justify-self-start sm:px-8">{saving ? t("saving") : store ? t("save") : t("openShop")}</Button>}
+        {canEdit && <Button type="submit" disabled={saving || uploading} className="h-12 rounded-full bg-[#0c0a09] text-xs font-semibold uppercase tracking-[0.2em] text-[#fafaf9] hover:bg-[#8a6f3f] sm:justify-self-start sm:px-8">{saving ? t("saving") : store ? t("save") : t("openShop")}</Button>}
       </form>
 
       <aside className="order-first lg:order-none" aria-label={t("preview")}>
-        <div className="overflow-hidden rounded-md border-2 border-foreground/80 bg-background lg:sticky lg:top-20">
-          <Signboard name={form.name.trim() || t("yourShop")} color={form.boardColor}>
-            {form.description && <p className="pb-0.5 text-sm leading-snug font-medium text-balance">{form.description}</p>}
-          </Signboard>
-          <div className="shutter h-3" />
-          <div className="shutter-foot" />
-          <div className={cn("grid grid-cols-2 gap-px bg-border max-lg:hidden")}>
+        <div className="overflow-hidden rounded-[1.5rem] border border-border bg-[#fafaf9] shadow-float lg:sticky lg:top-20" style={boardVars(form.boardColor)}>
+          {/* Live Mini Atelier Storefront Preview (matches /store/[slug]) */}
+          <div className="flex h-5 items-center justify-center bg-[#0c0a09] text-[8px] font-medium uppercase tracking-[0.22em] text-[#d8c49a]">
+            {form.upiId ? "Direct UPI & WhatsApp" : "Direct WhatsApp Orders"}
+          </div>
+          <div className="flex items-center justify-between border-b border-border bg-[#fafaf9]/95 px-3.5 py-2.5">
+            <span className="truncate font-serif text-base font-semibold tracking-tight text-[#0c0a09]">
+              {form.name.trim() || t("yourShop")}<span className="text-[#b49b67]">.</span>
+            </span>
+            <ShoppingBag className="size-3.5 shrink-0 text-[#0c0a09]" />
+          </div>
+          <div className="relative overflow-hidden border-b border-border bg-[#faf7f0] px-4 py-5 text-center">
+            {form.coverUrl && (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element -- live preview cover */}
+                <img src={form.coverUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-22" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#fafaf9]/75 via-[#faf7f0]/80 to-[#fafaf9]" aria-hidden />
+              </>
+            )}
+            <div className="relative">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white/90 px-2.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">
+                <span className="size-1 rounded-full bg-[#b49b67]" aria-hidden />
+                {form.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}
+                {form.city ? ` · ${form.city}` : ""}
+              </span>
+              <p className="mt-2 font-serif text-xl leading-tight font-normal text-[#0c0a09]">
+                {form.name.trim() || t("yourShop")}
+              </p>
+              {form.description && (
+                <p className="mt-1 line-clamp-2 text-[11px] leading-snug font-light text-stone-600">{form.description}</p>
+              )}
+              <div className="mt-3 flex justify-center gap-1.5">
+                <span className="rounded-full bg-[#0c0a09] px-3 py-1 text-[8px] font-semibold uppercase tracking-[0.16em] text-[#fafaf9]">Browse</span>
+                <span className="rounded-full border border-[#d6cec2] bg-white px-3 py-1 text-[8px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09]">WhatsApp</span>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 bg-[#fafaf9] p-3 max-lg:hidden">
             {(shelf.length ? shelf : [null, null]).map((p, i) => (
-              <div key={p?.id ?? i} className="relative aspect-[4/5] bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element -- uploaded or external photo */}
-                {p && <img src={p.images[0]} alt="" className="h-full w-full object-cover" />}
-                <span className="price-tag narrow absolute start-1.5 bottom-1.5 text-base font-extrabold">{price(p?.price ?? 499)}</span>
+              <div key={p?.id ?? i} className="overflow-hidden rounded-xl border border-border bg-white p-1.5">
+                <div className="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg bg-[#f3ede3] text-stone-400">
+                  {p ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- uploaded or external photo
+                    <img src={p.images[0]} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <Package className="size-5" />
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-1 px-1 pt-2 pb-0.5">
+                  <span className="font-serif text-xs font-semibold tabular-nums text-[#0c0a09]">{price(p?.price ?? 499)}</span>
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#0c0a09] px-2 py-0.5 text-[7px] font-semibold uppercase tracking-[0.14em] text-[#fafaf9]">
+                    <MessageCircle className="size-2" /> Order
+                  </span>
+                </div>
               </div>
             ))}
           </div>

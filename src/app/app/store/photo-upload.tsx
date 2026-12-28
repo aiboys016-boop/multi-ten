@@ -58,6 +58,7 @@ export function PhotoUpload({ label, value, onChange, onBusyChange, disabled }: 
       onChange(json.url);
     } catch (err) {
       setError(err instanceof TypeError ? t("offline") : (err as Error).message);
+      setLinkMode(true);
     } finally {
       setBusy(false);
       onBusyChange?.(false);

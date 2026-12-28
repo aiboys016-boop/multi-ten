@@ -31,7 +31,7 @@ export async function saveStoreImage(orgId: string, data: Uint8Array<ArrayBuffer
   const cloud = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const preset = process.env.CLOUDINARY_UPLOAD_PRESET?.trim();
   if (!cloud || !preset || !CLOUD_NAME_RE.test(cloud)) {
-    throw new UserInputError("Direct upload is disabled on Cloudflare free tier. Paste a Google Drive or HTTPS photo link instead.");
+    throw new UserInputError("Phone photo upload is currently unavailable. Paste a Google Drive or HTTPS photo link below.");
   }
   const ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
   const form = new FormData();
