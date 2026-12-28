@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, MessageCircle, Package } from "lucide-react";
+import { Package } from "lucide-react";
+import { ShopCard } from "@/components/shop-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import { getBazaarDirectory, safeJsonLd } from "@/lib/store/directory";
 import { formatPrice } from "@/lib/store/format";
-import { boardOf } from "@/lib/store/theme";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +75,7 @@ export default async function BazaarCategoryPage({ params }: Props) {
             "@type": "ListItem",
             position: idx + 1,
             name: p.name,
-            url: `${baseUrl}/store/${p.storeSlug}?p=${encodeURIComponent(p.id)}`,
+            url: `${baseUrl}/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}`,
           })),
         },
       },
@@ -83,7 +83,7 @@ export default async function BazaarCategoryPage({ params }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-[#fafaf9] text-[#0c0a09]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
 
       <SiteHeader
@@ -93,21 +93,23 @@ export default async function BazaarCategoryPage({ params }: Props) {
         active="bazaar"
       />
 
-      <section className="border-b bg-muted">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-          <nav className="mb-3 text-sm text-muted-foreground" aria-label="Breadcrumb">
-            <Link href="/" className="hover:underline">Home</Link>
-            <span className="mx-2">/</span>
-            <Link href="/bazaar" className="hover:underline">Bazaar</Link>
-            <span className="mx-2">/</span>
-            <strong className="text-foreground">{cat.name}</strong>
+      <section className="atelier-wash border-b border-border">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-11">
+          <nav className="mb-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-foreground">Home</Link>
+            <span className="mx-2 text-stone-300">/</span>
+            <Link href="/bazaar" className="hover:text-foreground">Bazaar</Link>
+            <span className="mx-2 text-stone-300">/</span>
+            <strong className="text-[#8a6f3f]">{cat.name}</strong>
           </nav>
-          <h1 className="text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">{cat.name}</h1>
-          <p className="mt-3 text-base text-muted-foreground tabular-nums">
-            {catStores.length} {catStores.length === 1 ? "shop" : "shops"} · {catProducts.length} {catProducts.length === 1 ? "item" : "items"} available to order on WhatsApp.
+          <h1 className="font-serif text-4xl leading-[1.06] font-normal tracking-[-0.02em] sm:text-5xl">
+            {cat.name}<span className="text-[#b49b67]">.</span>
+          </h1>
+          <p className="mt-2.5 text-sm font-light text-stone-600 tabular-nums sm:text-base">
+            {catStores.length} {catStores.length === 1 ? "shop" : "shops"} · {catProducts.length} {catProducts.length === 1 ? "piece" : "pieces"} — direct WhatsApp & UPI orders, 0% commission.
           </p>
           <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            <Link href="/bazaar" className="shrink-0 rounded-md border bg-background px-3 py-1.5 text-sm font-semibold hover:border-primary">
+            <Link href="/bazaar" className="shrink-0 rounded-full border border-[#d6cec2] bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]">
               All Categories
             </Link>
             {dir.categories.map((other) => (
@@ -116,8 +118,8 @@ export default async function BazaarCategoryPage({ params }: Props) {
                 href={`/bazaar/${other.slug}`}
                 className={
                   other.slug === cat.slug
-                    ? "shrink-0 rounded-md bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground"
-                    : "shrink-0 rounded-md border bg-background px-3 py-1.5 text-sm font-semibold hover:border-primary"
+                    ? "shrink-0 rounded-full border border-[#0c0a09] bg-[#0c0a09] px-3.5 py-1.5 text-xs font-semibold text-[#fafaf9]"
+                    : "shrink-0 rounded-full border border-[#d6cec2] bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
                 }
               >
                 {other.name}
@@ -127,43 +129,45 @@ export default async function BazaarCategoryPage({ params }: Props) {
         </div>
       </section>
 
-      <main className="mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6">
         <section>
-          <h2 className="mb-5 text-2xl font-extrabold tracking-tight">Products ({catProducts.length})</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-3">
+            <h2 className="font-serif text-2xl font-normal sm:text-3xl">Pieces ({catProducts.length})</h2>
+          </div>
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {catProducts.map((p) => {
               const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
               return (
                 <Link
                   key={p.id}
-                  href={`/store/${p.storeSlug}?p=${encodeURIComponent(p.id)}`}
-                  className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-all hover:border-primary hover:shadow-md"
+                  href={`/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}`}
+                  className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5"
                 >
-                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
                     {p.image ? (
                       // eslint-disable-next-line @next/next/no-img-element -- product photo or Drive proxy
-                      <img src={p.image} alt={p.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                      <img src={p.image} alt={p.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-muted-foreground"><Package className="size-8" /></div>
+                      <div className="flex h-full items-center justify-center text-stone-400"><Package className="size-8" /></div>
                     )}
                     {off > 0 && (
-                      <span className="absolute start-2 top-2 rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white">
-                        {off}% OFF
+                      <span className="absolute start-2.5 top-2.5 rounded-full bg-[#0c0a09]/85 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#fafaf9] backdrop-blur-md">
+                        −{off}%
                       </span>
                     )}
                     {p.stock !== null && p.stock <= 5 && (
-                      <span className="absolute end-2 top-2 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                      <span className="absolute end-2.5 top-2.5 rounded-full bg-[#faf7f0]/95 px-2 py-0.5 text-[10px] font-semibold text-[#8a6f3f] backdrop-blur-md">
                         Only {p.stock} left
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-1 flex-col p-3">
-                    <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{p.storeName}</p>
-                    <p className="mt-0.5 line-clamp-1 text-sm font-bold">{p.name}</p>
-                    <div className="mt-auto flex items-baseline gap-1.5 pt-1.5 tabular-nums">
-                      <span className="text-base font-extrabold">{formatPrice(p.price, p.currency)}</span>
+                  <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
+                    <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a6f3f]">{p.storeName}</p>
+                    <p className="mt-0.5 line-clamp-2 font-serif text-[15px] leading-snug text-[#0c0a09] group-hover:text-[#8a6f3f] sm:text-base">{p.name}</p>
+                    <div className="mt-auto flex items-baseline gap-1.5 pt-2 tabular-nums">
+                      <span className="font-serif text-base font-semibold text-[#0c0a09]">{formatPrice(p.price, p.currency)}</span>
                       {p.compareAtPrice && p.compareAtPrice > p.price && (
-                        <span className="text-xs text-muted-foreground line-through">{formatPrice(p.compareAtPrice, p.currency)}</span>
+                        <span className="text-[11px] text-stone-400 line-through">{formatPrice(p.compareAtPrice, p.currency)}</span>
                       )}
                     </div>
                   </div>
@@ -174,35 +178,13 @@ export default async function BazaarCategoryPage({ params }: Props) {
         </section>
 
         <section>
-          <h2 className="mb-5 text-2xl font-extrabold tracking-tight">Shops selling {cat.name}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {catStores.map((shop) => {
-              const board = boardOf(shop.boardColor);
-              return (
-                <div key={shop.id} className="overflow-hidden rounded-xl border bg-card">
-                  <div className="flex items-center justify-between px-4 py-3" style={{ background: board.board }}>
-                    <span className="truncate text-xl font-extrabold" style={{ color: board.ink, textShadow: `1px 1px 0 ${board.shade}` }}>
-                      {shop.name}
-                    </span>
-                    {shop.takesUpi && <span className="rounded bg-white px-2 py-0.5 text-[11px] font-bold text-[#0c7a43]">UPI</span>}
-                  </div>
-                  <div className="flex items-center gap-2 p-4">
-                    <Link href={`/store/${shop.slug}`} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
-                      Visit Shop <ArrowRight className="size-4" />
-                    </Link>
-                    <a
-                      href={`https://wa.me/${shop.whatsappNumber}?text=${encodeURIComponent(`Hi ${shop.name}, I found your ${cat.name} items on ${appName}.`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Chat with ${shop.name} on WhatsApp`}
-                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#0c7a43] text-white hover:bg-[#0a6637]"
-                    >
-                      <MessageCircle className="size-5" />
-                    </a>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-3">
+            <h2 className="font-serif text-2xl font-normal sm:text-3xl">Shops selling {cat.name}</h2>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {catStores.map((shop) => (
+              <ShopCard key={shop.id} shop={shop} appName={appName} hi={false} />
+            ))}
           </div>
         </section>
       </main>

@@ -416,34 +416,36 @@ export function Storefront({ store }: { store: PublicStore }) {
         )}
       </nav>
 
-      {/* Compact Editorial Store Hero (products appear right above the fold) */}
+      {/* Compact Editorial Store Letterhead (products sit cleanly above the fold on laptop & mobile) */}
       <header className="relative overflow-hidden border-b border-border bg-[#faf7f0]">
         {store.coverUrl && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element -- store cover backdrop */}
-            <img src={store.coverUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-22" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#fafaf9]/78 via-[#faf7f0]/82 to-[#fafaf9]" aria-hidden />
+            <img src={store.coverUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#fafaf9]/92 via-[#faf7f0]/86 to-[#fafaf9]/80" aria-hidden />
           </>
         )}
-        <div className="relative mx-auto max-w-4xl px-4 py-6 text-center sm:px-6 sm:py-8">
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-border bg-white/90 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#8a6f3f]">
-            <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
-            <span>{store.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}</span>
-            {store.city && <span>· {store.city}</span>}
-            {store.takesUpi && <span>· UPI Ready</span>}
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-4 text-center sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-6 sm:py-5 sm:text-start">
+          <div className="min-w-0">
+            <div className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-border bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f] sm:justify-start">
+              <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
+              <span>{store.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}</span>
+              {store.city && <span>· {store.city}</span>}
+              {store.takesUpi && <span>· UPI Ready</span>}
+            </div>
+            <h1 className="mt-2 font-serif text-3xl leading-[1.06] font-normal tracking-[-0.02em] text-[#0c0a09] sm:text-4xl">
+              {store.name}
+            </h1>
+            {store.description && (
+              <p className="mt-1 line-clamp-1 max-w-xl text-xs leading-relaxed font-light text-stone-600 sm:text-sm">
+                {store.description}
+              </p>
+            )}
           </div>
-          <h1 className="mt-2.5 font-serif text-3xl leading-[1.08] font-normal tracking-[-0.02em] text-[#0c0a09] sm:text-5xl">
-            {store.name}
-          </h1>
-          {store.description && (
-            <p className="mx-auto mt-2 line-clamp-2 max-w-xl text-xs leading-relaxed font-light text-stone-600 sm:text-sm">
-              {store.description}
-            </p>
-          )}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 sm:justify-end">
             <a
               href="#catalog"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#0c0a09] px-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] shadow-float transition-colors hover:bg-[#8a6f3f]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#0c0a09] px-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#fafaf9] shadow-float transition-colors hover:bg-[#8a6f3f]"
             >
               <ShoppingBag className="size-3.5" /> Browse Collection
             </a>
@@ -451,7 +453,7 @@ export function Storefront({ store }: { store: PublicStore }) {
               href={`https://wa.me/${store.whatsappNumber}?text=${encodeURIComponent(`Hi ${store.name}, I have a question before ordering.`)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
             >
               <MessageCircle className="size-3.5" /> Ask on WhatsApp
             </a>
@@ -459,16 +461,16 @@ export function Storefront({ store }: { store: PublicStore }) {
         </div>
       </header>
 
-      <main id="catalog" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-7 sm:px-6 sm:py-9">
-        {/* Subtle SHELF.-style info strip */}
-        <div className="mb-8 flex items-center justify-center gap-2 rounded-full border border-border bg-white px-4 py-2 text-center text-xs text-stone-600 shadow-xs">
-          <Sparkles className="size-4 shrink-0 text-[#b49b67]" />
+      <main id="catalog" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-5 sm:px-6 sm:py-6">
+        {/* Slim Editorial Trust Line */}
+        <p className="mb-5 flex items-center justify-center gap-1.5 border-b border-border/70 pb-3 text-center text-[11px] text-stone-500">
+          <Sparkles className="size-3.5 shrink-0 text-[#b49b67]" />
           <span>
             {store.takesUpi
-              ? "Direct WhatsApp & exact-amount UPI QR orders — zero platform commission, confirm directly with the shop."
+              ? "Direct WhatsApp & exact-amount UPI QR orders — 0% platform fee."
               : "Direct WhatsApp ordering — browse pieces, pick your option, and confirm directly with the shop."}
           </span>
-        </div>
+        </p>
 
         {visible.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#d6cec2] bg-white px-6 py-20 text-center">
@@ -484,19 +486,18 @@ export function Storefront({ store }: { store: PublicStore }) {
             </a>
           </div>
         ) : showSectioned ? (
-          <div className="space-y-16">
+          <div className="space-y-12">
             {categorySections.map((sec) => (
               <section key={sec.id} id={`cat-${sec.id}`} className="scroll-mt-24">
-                <div className="mb-8 text-center">
-                  <h2 className="font-serif text-3xl font-normal tracking-tight text-[#0c0a09] sm:text-5xl">
+                <div className="mb-5 flex items-end justify-between gap-4 border-b border-border/80 pb-2.5">
+                  <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0c0a09] sm:text-3xl">
                     {sec.name}
                   </h2>
-                  <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.28em] text-stone-400 tabular-nums">
-                    {sec.items.length} {sec.items.length === 1 ? "piece" : "pieces"} · {store.takesUpi ? "UPI & WhatsApp" : "Direct WhatsApp"}
+                  <p className="shrink-0 text-[10px] font-medium uppercase tracking-[0.24em] text-stone-400 tabular-nums">
+                    {sec.items.length} {sec.items.length === 1 ? "piece" : "pieces"} · {store.takesUpi ? "UPI & WhatsApp" : "WhatsApp"}
                   </p>
-                  <div className="mx-auto mt-3.5 h-1.5 w-8 rounded-full bg-[#f3ede3] ring-1 ring-[#b49b67]/30" aria-hidden />
                 </div>
-                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
                   {sec.items.map((p, idx) => renderProductCard(p, idx))}
                 </div>
               </section>
@@ -504,16 +505,15 @@ export function Storefront({ store }: { store: PublicStore }) {
           </div>
         ) : (
           <section>
-            <div className="mb-8 text-center">
-              <h2 className="font-serif text-3xl font-normal tracking-tight text-[#0c0a09] sm:text-5xl">
+            <div className="mb-5 flex items-end justify-between gap-4 border-b border-border/80 pb-2.5">
+              <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0c0a09] sm:text-3xl">
                 {query.trim() ? `“${query.trim()}”` : activePath.at(-1)?.name ?? "Collection"}
               </h2>
-              <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.28em] text-stone-400 tabular-nums">
+              <p className="shrink-0 text-[10px] font-medium uppercase tracking-[0.24em] text-stone-400 tabular-nums">
                 {visible.length} {visible.length === 1 ? "piece" : "pieces"}
               </p>
-              <div className="mx-auto mt-3.5 h-1.5 w-8 rounded-full bg-[#f3ede3] ring-1 ring-[#b49b67]/30" aria-hidden />
             </div>
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
               {visible.map((p, idx) => renderProductCard(p, idx))}
             </div>
           </section>
