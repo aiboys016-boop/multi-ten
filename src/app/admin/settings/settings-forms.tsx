@@ -70,12 +70,12 @@ export function BrandingForm({
 }
 
 export function SmtpForm({
-  initial,
+  initial: _initial,
 }: {
   initial: { host: string; port: number; secure: boolean; user: string; fromName: string; fromEmail: string; hasPassword: boolean };
 }) {
+  void _initial;
   const t = useTranslations("admin");
-  const { save, error, pending } = useSave("smtp");
   const [testing, setTesting] = useState(false);
 
   async function sendTest() {
@@ -88,54 +88,17 @@ export function SmtpForm({
 
   return (
     <Card>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          save({
-            host: f.get("host"),
-            port: Number(f.get("port")),
-            secure: f.get("secure") === "on",
-            user: f.get("smtpUser"),
-            password: f.get("smtpPassword") ?? "",
-            fromName: f.get("fromName"),
-            fromEmail: f.get("fromEmail"),
-          });
-        }}
-      >
-        <CardHeader>
-          <CardTitle>{t("smtp")}</CardTitle>
-          <CardDescription>{t("smtpText")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <FormMessage type="error">{error}</FormMessage>
-          <Field id="host" label={t("smtpHost")} defaultValue={initial.host} placeholder="smtp.gmail.com" />
-          <Field id="port" type="number" label={t("smtpPort")} defaultValue={initial.port} min={1} max={65535} />
-          <Field id="smtpUser" label={t("smtpUser")} defaultValue={initial.user} autoComplete="off" />
-          <Field
-            id="smtpPassword"
-            type="password"
-            label={t("smtpPassword")}
-            autoComplete="new-password"
-            placeholder={initial.hasPassword ? "••••••••" : ""}
-            hint={initial.hasPassword ? t("passwordKept") : undefined}
-          />
-          <Field id="fromName" label={t("fromName")} defaultValue={initial.fromName} required />
-          <Field id="fromEmail" type="email" label={t("fromEmail")} defaultValue={initial.fromEmail} required />
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <input type="checkbox" name="secure" defaultChecked={initial.secure} className="size-4 accent-[var(--primary)]" />
-            {t("smtpSecure")}
-          </label>
-        </CardContent>
-        <CardFooter className="mt-6 flex flex-wrap gap-2">
-          <Button type="submit" disabled={pending}>
-            {t("save")}
-          </Button>
-          <Button type="button" variant="outline" onClick={sendTest} disabled={testing}>
-            {t("sendTest")}
-          </Button>
-        </CardFooter>
-      </form>
+      <CardHeader>
+        <CardTitle>Email Delivery (Resend)</CardTitle>
+        <CardDescription>
+          Transactional emails are sent via Cloudflare environment secrets (<code>RESEND_API_KEY</code> and <code>RESEND_FROM</code>). SMTP sockets are disabled on Cloudflare Workers.
+        </CardDescription>
+      </CardHeader>
+      <CardFooter className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" onClick={sendTest} disabled={testing}>
+          {t("sendTest")}
+        </Button>
+      </CardFooter>
     </Card>
   );
 }

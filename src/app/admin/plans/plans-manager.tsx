@@ -47,7 +47,7 @@ export function PlansManager({ plans, currency, signupPlanId }: { plans: AdminPl
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+          <h1 className="font-serif text-3xl font-normal tracking-tight">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("subtitle", { currency })}</p>
         </div>
         <Button onClick={() => setEditing("new")}>

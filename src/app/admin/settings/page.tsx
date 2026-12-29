@@ -30,7 +30,7 @@ export default async function AdminSettingsPage() {
   const hook = (g: string) => `${baseUrl}/api/billing/webhooks/${g}`;
   return (
     <div className="grid gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("settings")}</h1>
+      <h1 className="font-serif text-3xl font-normal tracking-tight">{t("settings")}</h1>
       <BrandingForm initial={branding} />
       <CampaignForm initial={campaign} />
       <StoreFeaturesForm initial={storeFeatures} />

@@ -51,7 +51,7 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps<"/
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
+        <h1 className="font-serif text-3xl font-normal tracking-tight">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">{t("subtitle", { count: total })}</p>
       </div>
       <form className="flex flex-wrap gap-2" action="/admin/workspaces">

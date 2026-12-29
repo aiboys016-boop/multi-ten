@@ -87,9 +87,32 @@ export async function GET(req: NextRequest) {
       return new Response("Image too large", { status: 413 });
     }
 
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.byteLength > MAX_IMAGE_BYTES) {
-      return new Response("Image too large", { status: 413 });
+    const reader = response.body?.getReader();
+    let bytes: Uint8Array<ArrayBuffer>;
+    if (reader) {
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_IMAGE_BYTES) {
+          await reader.cancel().catch(() => {});
+          return new Response("Image too large", { status: 413 });
+        }
+        chunks.push(value);
+      }
+      bytes = new Uint8Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        bytes.set(c, offset);
+        offset += c.byteLength;
+      }
+    } else {
+      bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.byteLength > MAX_IMAGE_BYTES) {
+        return new Response("Image too large", { status: 413 });
+      }
     }
 
     return new Response(bytes, {

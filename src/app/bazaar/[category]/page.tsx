@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { Package } from "lucide-react";
 import { ShopCard } from "@/components/shop-card";
 import { SiteFooter } from "@/components/site-footer";
@@ -43,12 +44,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BazaarCategoryPage({ params, searchParams }: Props) {
-  const [{ category }, sp, brand, dir] = await Promise.all([
+  const [{ category }, sp, locale, brand, dir] = await Promise.all([
     params,
     searchParams,
+    getLocale(),
     getBranding().catch(() => null),
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
   ]);
+  const hi = locale === "hi";
   const cat = dir.categories.find((c) => c.slug === category);
   if (!cat) notFound();
 
@@ -106,6 +109,7 @@ export default async function BazaarCategoryPage({ params, searchParams }: Props
       <SiteHeader
         appName={appName}
         logoUrl={brand?.logoUrl ?? null}
+        hi={hi}
         cities={dir.cities}
         active="bazaar"
       />
@@ -113,9 +117,9 @@ export default async function BazaarCategoryPage({ params, searchParams }: Props
       <section className="atelier-wash border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-11">
           <nav className="mb-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-foreground">Home</Link>
+            <Link href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
             <span className="mx-2 text-stone-300">/</span>
-            <Link href="/bazaar" className="hover:text-foreground">Bazaar</Link>
+            <Link href="/bazaar" className="hover:text-foreground">{hi ? "बाज़ार" : "Bazaar"}</Link>
             <span className="mx-2 text-stone-300">/</span>
             <strong className="text-[#8a6f3f]">{cat.name}</strong>
           </nav>
@@ -196,11 +200,11 @@ export default async function BazaarCategoryPage({ params, searchParams }: Props
 
         <section>
           <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-3">
-            <h2 className="font-serif text-2xl font-normal sm:text-3xl">Shops selling {cat.name}</h2>
+            <h2 className="font-serif text-2xl font-normal sm:text-3xl">{hi ? `${cat.name} बेचने वाली दुकानें` : `Shops selling ${cat.name}`}</h2>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {catStores.map((shop) => (
-              <ShopCard key={shop.id} shop={shop} appName={appName} hi={false} />
+              <ShopCard key={shop.id} shop={shop} appName={appName} hi={hi} />
             ))}
           </div>
         </section>
@@ -211,6 +215,7 @@ export default async function BazaarCategoryPage({ params, searchParams }: Props
         supportEmail={brand?.supportEmail}
         cities={dir.cities}
         categories={dir.categories}
+        hi={hi}
       />
     </div>
   );

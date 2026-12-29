@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getLocale } from "next-intl/server";
 import { ArrowRight, MapPin, Package, Store } from "lucide-react";
 import { ShopCard } from "@/components/shop-card";
 import { SiteFooter } from "@/components/site-footer";
@@ -53,10 +54,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Auto-generated per-city SEO landing page driven directly by active stores in Neon DB */
 export default async function CityLandingPage({ params }: Props) {
   const { city } = await params;
-  const [brand, dir] = await Promise.all([
+  const [locale, brand, dir] = await Promise.all([
+    getLocale(),
     getBranding().catch(() => null),
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
   ]);
+  const hi = locale === "hi";
   const cityName = resolveCity(dir.cities, city);
   if (!cityName) notFound();
 
@@ -112,6 +115,7 @@ export default async function CityLandingPage({ params }: Props) {
       <SiteHeader
         appName={appName}
         logoUrl={brand?.logoUrl ?? null}
+        hi={hi}
         cities={dir.cities}
         city={cityName}
         active="bazaar"
@@ -168,14 +172,14 @@ export default async function CityLandingPage({ params }: Props) {
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <section>
           <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-3">
-            <h2 className="font-serif text-2xl font-normal sm:text-3xl">Shops in {cityName}</h2>
+            <h2 className="font-serif text-2xl font-normal sm:text-3xl">{hi ? `${cityName} की दुकानें` : `Shops in ${cityName}`}</h2>
             <Link href="/bazaar" className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f] hover:text-[#0c0a09]">
-              All cities <ArrowRight className="size-3.5" />
+              {hi ? "सभी शहर" : "All cities"} <ArrowRight className="size-3.5" />
             </Link>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {cityStores.map((shop) => (
-              <ShopCard key={shop.id} shop={shop} appName={appName} hi={false} />
+              <ShopCard key={shop.id} shop={shop} appName={appName} hi={hi} />
             ))}
           </div>
         </section>
@@ -223,6 +227,7 @@ export default async function CityLandingPage({ params }: Props) {
         supportEmail={brand?.supportEmail ?? null}
         cities={dir.cities}
         categories={dir.categories}
+        hi={hi}
       />
     </div>
   );
