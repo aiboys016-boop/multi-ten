@@ -112,7 +112,7 @@ const SECRET_FIELDS: { [K in keyof SettingTypes]?: (keyof SettingTypes[K])[] } =
 };
 
 export const DEFAULT_BRANDING: BrandingSettings = {
-  appName: "DigiDukaan",
+  appName: "Dukzy",
   logoUrl: null,
   faviconUrl: null,
   primaryColor: "#0c0a09",

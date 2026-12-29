@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = env().APP_URL.replace(/\/$/, "");
-  const disallow = ["/app", "/admin", "/api", "/login", "/register", "/onboarding", "/install", "/invite"];
+  const disallow = ["/app", "/admin", "/api", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/onboarding", "/install", "/invite"];
   const allow = ["/", "/bazaar", "/city/", "/sell", "/store/", "/about", "/contact", "/terms", "/privacy", "/llms.txt"];
   return {
     rules: [

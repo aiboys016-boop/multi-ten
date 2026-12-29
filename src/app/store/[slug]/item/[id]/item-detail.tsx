@@ -27,7 +27,7 @@ import {
 import { toast } from "sonner";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref } from "@/lib/store/format";
 import type { PublicStore } from "@/lib/store/public";
 import { boardVars } from "@/lib/store/theme";
 import { cn } from "@/lib/utils";
@@ -499,7 +499,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
               {related.map((p) => (
                 <Link
                   key={p.id}
-                  href={`/store/${store.slug}/item/${p.id}`}
+                  href={productHref(store.slug, p, store.products)}
                   className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white p-2 sm:rounded-[1.4rem] sm:p-2.5"
                 >
                   <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-[#f3ede3] sm:rounded-2xl">
@@ -566,13 +566,13 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
         <div className="border-t border-stone-800 px-4 py-5 text-center text-[11px] tracking-wider text-stone-500">
           © {new Date().getFullYear()} {store.name}{store.city ? ` · ${store.city}` : ""} ·{" "}
           <Link href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="text-[#d8c49a] hover:underline">
-            DigiDukaan
+            Dukzy
           </Link>
         </div>
       </footer>
 
       {/* Sticky Mobile Bottom Order Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border bg-[#fafaf9]/95 px-4 py-3 backdrop-blur-xl sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border bg-[#fafaf9]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl sm:hidden">
         {mainSrc && (
           // eslint-disable-next-line @next/next/no-img-element -- tiny product thumb
           <img src={mainSrc} alt="" className="size-11 shrink-0 rounded-xl border border-border object-cover" />

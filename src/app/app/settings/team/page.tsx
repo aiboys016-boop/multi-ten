@@ -7,10 +7,13 @@ export const generateMetadata = pageTitle("settings.team");
 
 export default async function TeamPage() {
   const session = await requireOrg();
+  const isManager = session.role === "OWNER" || session.role === "ADMIN";
   const tdb = orgDb(session.org.id);
   const [members, invitations] = await Promise.all([
     tdb.membership.findMany({ include: { user: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } }),
-    tdb.invitation.findMany({ where: { acceptedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" } }),
+    isManager
+      ? tdb.invitation.findMany({ where: { acceptedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" } })
+      : Promise.resolve([]),
   ]);
 
   return (

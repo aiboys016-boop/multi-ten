@@ -6,7 +6,7 @@ import { MapPin, Package, Search, Wallet, X } from "lucide-react";
 import type { BazaarCategory, BazaarProduct, BazaarStore } from "@/lib/store/directory";
 import { CITY_CHANGE_EVENT, readSavedCity, saveCity } from "@/components/site-header";
 import { ShopCard } from "@/components/shop-card";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref } from "@/lib/store/format";
 import { cn } from "@/lib/utils";
 
 /** Client search + filter shell inside the native signboard/CRM `/bazaar` directory */
@@ -79,7 +79,7 @@ export function BazaarBrowser({
     <div className="space-y-12">
       {/* Search + UPI Filter */}
       <div className="flex flex-col gap-3 rounded-xl border bg-card p-3 shadow-xs sm:flex-row sm:items-center sm:p-4">
-        <div className="flex flex-1 items-center gap-2.5 px-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2">
           <Search className="size-5 shrink-0 text-muted-foreground" />
           <input
             value={query}
@@ -102,7 +102,7 @@ export function BazaarBrowser({
                 value={city}
                 onChange={(e) => changeCity(e.target.value)}
                 aria-label="Filter by city"
-                className="bg-transparent outline-none"
+                className="max-w-36 truncate bg-transparent outline-none"
               >
                 <option value="ALL">All Cities</option>
                 {cities.map((c) => (
@@ -184,7 +184,7 @@ export function BazaarBrowser({
               return (
                 <Link
                   key={p.id}
-                  href={`/store/${p.storeSlug}?p=${encodeURIComponent(p.id)}`}
+                  href={productHref(p.storeSlug, { id: p.id, name: p.name }, products.filter((x) => x.storeSlug === p.storeSlug))}
                   className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white"
                 >
                   <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">

@@ -18,7 +18,7 @@ const bodoni = Bodoni_Moda({ subsets: ["latin"], variable: "--font-bodoni", disp
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   let metadataBase: URL | undefined;
   try {
     metadataBase = new URL(env().APP_URL.replace(/\/$/, ""));

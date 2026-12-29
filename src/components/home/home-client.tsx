@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import { ArrowRight, ArrowUpRight, CheckCircle2, ShieldCheck } from "lucide-react";
 import { ShopCard } from "@/components/shop-card";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,6 +13,8 @@ import { DealsStrip } from "./deals-strip";
 import { HeroBanners } from "./hero-banners";
 import { SiteHeader, readSavedCity, saveCity } from "@/components/site-header";
 import type { CampaignSettings } from "@/lib/settings";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 interface HomeClientProps {
   appName: string;
@@ -28,6 +33,7 @@ interface HomeClientProps {
 export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost, hi, signedIn, campaign = null, stores, categories, products, cities }: HomeClientProps) {
   // Default stays stable for SSR, then restores persisted city (URL > localStorage)
   const [city, setCity] = useState("ALL");
+  const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setCity(readSavedCity(cities));
@@ -95,11 +101,91 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
     return picked;
   }, [rankedDeals]);
 
+  const totalOrders = useMemo(
+    () => visibleStores.reduce((s, x) => s + x.ordersCount, 0),
+    [visibleStores],
+  );
+
+  // Scoped GSAP ScrollTrigger choreography for all below-the-fold sections
+  useGSAP(
+    () => {
+      if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+
+      gsap.utils.toArray<HTMLElement>("[data-reveal-rule]").forEach((el) => {
+        gsap.fromTo(
+          el,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.85,
+            ease: "power3.out",
+            scrollTrigger: { trigger: el, start: "top 92%", once: true },
+          },
+        );
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-reveal-head]").forEach((el) => {
+        gsap.from(el, {
+          y: 22,
+          opacity: 0,
+          duration: 0.8,
+          ease: "power4.out",
+          clearProps: "transform",
+          scrollTrigger: { trigger: el, start: "top 92%", once: true },
+        });
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-reveal-group]").forEach((group) => {
+        const items = group.querySelectorAll<HTMLElement>("[data-reveal-item]");
+        if (!items.length) return;
+        gsap.from(items, {
+          y: 24,
+          opacity: 0,
+          duration: 0.72,
+          ease: "power3.out",
+          stagger: 0.055,
+          clearProps: "transform",
+          scrollTrigger: { trigger: group, start: "top 90%", once: true },
+        });
+      });
+    },
+    { scope: mainRef },
+  );
+
+  // Animated editorial numerals on scroll or city filter switch
+  useGSAP(
+    () => {
+      const reduced =
+        typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      gsap.utils.toArray<HTMLElement>("[data-countup]").forEach((el) => {
+        const target = Number(el.dataset.countup ?? "0");
+        if (reduced || !Number.isFinite(target)) {
+          el.textContent = String(target);
+          return;
+        }
+        const counter = { val: 0 };
+        gsap.to(counter, {
+          val: target,
+          duration: 1.05,
+          ease: "power3.out",
+          snap: { val: 1 },
+          scrollTrigger: { trigger: el, start: "top 92%", once: true },
+          onUpdate: () => {
+            el.textContent = String(Math.round(counter.val));
+          },
+        });
+      });
+    },
+    { scope: mainRef, dependencies: [city, visibleStores.length, visibleProducts.length, totalOrders] },
+  );
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
       <SiteHeader appName={appName} logoUrl={logoUrl} hi={hi} signedIn={signedIn} cities={cities} city={city} onCityChange={handleCityChange} active="home" />
 
-      <main>
+      <main ref={mainRef}>
         {campaign?.enabled && campaign.title && (
           <section className="border-b border-[#b49b67]/30 bg-[#0c0a09] text-[#fafaf9]">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
@@ -136,37 +222,38 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
           showcase={showcase}
         />
 
-        {/* Clean Category Strip (City-Scoped) */}
+        {/* Clean Category Strip (Atelier Locked + City-Scoped) */}
         {visibleCategories.length > 0 && (
-          <section className="mx-auto max-w-6xl px-4 pt-12 sm:px-6">
-            <div className="mb-5 flex items-end justify-between gap-4 border-b border-border pb-3">
+          <section className="mx-auto max-w-6xl px-4 pt-11 sm:px-6 sm:pt-14">
+            <div data-reveal-head className="mb-5 flex items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a6f3f]">
                   {city === "ALL" ? (hi ? "ब्राउज़ करें" : "Explore") : city}
                 </p>
-                <h2 className="mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">
+                <h2 className="mt-1 font-serif text-2xl font-normal tracking-tight sm:text-4xl">
                   {hi ? "कैटेगरी" : "Shop by Category"}
                 </h2>
               </div>
-              <Link href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"} className="shrink-0 text-sm font-semibold text-foreground hover:text-primary">
-                {hi ? "सभी देखें →" : "All categories →"}
+              <Link href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"} className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground transition-colors hover:text-[#8a6f3f]">
+                {hi ? "सभी देखें" : "All categories"} <ArrowRight className="size-3.5" />
               </Link>
             </div>
-            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0">
+            <div data-reveal-rule className="mb-6 h-px w-full origin-left bg-border" />
+            <div data-reveal-group className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0">
               {visibleCategories.slice(0, 10).map((cat) => (
-                <Link key={cat.slug} href={city !== "ALL" ? `/bazaar/${cat.slug}?city=${encodeURIComponent(city)}` : `/bazaar/${cat.slug}`} className="group w-28 shrink-0 snap-start sm:w-auto">
-                  <div className="card-lift aspect-square w-full overflow-hidden rounded-2xl border border-border bg-muted">
+                <Link key={cat.slug} data-reveal-item href={city !== "ALL" ? `/bazaar/${cat.slug}?city=${encodeURIComponent(city)}` : `/bazaar/${cat.slug}`} className="group w-28 shrink-0 snap-start sm:w-auto">
+                  <div className="card-lift aspect-square w-full overflow-hidden rounded-2xl border border-border bg-[#f3ede3]">
                     {cat.image ? (
                       // eslint-disable-next-line @next/next/no-img-element -- clean category photo
                       <img src={cat.image} alt={cat.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-base font-bold text-muted-foreground">
+                      <div className="flex h-full items-center justify-center font-serif text-lg text-stone-500">
                         {cat.name.slice(0, 2).toUpperCase()}
                       </div>
                     )}
                   </div>
-                  <p className="mt-2 line-clamp-1 text-xs font-semibold text-foreground group-hover:text-primary">{cat.name}</p>
-                  <p className="text-[11px] tabular-nums text-muted-foreground">{cat.productCount} {cat.productCount === 1 ? "item" : "items"}</p>
+                  <p className="mt-2 line-clamp-1 font-serif text-[14.5px] leading-snug text-foreground transition-colors group-hover:text-[#8a6f3f]">{cat.name}</p>
+                  <p className="text-[10.5px] tabular-nums tracking-wide text-stone-500">{cat.productCount} {cat.productCount === 1 ? "item" : "items"}</p>
                 </Link>
               ))}
             </div>
@@ -176,123 +263,138 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
         {/* Featured Products */}
         <DealsStrip hi={hi} products={rankedDeals} city={city} />
 
-        {/* Local Shops Grid (Warm Parchment Band makes white cards pop) */}
+        {/* Local Shops — Mobile Horizontal Snap-Peek Carousel (compact scroll) + Desktop 3-Col Grid */}
         <section id="local-shops" className="scroll-mt-20 border-y border-border bg-[#faf7f0]">
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-3">
+            <div data-reveal-head className="mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a6f3f]">
                   {city === "ALL" ? (hi ? "सभी शहर" : "Verified Local Stores") : city}
                 </p>
-                <h2 className="mt-0.5 text-xl font-bold tracking-tight sm:text-2xl">
+                <h2 className="mt-1 font-serif text-2xl font-normal tracking-tight sm:text-4xl">
                   {city === "ALL"
                     ? (hi ? "लोकल दुकानें" : "Local Shops")
                     : (hi ? `${city} की दुकानें` : `Shops in ${city}`)}
-                  <span className="ms-2 text-base font-normal tabular-nums text-muted-foreground">({visibleStores.length})</span>
+                  <span className="ms-2 font-sans text-sm font-medium tabular-nums text-stone-500">({visibleStores.length})</span>
                 </h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">
+                <p className="mt-1 text-xs text-stone-600 sm:text-sm">
                   {hi ? "हर दुकान का अपना अलग वेब पेज, सीधा WhatsApp ऑर्डर।" : "Each shop gets its own standalone storefront link."}
                 </p>
               </div>
-              {city !== "ALL" && (
-                <button type="button" onClick={() => handleCityChange("ALL")} className="text-sm font-semibold text-primary hover:underline">
-                  {hi ? "सभी शहर दिखाएँ" : "View all cities"}
-                </button>
-              )}
+              <div className="flex items-center gap-3">
+                {city !== "ALL" && (
+                  <button type="button" onClick={() => handleCityChange("ALL")} className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8a6f3f] hover:underline">
+                    {hi ? "सभी शहर" : "All cities"}
+                  </button>
+                )}
+                <Link
+                  href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"}
+                  className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground transition-colors hover:text-[#8a6f3f]"
+                >
+                  {hi ? "सभी देखें" : "View all"} <ArrowRight className="size-3.5" />
+                </Link>
+              </div>
             </div>
+            <div data-reveal-rule className="mb-7 h-px w-full origin-left bg-border" />
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              data-reveal-group
+              className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-3"
+            >
               {visibleStores.map((shop) => (
-                <ShopCard key={shop.id} shop={shop} appName={appName} hi={hi} />
+                <div key={shop.id} data-reveal-item className="flex w-[82vw] max-w-[330px] shrink-0 snap-start sm:w-auto sm:max-w-none [&>article]:w-full">
+                  <ShopCard shop={shop} appName={appName} hi={hi} />
+                </div>
               ))}
             </div>
+            {visibleStores.length > 1 && (
+              <p className="mt-2.5 flex items-center justify-end gap-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400 sm:hidden">
+                {hi ? "और दुकानें देखें" : "Swipe to browse"} <ArrowRight className="size-3" />
+              </p>
+            )}
           </div>
         </section>
 
-        {/* Real Platform Activity — Who Is Using It (Zero Fake Testimonials) */}
+        {/* Live Platform Ledger — Zero Duplicate Cards, Animated GSAP Numerals */}
         {visibleStores.length > 0 && (
           <section className="border-b border-border bg-white">
-            <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-              <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-                <div className="lg:col-span-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+              <div data-reveal-head className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+                <div className="max-w-md">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a6f3f]">
                     {hi ? "असली लाइव डेटा" : "Live on the Platform"}
                   </p>
-                  <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                    {hi ? "कौन-कौन सी दुकानें जुड़ी हैं" : "Shops already running online"}
+                  <h2 className="mt-1.5 font-serif text-2xl font-normal tracking-tight sm:text-4xl">
+                    {hi ? "असली दुकानें, असली ऑर्डर" : "Real stores, real orders"}
                   </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+                  <p className="mt-2 text-xs leading-relaxed text-stone-600 sm:text-sm">
                     {hi
-                      ? "कोई नकली रिव्यू नहीं — नीचे हर दुकान का असली कैटलॉग, शहर और लाइव ऑर्डर गिनती दिख रही है।"
-                      : "Real storefronts powered by the platform right now — click any shop to test its live checkout flow."}
+                      ? "कोई नकली रिव्यू नहीं — नीचे का हर नंबर लाइव डेटाबेस से आ रहा है।"
+                      : "No stock testimonials — every number below comes straight from live storefronts."}
                   </p>
-                  <div className="mt-6 grid grid-cols-3 gap-3 border-t border-border pt-5 tabular-nums">
-                    <div>
-                      <p className="font-serif text-3xl text-[#0c0a09]">{visibleStores.length}</p>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">{hi ? "दुकानें" : "Shops"}</p>
-                    </div>
-                    <div>
-                      <p className="font-serif text-3xl text-[#0c0a09]">{visibleProducts.length}</p>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">{hi ? "आइटम" : "Items"}</p>
-                    </div>
-                    <div>
-                      <p className="font-serif text-3xl text-[#8a6f3f]">{visibleStores.reduce((s, x) => s + x.ordersCount, 0)}</p>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">{hi ? "ऑर्डर" : "Orders"}</p>
-                    </div>
-                  </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
-                  {visibleStores.slice(0, 4).map((shop) => (
-                    <Link
-                      key={shop.id}
-                      href={`/store/${shop.slug}`}
-                      className="group card-lift flex flex-col justify-between rounded-2xl border border-border bg-[#faf7f0] p-5 transition-colors hover:bg-white"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-base font-bold text-foreground group-hover:text-primary">{shop.name}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {shop.city || (hi ? "लोकल स्टोर" : "Local Store")} · {shop.businessType === "BOUTIQUE" ? (hi ? "बुटीक / सर्विस" : "Boutique / Services") : (hi ? "रिटेल शॉप" : "Retail Shop")}
-                            </p>
-                          </div>
-                          <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary" />
-                        </div>
-                        {shop.description && (
-                          <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{shop.description}</p>
-                        )}
-                      </div>
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/80 pt-3 text-[11px] font-semibold tabular-nums text-foreground">
-                        <span>{shop.productCount} {hi ? "आइटम" : "items"}</span>
-                        <span className="text-border">•</span>
-                        <span>{shop.ordersCount} {hi ? "ऑर्डर" : "orders"}</span>
-                        {shop.takesUpi && (
-                          <span className="ms-auto inline-flex items-center gap-1 rounded-full border border-[#b49b67]/30 bg-white px-2 py-0.5 text-[#8a6f3f]">
-                            <CheckCircle2 className="size-3" /> UPI
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                  ))}
+                <div className="grid grid-cols-3 gap-6 border-t border-border pt-5 tabular-nums sm:gap-10 lg:border-t-0 lg:pt-0">
+                  <div>
+                    <p data-countup={visibleStores.length} className="font-serif text-4xl leading-none text-[#0c0a09] sm:text-5xl">
+                      {visibleStores.length}
+                    </p>
+                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-500">
+                      {hi ? "दुकानें" : "Shops"}
+                    </p>
+                  </div>
+                  <div>
+                    <p data-countup={visibleProducts.length} className="font-serif text-4xl leading-none text-[#0c0a09] sm:text-5xl">
+                      {visibleProducts.length}
+                    </p>
+                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-500">
+                      {hi ? "आइटम" : "Items"}
+                    </p>
+                  </div>
+                  <div>
+                    <p data-countup={totalOrders} className="font-serif text-4xl leading-none text-[#8a6f3f] sm:text-5xl">
+                      {totalOrders}
+                    </p>
+                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-500">
+                      {hi ? "ऑर्डर" : "Orders"}
+                    </p>
+                  </div>
                 </div>
+              </div>
+
+              <div data-reveal-rule className="my-6 h-px w-full origin-left bg-border" />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="me-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400">
+                  {hi ? "लाइव लिंक:" : "Explore live:"}
+                </span>
+                {visibleStores.slice(0, 4).map((shop) => (
+                  <Link
+                    key={shop.id}
+                    href={`/store/${shop.slug}`}
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-[#faf7f0] px-3.5 py-1.5 text-xs font-medium text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:bg-white hover:text-[#8a6f3f]"
+                  >
+                    <span className="max-w-[160px] truncate">{shop.name}</span>
+                    <ArrowUpRight className="size-3 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#8a6f3f]" />
+                  </Link>
+                ))}
               </div>
             </div>
           </section>
         )}
 
-        {/* Asymmetric Flagship Split: Buyers (Light) + Shopkeepers (Deep Navy Authority) */}
+        {/* Asymmetric Flagship Split: Buyers (Cream Atelier) + Shopkeepers (Obsidian & Gold) */}
         <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <div className="grid gap-5 lg:grid-cols-12">
-            <div className="flex flex-col justify-between rounded-2xl border border-border bg-white p-6 sm:p-8 lg:col-span-5">
+          <div data-reveal-group className="grid gap-5 lg:grid-cols-12">
+            <div data-reveal-item className="flex flex-col justify-between rounded-[1.5rem] border border-border bg-white p-6 sm:p-8 lg:col-span-5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a6f3f]">
                   {hi ? "ग्राहकों के लिए" : "For Buyers"}
                 </p>
-                <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight">
+                <h2 className="mt-2 font-serif text-2xl font-normal tracking-tight sm:text-3xl">
                   {hi ? "शहर की असली दुकानों से सीधा ऑर्डर" : "Order directly from trusted local shops"}
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                <p className="mt-3 text-sm leading-relaxed text-stone-600">
                   {hi
                     ? "कोई ऐप डाउनलोड नहीं, कोई छिपा हुआ शुल्क नहीं। सामान चुनें, सीधा WhatsApp पर भेजें और UPI QR या कैश से पे करें।"
                     : "No app installs, no platform markup. Browse live stock, send your order on WhatsApp, and pay the shop directly via UPI or cash."}
@@ -300,14 +402,15 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
               </div>
               <Link
                 href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"}
-                className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-foreground/40 hover:bg-muted/50"
+                className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-full border border-[#d6cec2] bg-[#faf7f0] px-5 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:bg-white hover:text-[#8a6f3f]"
               >
-                {hi ? "बाज़ार देखें" : "Explore full directory"} <ArrowRight className="size-4" />
+                {hi ? "बाज़ार देखें" : "Explore directory"} <ArrowRight className="size-3.5" />
               </Link>
             </div>
 
             <div
-              className="relative overflow-hidden rounded-2xl bg-[#0c0a09] p-6 text-[#fafaf9] sm:p-8 lg:col-span-7"
+              data-reveal-item
+              className="relative overflow-hidden rounded-[1.5rem] bg-[#0c0a09] p-6 text-[#fafaf9] sm:p-8 lg:col-span-7"
               style={{ backgroundImage: "radial-gradient(circle at 88% 18%, rgba(180,155,103,0.28), transparent 54%)" }}
             >
               <div className="flex h-full flex-col justify-between">

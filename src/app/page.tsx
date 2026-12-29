@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   return {
     title: `${appName} — Digital Websites & WhatsApp Orders for Local Shops`,

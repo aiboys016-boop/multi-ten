@@ -111,6 +111,7 @@ export const PUT = route<RouteContext<"/api/admin/settings/[key]">>(async (req, 
     await setSetting("smtp", value);
   } else if (key === "branding") {
     await setSetting("branding", await parseBody(req, brandingSchema));
+    await refreshPublicStore();
   } else if (key === "billing") {
     const value = await parseBody(req, billingSchema);
     if (value.signupPlanId && !(await db.plan.findFirst({ where: { id: value.signupPlanId, isActive: true } }))) throw new ApiError(400, "Choose an active plan for new workspaces.");

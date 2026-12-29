@@ -15,8 +15,8 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
     <article className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5">
       <Link href={`/store/${shop.slug}`} className="block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
         {shop.coverImage ? (
-          // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered store photo or Drive proxy
-          <img src={shop.coverImage} alt={shop.name} loading="lazy" className="img-zoom h-full w-full object-cover" />
+          // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered full-bleed store photo
+          <img src={shop.coverImage} alt={shop.name} loading="lazy" className="img-zoom h-full w-full object-cover object-center" />
         ) : shop.logoUrl ? (
           <div className="flex h-full items-center justify-center bg-[#faf7f0] p-6">
             {/* eslint-disable-next-line @next/next/no-img-element -- shop logo fallback when no cover photo */}

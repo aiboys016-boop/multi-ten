@@ -31,7 +31,10 @@ export const POST = route(async (req) => {
     });
   });
 
-  await setSessionCookie(session.user.id, session.user.sessionVersion, invitation.orgId, { impersonatorId: session.impersonatorId ?? undefined });
+  await setSessionCookie(session.user.id, session.user.sessionVersion, invitation.orgId, {
+    impersonatorId: session.impersonatorId ?? undefined,
+    impersonatorSessionVersion: session.impersonatorSessionVersion ?? undefined,
+  });
   await audit({ action: "team.joined", orgId: invitation.orgId, userId: session.user.id, targetType: "Invitation", targetId: invitation.id, ip: clientIp(req) });
   return NextResponse.json({ ok: true, org: { id: invitation.org.id, name: invitation.org.name } });
 });

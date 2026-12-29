@@ -22,7 +22,8 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const status = typeof sp.status === "string" && (FILTERS as readonly string[]).includes(sp.status) ? sp.status : "";
-  const page = Math.max(1, Number(sp.page) || 1);
+  const rawPage = Math.floor(Number(sp.page));
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.min(rawPage, 10000) : 1;
   const where: Prisma.InvoiceWhereInput = {
     ...(q ? { OR: [{ number: { contains: q, ...insensitive() } }, { org: { name: { contains: q, ...insensitive() } } }] } : {}),
     ...(status === "review" ? { status: "OPEN", payments: { some: { status: "REVIEW" } } } : status ? { status: status.toUpperCase() as never } : {}),
@@ -33,7 +34,7 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
       orderBy: { createdAt: "desc" },
       take: PAGE,
       skip: (page - 1) * PAGE,
-      include: { org: { select: { id: true, name: true } }, payments: { orderBy: { createdAt: "desc" }, take: 1 } },
+      include: { org: { select: { id: true, name: true } }, payments: { orderBy: { createdAt: "desc" }, take: 10 } },
     }),
     db.invoice.count({ where }),
   ]);
@@ -77,8 +78,9 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
             </thead>
             <tbody>
               {rows.map((i) => {
-                const p = i.payments[0];
-                const review = i.status === "OPEN" && p?.status === "REVIEW";
+                const reviewPayment = i.payments.find((x) => x.status === "REVIEW");
+                const p = reviewPayment ?? i.payments[0];
+                const review = i.status === "OPEN" && Boolean(reviewPayment);
                 return (
                   <tr key={i.id} className="border-b last:border-0">
                     <td className="px-4 py-2.5">

@@ -9,7 +9,7 @@ import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import { getBazaarDirectory, safeJsonLd } from "@/lib/store/directory";
 import { categorySlug } from "@/lib/store/drive";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref } from "@/lib/store/format";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cityName = resolveCity(dir.cities, city);
   if (!cityName) return {};
 
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   const citySlug = categorySlug(cityName);
   const count = dir.stores.filter((s) => (s.city ?? "").toLowerCase() === cityName.toLowerCase()).length;
@@ -60,7 +60,7 @@ export default async function CityLandingPage({ params }: Props) {
   const cityName = resolveCity(dir.cities, city);
   if (!cityName) notFound();
 
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   const citySlug = categorySlug(cityName);
   const cityStores = dir.stores.filter((s) => (s.city ?? "").toLowerCase() === cityName.toLowerCase());
@@ -192,7 +192,7 @@ export default async function CityLandingPage({ params }: Props) {
               {cityProducts.slice(0, 12).map((p) => (
                 <Link
                   key={p.id}
-                  href={`/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}`}
+                  href={productHref(p.storeSlug, { id: p.id, name: p.name }, cityProducts.filter((x) => x.storeSlug === p.storeSlug))}
                   className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5"
                 >
                   <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-[#f3ede3]">

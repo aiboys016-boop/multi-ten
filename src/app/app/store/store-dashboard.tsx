@@ -235,7 +235,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
   const tabs: { id: Tab; label: string; badge?: number }[] = [
     { id: "orders", label: "Orders", badge: waiting },
     { id: "products", label: store?.businessType === "BOUTIQUE" ? "Services" : "Items" },
-    { id: "offers", label: "Offers" },
+    ...(canEdit ? [{ id: "offers" as Tab, label: "Offers" }] : []),
     { id: "finance", label: "Finance" },
     { id: "setup", label: "Shop Setup" },
   ];
@@ -315,24 +315,24 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
 
           {/* Atelier KPI strip */}
           <div className="grid grid-cols-2 divide-x divide-y divide-border/80 bg-white sm:grid-cols-5 sm:divide-y-0 tabular-nums">
-            <button type="button" onClick={() => setTab("orders")} className="col-span-2 bg-[#faf7f0]/70 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0] sm:col-span-1">
+            <button type="button" onClick={() => setTab("orders")} className="col-span-2 min-w-0 bg-[#faf7f0]/70 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0] sm:col-span-1">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">Today&apos;s Sales</span>
               <span className="mt-1 block truncate font-serif text-3xl leading-none font-normal text-[#0c0a09]">{price(store.todayValue)}</span>
               <span className="mt-1 block text-[11px] text-stone-500">{store.todayCount} {store.todayCount === 1 ? "order" : "orders"} today</span>
             </button>
-            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
+            <button type="button" onClick={() => setTab("orders")} className="min-w-0 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Pending</span>
               <span className={cn("mt-1 block font-serif text-3xl leading-none font-normal", waiting > 0 ? "text-[#8a6f3f]" : "text-[#0c0a09]")}>{waiting}</span>
             </button>
-            <button type="button" onClick={() => setTab("orders")} className="px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
+            <button type="button" onClick={() => setTab("orders")} className="min-w-0 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Total Orders</span>
               <span className="mt-1 block font-serif text-3xl leading-none font-normal text-[#0c0a09]">{store.orderCount}</span>
             </button>
-            <div className="px-4 py-3.5">
+            <div className="min-w-0 px-4 py-3.5">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Order Value</span>
               <span className="mt-1 block truncate font-serif text-3xl leading-none font-normal text-[#0c0a09]">{price(store.orderValue)}</span>
             </div>
-            <button type="button" onClick={() => setTab("products")} className="px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
+            <button type="button" onClick={() => setTab("products")} className="min-w-0 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">{store.businessType === "BOUTIQUE" ? "Live Services" : "Live Items"}</span>
               <span className="mt-1 flex items-baseline gap-2">
                 <span className="font-serif text-3xl leading-none font-normal text-[#0c0a09]">{liveProducts}</span>
@@ -429,7 +429,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
       <Sheet open={sharing} onOpenChange={setSharing}>
         <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
           <SheetHeader className="border-b"><SheetTitle className="text-xl font-bold">{t("shareShop.title")}</SheetTitle></SheetHeader>
-          {store && sharing && <ShareShop name={store.name} color={store.boardColor} url={`${window.location.origin}/store/${store.slug}`} />}
+          {store && sharing && <ShareShop name={store.name} color={store.boardColor} url={`${window.location.origin}/store/${store.slug}`} logoUrl={store.logoUrl} />}
         </SheetContent>
       </Sheet>
 

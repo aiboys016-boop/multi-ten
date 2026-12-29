@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { EMAIL_TEMPLATES, EMAIL_TEMPLATE_KEYS } from "@/lib/email-templates";
 import { env } from "@/lib/env";
@@ -10,6 +11,7 @@ import { BrandingForm, CampaignForm, SmtpForm, StoreFeaturesForm } from "./setti
 export const metadata: Metadata = { title: "Platform settings" };
 
 export default async function AdminSettingsPage() {
+  await requireSuperAdmin();
   const [t, smtp, branding, billing, campaign, storeFeatures, stripe, razorpay, paypal, offline, templates, plans] = await Promise.all([
     getTranslations("admin"),
     getSetting("smtp"),
@@ -24,7 +26,8 @@ export default async function AdminSettingsPage() {
     getSetting("emailTemplates"),
     db.plan.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { priceMonthly: "asc" }], select: { id: true, name: true } }),
   ]);
-  const hook = (g: string) => `${env().APP_URL}/api/billing/webhooks/${g}`;
+  const baseUrl = env().APP_URL.replace(/\/$/, "");
+  const hook = (g: string) => `${baseUrl}/api/billing/webhooks/${g}`;
   return (
     <div className="grid gap-6">
       <h1 className="text-2xl font-semibold tracking-tight">{t("settings")}</h1>

@@ -78,7 +78,7 @@ export function ConsoleShell({
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-14 items-center border-b border-sidebar-border px-4 text-sidebar-accent-foreground">
         <Link href={mode === "admin" ? "/admin" : "/app"} onClick={onNavigate}>
-          <Brand appName={brand.appName} logoUrl={brand.logoUrl} />
+          <Brand appName={brand.appName} logoUrl={brand.logoUrl} tone="dark" />
         </Link>
       </div>
       {sidebarSlot && <div className="border-b border-sidebar-border p-3">{sidebarSlot}</div>}

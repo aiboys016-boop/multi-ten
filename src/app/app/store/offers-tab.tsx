@@ -30,11 +30,16 @@ export function OffersTab({ price, canEdit }: { price: (n: number) => string; ca
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (!canEdit) {
+      setLoading(false);
+      return;
+    }
     void apiFetch<{ coupons: StoreCoupon[] }>("/api/store/coupons").then((res) => {
       if (res.data?.coupons) setCoupons(res.data.coupons);
+      else if (!res.ok) toast.error(res.error);
       setLoading(false);
     });
-  }, []);
+  }, [canEdit]);
 
   async function addCoupon(e: React.FormEvent) {
     e.preventDefault();
@@ -63,7 +68,7 @@ export function OffersTab({ price, canEdit }: { price: (n: number) => string; ca
 
   async function remove(c: StoreCoupon) {
     const res = await apiFetch("/api/store/coupons", { method: "DELETE", body: { id: c.id } });
-    if (res.error) return void toast.error(res.error);
+    if (!res.ok) return void toast.error(res.error);
     setCoupons((prev) => prev.filter((x) => x.id !== c.id));
     toast.success(`Removed ${c.code}`);
   }

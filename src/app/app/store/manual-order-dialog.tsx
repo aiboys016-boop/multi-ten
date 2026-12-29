@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,11 +31,23 @@ export function ManualOrderDialog({
   price: (n: number) => string;
   onCreated: (order: Order, deducted: { productId: string; quantity: number }[]) => void;
 }) {
-  const sellable = products.filter((p) => p.stock === null || p.stock > 0);
+  const sellable = products.filter((p) => p.isAvailable && (p.stock === null || p.stock > 0));
   const firstProd = sellable[0];
   const [lines, setLines] = useState<Line[]>(() =>
     firstProd ? [{ key: "l1", productId: firstProd.id, variant: firstProd.variants[0] ?? "", quantity: 1 }] : [],
   );
+
+  // Resync default/valid lines whenever the dialog opens so added/deleted items are never stale
+  useEffect(() => {
+    if (!open) return;
+    const validIds = new Set(sellable.map((p) => p.id));
+    setLines((prev) => {
+      const kept = prev.filter((l) => validIds.has(l.productId));
+      if (kept.length > 0) return kept;
+      return firstProd ? [{ key: `l${Date.now()}`, productId: firstProd.id, variant: firstProd.variants[0] ?? "", quantity: 1 }] : [];
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resync only when dialog opens
+  }, [open]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerNote, setCustomerNote] = useState("");

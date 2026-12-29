@@ -5,6 +5,7 @@ import { pageTitle } from "@/i18n/page-title";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireOrg } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { startOfToday } from "@/lib/store/dashboard";
 import { formatPrice } from "@/lib/store/format";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,8 @@ export default async function DashboardPage() {
     timeZone: session.org.timezone,
   }).format(new Date());
 
-  const [store, totalStoreOrders, orderValue] = await Promise.all([
+  const todayStart = startOfToday(session.org.timezone);
+  const [store, totalStoreOrders, orderValue, todayAgg] = await Promise.all([
     db.store.findUnique({
       where: { orgId: session.org.id },
       select: {
@@ -33,7 +35,7 @@ export default async function DashboardPage() {
         _count: {
           select: {
             orders: { where: { status: { in: ["PENDING", "SENT_TO_WHATSAPP"] } } },
-            products: { where: { isAvailable: true } },
+            products: { where: { isAvailable: true, OR: [{ stock: null }, { stock: { gt: 0 } }] } },
           },
         },
       },
@@ -43,15 +45,22 @@ export default async function DashboardPage() {
       where: { store: { orgId: session.org.id }, status: { not: "CANCELLED" } },
       _sum: { totalAmount: true },
     }),
+    db.storeOrder.aggregate({
+      where: { store: { orgId: session.org.id }, status: { not: "CANCELLED" }, createdAt: { gte: todayStart } },
+      _sum: { totalAmount: true },
+      _count: { _all: true },
+    }),
   ]);
 
   const pendingOrders = store?._count.orders ?? 0;
   const currency = store?.currency ?? session.org.currency;
+  const todayCount = todayAgg._count._all;
   const stats = [
+    { label: "Today's Sales", value: formatPrice(todayAgg._sum.totalAmount ?? 0, currency), hint: `${todayCount} ${todayCount === 1 ? "order" : "orders"} today`, href: "/app/store" },
     { label: "Pending Orders", value: pendingOrders.toLocaleString("en-IN"), hint: pendingOrders > 0 ? "Needs confirmation" : "All caught up", href: "/app/store" },
     { label: "Total Orders", value: totalStoreOrders.toLocaleString("en-IN"), hint: "WhatsApp storefront", href: "/app/store" },
     { label: "Order Value", value: formatPrice(orderValue._sum.totalAmount ?? 0, currency), hint: "Excludes cancelled", href: "/app/store" },
-    { label: "Live Products", value: (store?._count.products ?? 0).toLocaleString("en-IN"), hint: store?.upiId ? "UPI Ready" : "Add UPI ID", href: "/app/store" },
+    { label: "Live Products", value: (store?._count.products ?? 0).toLocaleString("en-IN"), hint: store?.currency === "INR" ? (store.upiId ? "UPI Ready" : "Add UPI ID") : "Catalog live", href: "/app/store" },
   ];
 
   const shopChecklist = [
@@ -78,9 +87,9 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="group">
+          <Link key={s.label} href={s.href} className="group min-w-0">
             <Card className="h-full transition-colors group-hover:border-primary/50">
               <CardHeader className="pb-2">
                 <CardDescription>{s.label}</CardDescription>

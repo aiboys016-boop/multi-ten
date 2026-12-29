@@ -22,7 +22,8 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps<"/
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const status = typeof sp.status === "string" && (STATUSES as readonly string[]).includes(sp.status) ? sp.status : "";
-  const page = Math.max(1, Number(sp.page) || 1);
+  const rawPage = Math.floor(Number(sp.page));
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.min(rawPage, 10000) : 1;
 
   const where: Prisma.OrganizationWhereInput = {
     ...(q ? { OR: [{ name: { contains: q, ...insensitive() } }, { slug: { contains: q, ...insensitive() } }, { memberships: { some: { user: { email: { contains: q, ...insensitive() } } } } }] } : {}),

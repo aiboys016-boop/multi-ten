@@ -8,11 +8,14 @@ import { SiteHeader } from "@/components/site-header";
 import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import { getBazaarDirectory, safeJsonLd } from "@/lib/store/directory";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref } from "@/lib/store/format";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ category: string }> };
+type Props = {
+  params: Promise<{ category: string }>;
+  searchParams: Promise<{ city?: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { category } = await params;
@@ -22,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   ]);
   const cat = dir.categories.find((c) => c.slug === category);
   if (!cat) return {};
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   return {
     title: `${cat.name} — Local Shops & Products`,
@@ -39,19 +42,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function BazaarCategoryPage({ params }: Props) {
-  const { category } = await params;
-  const [brand, dir] = await Promise.all([
+export default async function BazaarCategoryPage({ params, searchParams }: Props) {
+  const [{ category }, sp, brand, dir] = await Promise.all([
+    params,
+    searchParams,
     getBranding().catch(() => null),
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
   ]);
   const cat = dir.categories.find((c) => c.slug === category);
   if (!cat) notFound();
 
-  const appName = brand?.appName ?? "DigiDukaan";
+  const cityFilter = typeof sp.city === "string" && sp.city.trim() && sp.city.toUpperCase() !== "ALL" ? sp.city.trim() : "";
+  const cityLower = cityFilter.toLowerCase();
+  const appName = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
-  const catProducts = dir.products.filter((p) => p.categorySlug === cat.slug);
-  const catStores = dir.stores.filter((s) => s.categories.some((c) => c.slug === cat.slug));
+  const catStores = dir.stores.filter(
+    (s) => s.categories.some((c) => c.slug === cat.slug) && (!cityLower || (s.city ?? "").toLowerCase() === cityLower),
+  );
+  const storeSlugs = new Set(catStores.map((s) => s.slug));
+  const catProducts = dir.products.filter(
+    (p) => p.categorySlug === cat.slug && (!cityLower || storeSlugs.has(p.storeSlug)),
+  );
+  const siblingsByStore = new Map<string, { id: string; name: string }[]>();
+  for (const p of dir.products) {
+    const arr = siblingsByStore.get(p.storeSlug);
+    if (arr) arr.push({ id: p.id, name: p.name });
+    else siblingsByStore.set(p.storeSlug, [{ id: p.id, name: p.name }]);
+  }
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -75,7 +92,7 @@ export default async function BazaarCategoryPage({ params }: Props) {
             "@type": "ListItem",
             position: idx + 1,
             name: p.name,
-            url: `${baseUrl}/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}`,
+            url: `${baseUrl}${productHref(p.storeSlug, { id: p.id, name: p.name }, siblingsByStore.get(p.storeSlug))}`,
           })),
         },
       },
@@ -140,7 +157,7 @@ export default async function BazaarCategoryPage({ params }: Props) {
               return (
                 <Link
                   key={p.id}
-                  href={`/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}`}
+                  href={productHref(p.storeSlug, { id: p.id, name: p.name }, siblingsByStore.get(p.storeSlug))}
                   className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5"
                 >
                   <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">

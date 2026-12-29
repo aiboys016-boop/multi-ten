@@ -35,12 +35,16 @@ export const POST = route(async (req) => {
   }
 
   const baseSlug = toSlug(name).slice(0, 60);
-  const collision = existingCats.find((c) => c.slug === baseSlug);
+  const existingSameParent = existingCats.find((c) => c.slug === baseSlug && c.parentId === parentId);
   const parentSlug = parentId ? existingCats.find((c) => c.id === parentId)?.slug : null;
-  const slug =
-    collision && collision.parentId !== parentId && parentSlug
+  const candidateSlug =
+    !existingSameParent && existingCats.some((c) => c.slug === baseSlug) && parentSlug
       ? `${parentSlug}-${baseSlug}`.slice(0, 60)
       : baseSlug;
+  const slugConflict = existingCats.find((c) => c.slug === candidateSlug && c.parentId !== parentId);
+  const slug = slugConflict
+    ? `${candidateSlug.slice(0, 52)}-${Math.random().toString(36).slice(2, 8)}`
+    : candidateSlug;
 
   const category = await db.storeCategory.upsert({
     where: { storeId_slug: { storeId: store.id, slug } },

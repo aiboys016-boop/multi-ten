@@ -14,7 +14,7 @@ export function ManageShopButton({ orgId }: { orgId: string }) {
     const res = await apiFetch<{ redirect: string }>(`/api/admin/workspaces/${orgId}/impersonate`, { body: {} });
     setBusy(false);
     if (!res.ok) return toast.error(res.error);
-    window.location.assign("/app/store");
+    window.location.assign(res.data?.redirect || "/app/store");
   }
 
   return (

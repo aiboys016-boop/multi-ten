@@ -90,7 +90,7 @@ export function AppShell({ brand, user, org, role, orgs, badges, notice, childre
     if (orgId === org.id) return;
     const res = await apiFetch("/api/orgs/switch", { body: { orgId } });
     if (!res.ok) return void toast.error(res.error ?? "Could not switch workspace.");
-    router.refresh();
+    window.location.reload();
   }
 
   const orgSwitcher = (

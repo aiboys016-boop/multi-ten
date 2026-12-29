@@ -12,6 +12,7 @@ export default async function StorePage({ searchParams }: PageProps<"/app/store"
 
   return (
     <StoreDashboard
+      key={session.org.id}
       initialStore={store ? JSON.parse(JSON.stringify(store)) : null}
       orgName={session.org.name}
       orgSlug={session.org.slug}

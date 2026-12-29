@@ -34,7 +34,7 @@
     "createAccount": "Create account",
     "creatingAccount": "Creating account…",
     "registerTitle": "Create your account",
-    "registerSubtitle": "Start managing your WhatsApp conversations in minutes.",
+    "registerSubtitle": "Launch your shop website and take WhatsApp orders in minutes.",
     "passwordHint": "At least {min} characters.",
     "forgotTitle": "Forgot your password?",
     "forgotSubtitle": "Enter your email and we'll send you a link to reset it.",
@@ -2045,7 +2045,7 @@
       "admin": "Admin",
       "done": "Done"
     },
-    "welcome": "Install DigiDukaan {version}",
+    "welcome": "Install Dukzy {version}",
     "welcomeText": "This takes about two minutes. First, a quick check of your server.",
     "req": {
       "node": "Node.js 20.9 or newer",

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
-  const name = brand?.appName ?? "DigiDukaan";
+  const name = brand?.appName ?? "Dukzy";
   return {
     title: "Terms of Service",
     description: `Terms governing merchant storefronts, WhatsApp orders, and buyer use on ${name}.`,
@@ -27,7 +27,7 @@ export default async function TermsPage() {
     getSession().catch(() => null),
   ]);
   const hi = locale === "hi";
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   const supportEmail = brand?.supportEmail?.trim() || null;
 
   const sections = [

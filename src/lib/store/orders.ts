@@ -5,7 +5,8 @@ import { UserInputError } from "@/lib/errors";
 import { publish } from "@/lib/realtime";
 import { getStoreFeatures, giftFeeForStore } from "@/lib/settings";
 import { computeCouponDiscount, normalizeCouponCode } from "./coupon";
-import { formatPrice } from "./format";
+import { formatPrice, productHref } from "./format";
+import { env } from "@/lib/env";
 import { isIndianNumber, storePhone, type OrderInput, type OrderIssue } from "./schema";
 
 /** The race for the last packet: the stock was there at the check and gone at the write */
@@ -85,15 +86,18 @@ export async function placeOrder(store: { id: string; orgId: string; slug: strin
   let order;
   try {
     order = await db.$transaction(async (tx) => {
-    for (const [productId, quantity] of wanted) {
+    const sortedWanted = [...wanted.entries()].sort(([a], [b]) => a.localeCompare(b));
+    for (const [productId, quantity] of sortedWanted) {
       if (byId.get(productId)!.stock === null) continue;
       const taken = await tx.storeProduct.updateMany({
-        where: { id: productId, storeId: store.id, stock: { gte: quantity } },
+        where: { id: productId, storeId: store.id, isAvailable: true, stock: { gte: quantity } },
         data: { stock: { decrement: quantity } },
       });
       if (taken.count === 0) {
-        const now = await tx.storeProduct.findUnique({ where: { id: productId }, select: { stock: true } });
-        throw new StockShort(productId, now?.stock ?? 0);
+        const now = await tx.storeProduct.findUnique({ where: { id: productId }, select: { stock: true, isAvailable: true } });
+        if (!now || !now.isAvailable) throw new StockShort(productId, 0);
+        if (now.stock === null) continue; // switched to unlimited mid-checkout
+        throw new StockShort(productId, now.stock);
       }
     }
     const { lastOrderNumber } = await tx.store.update({ where: { id: store.id }, data: { lastOrderNumber: { increment: 1 } }, select: { lastOrderNumber: true } });
@@ -126,7 +130,12 @@ export async function placeOrder(store: { id: string; orgId: string; slug: strin
   const safeName = oneLine(input.customerName);
   const safeGiftMessage = oneLine(giftMessage);
   const safeNote = oneLine(input.customerNote ?? "");
+  const heroItem = items[0];
+  const baseUrl = env().APP_URL.replace(/\/$/, "");
+  // Putting the hero clean-slug link first makes WhatsApp auto-render the JPEG photo preview card
+  const heroUrl = heroItem ? `${baseUrl}${productHref(store.slug, { id: heroItem.productId, name: heroItem.productName })}` : "";
   const lines = [
+    ...(heroUrl ? [heroUrl, ""] : []),
     t("message.hello", { shop: store.name, number: order.orderNumber }),
     "",
     ...items.map((i, n) => `${n + 1}. ${i.productName}${i.variant ? ` (${i.variant})` : ""} × ${i.quantity} = ${formatPrice(i.price * i.quantity, store.currency)}`),

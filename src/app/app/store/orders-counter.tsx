@@ -119,7 +119,16 @@ export function OrdersCounter({ orders, orderCount, shop, price, onMove, onPay, 
                           );
                         })()}
                         {(p === "new" || p === "confirmed") && (
-                          <button type="button" disabled={moving === o.id} onClick={() => move(o, "CANCELLED")} className="mt-1 h-9 text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline">{t("cantDo")}</button>
+                          <button
+                            type="button"
+                            disabled={moving === o.id}
+                            onClick={() => {
+                              if (window.confirm(`Cancel order #${o.orderNumber}? Cancelled orders cannot be reopened.`)) move(o, "CANCELLED");
+                            }}
+                            className="mt-1 h-9 text-sm text-muted-foreground underline-offset-4 hover:text-destructive hover:underline"
+                          >
+                            {t("cantDo")}
+                          </button>
                         )}
                         {p === "cancelled" && (
                           <p className="mt-2 text-xs font-medium text-muted-foreground">Cancelled (stock restored)</p>

@@ -49,7 +49,7 @@ export const POST = route(async (req) => {
 
   const ids = [...new Set(input.items.map((i) => i.productId))];
   const products = await db.storeProduct.findMany({
-    where: { id: { in: ids }, storeId: store.id },
+    where: { id: { in: ids }, storeId: store.id, isAvailable: true },
     select: { id: true, name: true, price: true, variants: true, stock: true },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -80,11 +80,12 @@ export const POST = route(async (req) => {
   let order;
   try {
     order = await db.$transaction(async (tx) => {
-      for (const [productId, quantity] of wanted) {
+      const sortedWanted = [...wanted.entries()].sort(([a], [b]) => a.localeCompare(b));
+      for (const [productId, quantity] of sortedWanted) {
         const prod = byId.get(productId)!;
         if (prod.stock === null) continue;
         const taken = await tx.storeProduct.updateMany({
-          where: { id: productId, storeId: store.id, stock: { gte: quantity } },
+          where: { id: productId, storeId: store.id, isAvailable: true, stock: { gte: quantity } },
           data: { stock: { decrement: quantity } },
         });
         if (taken.count === 0) {
@@ -131,12 +132,11 @@ export const POST = route(async (req) => {
 
 export const PATCH = route(async (req) => {
   const session = await requireApiOrg("AGENT");
-  const store = await db.store.findUnique({ where: { orgId: session.org.id }, select: { id: true } });
+  const store = await db.store.findUnique({ where: { orgId: session.org.id }, select: { id: true, slug: true } });
   if (!store) throw new ApiError(404, "Store not found");
   const { id, status, payment } = await parseBody(req, patchSchema);
   const existing = await db.storeOrder.findFirst({ where: { id, storeId: store.id }, select: { id: true, status: true } });
   if (!existing) throw new ApiError(404, "Order not found");
-  // Prevent re-opening cancelled orders (which would inflate counted stock on repeated cancel cycles)
   if (existing.status === "CANCELLED" && status && status !== "CANCELLED") {
     throw new ApiError(409, "Cancelled orders cannot be reopened.");
   }
@@ -151,21 +151,20 @@ export const PATCH = route(async (req) => {
         const rows = await tx.storeOrderItem.findMany({ where: { orderId: existing.id, productId: { not: null } }, select: { productId: true, quantity: true } });
         const back = new Map<string, number>();
         for (const r of rows) back.set(r.productId!, (back.get(r.productId!) ?? 0) + r.quantity);
-        for (const [productId, quantity] of back) {
+        for (const [productId, quantity] of [...back.entries()].sort(([a], [b]) => a.localeCompare(b))) {
           await tx.storeProduct.updateMany({ where: { id: productId, storeId: store.id, stock: { not: null } }, data: { stock: { increment: quantity } } });
         }
-      } else if (payment !== undefined) {
-        await tx.storeOrder.updateMany({ where: { id: existing.id, storeId: store.id }, data: { payment } });
       }
       return tx.storeOrder.findFirstOrThrow({ where: { id: existing.id, storeId: store.id }, include: orderInclude });
     }
-    return tx.storeOrder.update({
-      where: { id: existing.id },
+    const updated = await tx.storeOrder.updateMany({
+      where: { id: existing.id, storeId: store.id, status: { not: "CANCELLED" } },
       data: { ...(status !== undefined ? { status } : {}), ...(payment !== undefined ? { payment } : {}) },
-      include: orderInclude,
     });
+    if (!updated.count) throw new ApiError(409, "Cancelled orders cannot be modified.");
+    return tx.storeOrder.findFirstOrThrow({ where: { id: existing.id, storeId: store.id }, include: orderInclude });
   });
-  // The counter, the inbox and the contact page all show this order
+  if (status === "CANCELLED") await refreshPublicStore(store.slug);
   await publish(`org:${session.org.id}`, "store.order_moved", { orderNumber: order.orderNumber, status: order.status, payment: order.payment }).catch(() => {});
   return NextResponse.json({ order });
 });

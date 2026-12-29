@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Package } from "lucide-react";
 import type { BazaarProduct } from "@/lib/store/directory";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref } from "@/lib/store/format";
 
 /** Clean real-photo catalog row — zero tinted overlays or floating clutter */
 export function DealsStrip({
@@ -17,8 +17,8 @@ export function DealsStrip({
   const href = city !== "ALL" ? `/bazaar?deal=1&city=${encodeURIComponent(city)}` : "/bazaar?deal=1";
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-      <div className="mb-8 flex items-end justify-between gap-4 border-b border-border pb-4">
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+      <div data-reveal-head className="mb-6 flex items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a6f3f]">
             {hi ? "लाइव स्टॉक" : "Live Catalog"}
@@ -31,26 +31,23 @@ export function DealsStrip({
           {hi ? "सब देखें" : "View all"} <ArrowRight className="size-3.5" />
         </Link>
       </div>
+      <div data-reveal-rule className="mb-7 h-px w-full origin-left bg-border" />
 
-      <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+      <div data-reveal-group className="-mx-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-4">
         {products.slice(0, 8).map((p) => {
           const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
           const low = p.stock !== null && p.stock > 0 && p.stock <= 5;
           return (
             <Link
               key={p.id}
-              href={`/store/${p.storeSlug}/item/${p.id}`}
+              data-reveal-item
+              href={productHref(p.storeSlug, { id: p.id, name: p.name })}
               className="group card-lift flex w-[68vw] max-w-[235px] shrink-0 snap-start flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5 sm:w-auto sm:max-w-none"
             >
-              <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
+              <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
                 {p.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered product photo
-                  <img
-                    src={p.image}
-                    alt={p.name}
-                    loading="lazy"
-                    className="img-zoom h-full w-full object-cover"
-                  />
+                  // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered full-bleed product photo
+                  <img src={p.image} alt={p.name} loading="lazy" className="img-zoom h-full w-full object-cover object-center" />
                 ) : (
                   <div className="flex h-full items-center justify-center text-stone-400">
                     <Package className="size-8" />

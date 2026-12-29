@@ -6,7 +6,7 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { Signboard } from "@/components/store/signboard";
 import { shopTranslator } from "@/i18n/shop";
 import { env } from "@/lib/env";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref, whatsappOgImage } from "@/lib/store/format";
 import { safeJsonLd } from "@/lib/store/directory";
 import { getPublicStore } from "@/lib/store/public";
 import { DEMO_STORE_PHONE } from "@/lib/store/schema";
@@ -24,14 +24,16 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const product = store.open ? store.products.find((x) => x.id === p) : undefined;
   const title = product ? `${product.name}, ${formatPrice(product.price, store.currency)}` : store.name;
   const description = product ? product.description || t("orderFrom", { shop: store.name }) : store.description || t("browse", { shop: store.name });
-  const image = product?.images[0] || store.logoUrl || store.products.find((x) => x.images[0])?.images[0];
+  const rawImage = product?.images[0] || store.logoUrl || store.products.find((x) => x.images[0])?.images[0];
+  const ogImage = whatsappOgImage(rawImage);
+  const canonicalPath = product ? productHref(store.slug, product, store.products) : `/store/${store.slug}`;
   return {
     metadataBase: new URL(env().APP_URL),
     title: { absolute: product ? `${title} · ${store.name}` : store.name },
     description,
-    alternates: { canonical: product ? `/store/${store.slug}/item/${encodeURIComponent(product.id)}` : `/store/${store.slug}` },
-    openGraph: { title, description, siteName: store.name, type: "website", ...(image ? { images: [image] } : {}) },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
+    alternates: { canonical: canonicalPath },
+    openGraph: { title, description, siteName: store.name, type: "website", ...(ogImage ? { images: [{ url: ogImage, width: 1200, height: 1200, type: "image/jpeg", alt: product?.name ?? store.name }] } : {}) },
+    twitter: { card: ogImage ? "summary_large_image" : "summary", title, description, ...(ogImage ? { images: [ogImage] } : {}) },
   };
 }
 
@@ -83,7 +85,7 @@ export default async function PublicStorePage({ params }: Props) {
       name: `${store.name} catalog`,
       itemListElement: store.products.slice(0, 25).map((p) => ({
         "@type": "Offer",
-        url: `${baseUrl}/store/${store.slug}/item/${encodeURIComponent(p.id)}`,
+        url: `${baseUrl}${productHref(store.slug, p, store.products)}`,
         price: p.price,
         priceCurrency: store.currency,
         itemCondition: "https://schema.org/NewCondition",

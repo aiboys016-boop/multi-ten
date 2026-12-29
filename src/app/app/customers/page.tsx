@@ -145,7 +145,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
+        <Card className="min-w-0">
           <CardHeader className="pb-2">
             <CardDescription>{capped ? "Buyers (latest 500 orders)" : "Total Buyers"}</CardDescription>
             <CardTitle className="text-2xl tabular-nums">{allBuyers.length.toLocaleString("en-IN")}</CardTitle>
@@ -179,7 +179,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         )}
       </form>
 
-      <Card className="py-0">
+      <Card className="min-w-0 py-0">
         <CardContent className="relative overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>

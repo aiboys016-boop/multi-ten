@@ -23,7 +23,7 @@ import { toast } from "sonner";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { descendantCategoryIds } from "@/lib/store/categories";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref } from "@/lib/store/format";
 import type { PublicStore } from "@/lib/store/public";
 import { boardVars } from "@/lib/store/theme";
 import { cn } from "@/lib/utils";
@@ -146,7 +146,7 @@ export function Storefront({ store }: { store: PublicStore }) {
   const showSectioned = !category && !query.trim() && categorySections.length >= 2 && store.products.length >= 8;
 
   async function share(p?: StoreProduct) {
-    const url = `${window.location.origin}/store/${store.slug}${p ? `/item/${p.id}` : ""}`;
+    const url = `${window.location.origin}${p ? productHref(store.slug, p, store.products) : `/store/${store.slug}`}`;
     const text = p ? t("shareProductText", { name: p.name, price: price(p.price), shop: store.name }) : t("shareText", { shop: store.name });
     if (navigator.share) return void navigator.share({ title: p?.name ?? store.name, text, url }).catch(() => {});
     await navigator.clipboard.writeText(url).then(() => toast.success(t("linkCopied")), () => toast.error(t("linkFailed")));
@@ -212,7 +212,7 @@ export function Storefront({ store }: { store: PublicStore }) {
         className="group reveal card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white p-2 sm:rounded-[1.4rem] sm:p-3"
         style={{ animationDelay: `${Math.min(idx, 7) * 40}ms` }}
       >
-        <Link href={`/store/${store.slug}/item/${p.id}`} className="relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#f3ede3] sm:rounded-2xl">
+        <Link href={productHref(store.slug, p, store.products)} className="relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#f3ede3] sm:rounded-2xl">
           {p.images[0] ? (
             // eslint-disable-next-line @next/next/no-img-element -- merchant photos from any host
             <img src={p.images[0]} alt={p.name} loading={idx < 4 ? "eager" : "lazy"} data-photo className="img-zoom h-full w-full object-cover" />
@@ -232,7 +232,7 @@ export function Storefront({ store }: { store: PublicStore }) {
         </Link>
 
         <div className="flex flex-1 flex-col px-1 pt-2.5 pb-0.5 sm:px-1.5 sm:pt-3.5 sm:pb-1">
-          <Link href={`/store/${store.slug}/item/${p.id}`} className="line-clamp-2 font-serif text-[14px] leading-snug text-[#0c0a09] transition-colors group-hover:text-[#8a6f3f] sm:text-[17px]">
+          <Link href={productHref(store.slug, p, store.products)} className="line-clamp-2 font-serif text-[14px] leading-snug text-[#0c0a09] transition-colors group-hover:text-[#8a6f3f] sm:text-[17px]">
             {p.name}
           </Link>
           <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed font-light text-stone-500 sm:text-xs">
@@ -264,7 +264,7 @@ export function Storefront({ store }: { store: PublicStore }) {
               </button>
             ) : (
               <Link
-                href={`/store/${store.slug}/item/${p.id}`}
+                href={productHref(store.slug, p, store.products)}
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#0c0a09] bg-white px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0c0a09] transition-colors hover:bg-[#0c0a09] hover:text-[#fafaf9] sm:h-9 sm:px-3.5 sm:tracking-[0.14em]"
               >
                 {count > 0 ? `Select (${count})` : "Select"}
@@ -361,12 +361,14 @@ export function Storefront({ store }: { store: PublicStore }) {
               />
             )}
             <div className="min-w-0 flex-1 pt-0.5 sm:pt-0">
-              <div className="inline-flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f]">
-                <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
-                <span>{store.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}</span>
-                {store.city && <span>· {store.city}</span>}
-                {store.takesUpi && <span>· UPI Ready</span>}
-              </div>
+              {(store.city || store.businessType === "BOUTIQUE" || store.takesUpi) && (
+                <div className="inline-flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f]">
+                  <span className="size-1.5 rounded-full bg-[#b49b67]" aria-hidden />
+                  {store.businessType === "BOUTIQUE" && <span>Boutique</span>}
+                  {store.city && <span>{store.businessType === "BOUTIQUE" ? `· ${store.city}` : store.city}</span>}
+                  {store.takesUpi && <span>{(store.city || store.businessType === "BOUTIQUE") ? "· UPI Ready" : "UPI Ready"}</span>}
+                </div>
+              )}
               <h1 className="mt-0.5 truncate font-serif text-2xl leading-tight font-normal tracking-[-0.02em] text-[#0c0a09] sm:text-3xl">
                 {store.name}
               </h1>
@@ -588,7 +590,7 @@ export function Storefront({ store }: { store: PublicStore }) {
             <p className="text-[11px] tracking-wider text-stone-500">
               © {new Date().getFullYear()} {store.name}{store.city ? ` · ${store.city}` : ""} ·{" "}
               <Link href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="text-[#d8c49a] hover:underline">
-                Powered by DigiDukaan
+                Powered by Dukzy
               </Link>
             </p>
           </div>

@@ -215,8 +215,19 @@ export async function fulfilPayment(paymentId: string, paid: { gatewayPaymentId?
   const done = await db.$transaction(async (tx) => {
     const claimed = await tx.payment.updateMany({ where: { id: paymentId, status: { in: ["PENDING", "REVIEW"] } }, data: { status: "SUCCEEDED", gatewayPaymentId: paid.gatewayPaymentId ?? undefined, error: null } });
     if (!claimed.count) return null;
-    await tx.invoice.update({ where: { id: inv.id }, data: { status: "PAID", paidAt: now } });
-    if (inv.couponCode) await tx.coupon.updateMany({ where: { code: inv.couponCode }, data: { redemptions: { increment: 1 } } });
+    const invUpdated = await tx.invoice.updateMany({ where: { id: inv.id, status: "OPEN" }, data: { status: "PAID", paidAt: now } });
+    if (!invUpdated.count) return null;
+    if (inv.couponCode) {
+      const coupon = await tx.coupon.findUnique({ where: { code: inv.couponCode }, select: { maxRedemptions: true } });
+      if (coupon) {
+        await tx.coupon.updateMany({
+          where: coupon.maxRedemptions === null
+            ? { code: inv.couponCode }
+            : { code: inv.couponCode, redemptions: { lt: coupon.maxRedemptions } },
+          data: { redemptions: { increment: 1 } },
+        });
+      }
+    }
     if (!inv.planId) return { periodEnd: null };
     const plan = await tx.plan.findUniqueOrThrow({ where: { id: inv.planId } });
     const interval = (inv.interval ?? "MONTHLY") as Interval;

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
-  const name = brand?.appName ?? "DigiDukaan";
+  const name = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   return {
     title: "About Us",
@@ -37,7 +37,7 @@ export default async function AboutPage() {
     getSession().catch(() => null),
   ]);
   const hi = locale === "hi";
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   const operatorName = billing?.sellerName?.trim() || null;
   const operatorAddress = billing?.sellerAddress?.trim() || null;

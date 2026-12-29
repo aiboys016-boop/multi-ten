@@ -182,11 +182,13 @@ export function ShopSetup({ store, defaults, products, price, canEdit, onSave }:
               </>
             )}
             <div className="relative">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white/90 px-2.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">
-                <span className="size-1 rounded-full bg-[#b49b67]" aria-hidden />
-                {form.businessType === "BOUTIQUE" ? "Boutique Atelier" : "Official Store"}
-                {form.city ? ` · ${form.city}` : ""}
-              </span>
+              {(form.city || form.businessType === "BOUTIQUE") && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-white/90 px-2.5 py-0.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">
+                  <span className="size-1 rounded-full bg-[#b49b67]" aria-hidden />
+                  {form.businessType === "BOUTIQUE" ? "Boutique" : ""}
+                  {form.city ? (form.businessType === "BOUTIQUE" ? ` · ${form.city}` : form.city) : ""}
+                </span>
+              )}
               <p className="mt-2 font-serif text-xl leading-tight font-normal text-[#0c0a09]">
                 {form.name.trim() || t("yourShop")}
               </p>

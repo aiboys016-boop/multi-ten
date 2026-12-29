@@ -3,9 +3,9 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/billing/money";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getBilling } from "@/lib/settings";
-import { getWorkerStatus } from "@/lib/worker-status";
 import { cn } from "@/lib/utils";
 import { daysAgo } from "@/lib/time";
 import { ManageShopButton } from "./manage-shop-button";
@@ -13,19 +13,19 @@ import { ManageShopButton } from "./manage-shop-button";
 export const metadata: Metadata = { title: "Admin" };
 
 export default async function AdminOverviewPage() {
+  await requireSuperAdmin();
   const t = await getTranslations("admin");
   const since = daysAgo(30);
-  const [users, verified, orgs, newUsers, worker, billing, active, trials, revenue, toReview, stores] = await Promise.all([
+  const [users, verified, orgs, newUsers, billing, active, trials, revenue, toReview, stores, totalStores] = await Promise.all([
     db.user.count(),
     db.user.count({ where: { emailVerifiedAt: { not: null } } }),
     db.organization.count(),
     db.user.count({ where: { createdAt: { gte: since } } }),
-    getWorkerStatus(),
     getBilling(),
     db.subscription.count({ where: { status: "ACTIVE", plan: { OR: [{ priceMonthly: { gt: 0 } }, { priceYearly: { gt: 0 } }] } } }),
     db.subscription.count({ where: { status: "TRIALING" } }),
     db.invoice.groupBy({ by: ["currency"], where: { status: "PAID", paidAt: { gte: since } }, _sum: { total: true } }),
-    db.payment.count({ where: { status: "REVIEW" } }),
+    db.invoice.count({ where: { status: "OPEN", payments: { some: { status: "REVIEW" } } } }),
     db.store.findMany({
       orderBy: { createdAt: "desc" },
       take: 25,
@@ -40,6 +40,7 @@ export default async function AdminOverviewPage() {
         _count: { select: { products: true, orders: true } },
       },
     }),
+    db.store.count(),
   ]);
   const revenueText = revenue.length ? revenue.map((r) => formatMoney(r._sum.total ?? 0, r.currency)).join(" + ") : formatMoney(0, billing.currency);
   const stats = [
@@ -56,38 +57,24 @@ export default async function AdminOverviewPage() {
   ];
   return (
     <div className="grid gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("overview")}</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <span className={cn("size-2.5 rounded-full", worker.online ? "bg-primary" : "bg-destructive")} />
-            {t("workerTitle")}: {worker.online ? t("workerOnline") : t("workerOffline")}
-          </CardTitle>
-          <CardDescription>
-            {worker.lastSeen ? t("workerLastSeen", { time: worker.lastSeen.toLocaleString() }) : t("workerNeverSeen")}
-          </CardDescription>
-        </CardHeader>
-        {!worker.online && (
-          <CardContent className="text-sm text-muted-foreground">
-            {t("workerHint")} <code className="rounded bg-muted px-1.5 py-0.5">npm run worker</code>
-          </CardContent>
-        )}
-      </Card>
+      <h1 className="font-serif text-3xl font-normal tracking-tight">{t("overview")}</h1>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <Card key={s.label}>
+          <Card key={s.label} className="min-w-0">
             <CardHeader>
               <CardDescription>{s.label}</CardDescription>
-              <CardTitle className="text-3xl">{s.value}</CardTitle>
+              <CardTitle className="text-3xl tabular-nums">{s.value}</CardTitle>
             </CardHeader>
           </Card>
         ))}
       </div>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-4">
-          <div>
-            <CardTitle className="text-base">Live Shops ({stores.length})</CardTitle>
-            <CardDescription>Every storefront listed across cities</CardDescription>
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <CardTitle className="text-base">
+              {totalStores > stores.length ? `Latest ${stores.length} of ${totalStores} Shops` : `Shops (${totalStores})`}
+            </CardTitle>
+            <CardDescription>Open and closed storefronts across cities</CardDescription>
           </div>
           <Link href="/admin/workspaces" className="text-sm font-semibold text-primary hover:underline">
             All Workspaces →

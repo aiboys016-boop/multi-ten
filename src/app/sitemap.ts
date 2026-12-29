@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { env } from "@/lib/env";
 import { getBazaarDirectory } from "@/lib/store/directory";
+import { productHref } from "@/lib/store/format";
 import { categorySlug } from "@/lib/store/drive";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     ...products.slice(0, 5000).map((p) => ({
-      url: `${baseUrl}/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}`,
+      url: `${baseUrl}${productHref(p.storeSlug, { id: p.id, name: p.name }, products.filter((x) => x.storeSlug === p.storeSlug))}`,
       lastModified: now,
       changeFrequency: "weekly" as const,
       priority: 0.7,

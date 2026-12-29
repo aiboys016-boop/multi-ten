@@ -2,7 +2,7 @@ import { env } from "@/lib/env";
 import { getBranding } from "@/lib/settings";
 import { getBazaarDirectory } from "@/lib/store/directory";
 import { categorySlug } from "@/lib/store/drive";
-import { formatPrice } from "@/lib/store/format";
+import { formatPrice, productHref } from "@/lib/store/format";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export async function GET() {
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
   ]);
   const clean = (v: string) => v.replace(/[\r\n\[\]()]+/g, " ").trim();
-  const appName = clean(brand?.appName ?? "DigiDukaan");
+  const appName = clean(brand?.appName ?? "Dukzy");
 
   const lines: string[] = [
     `# ${appName}`,
@@ -54,7 +54,7 @@ export async function GET() {
     "",
     `## Featured Listings`,
     ...dir.products.slice(0, 30).map(
-      (p) => `- [${clean(p.name)}](${baseUrl}/store/${p.storeSlug}/item/${encodeURIComponent(p.id)}) — ${formatPrice(p.price, p.currency)} at ${clean(p.storeName)} (${clean(p.categoryName)})`,
+      (p) => `- [${clean(p.name)}](${baseUrl}${productHref(p.storeSlug, { id: p.id, name: p.name }, dir.products.filter((x) => x.storeSlug === p.storeSlug))}) — ${formatPrice(p.price, p.currency)} at ${clean(p.storeName)} (${clean(p.categoryName)})`,
     ),
     "",
   ];

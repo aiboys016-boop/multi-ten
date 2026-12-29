@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const brand = await getBranding().catch(() => null);
-  const name = brand?.appName ?? "DigiDukaan";
+  const name = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
   return {
     title: "Bazaar — Local Shops & Categories",
@@ -33,7 +33,7 @@ export default async function BazaarPage() {
     getBranding().catch(() => null),
     getBazaarDirectory().catch(() => ({ stores: [], products: [], categories: [], cities: [] })),
   ]);
-  const appName = brand?.appName ?? "DigiDukaan";
+  const appName = brand?.appName ?? "Dukzy";
   const baseUrl = env().APP_URL.replace(/\/$/, "");
 
   const jsonLd = {
