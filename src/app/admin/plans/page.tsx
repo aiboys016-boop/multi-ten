@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { readFeatures, readLimits } from "@/lib/billing/plans";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getBilling } from "@/lib/settings";
 import { PlansManager } from "./plans-manager";
@@ -7,6 +8,7 @@ import { PlansManager } from "./plans-manager";
 export const metadata: Metadata = { title: "Plans" };
 
 export default async function AdminPlansPage() {
+  await requireSuperAdmin();
   const [plans, billing, counts] = await Promise.all([
     db.plan.findMany({ orderBy: [{ sortOrder: "asc" }, { priceMonthly: "asc" }] }),
     getBilling(),

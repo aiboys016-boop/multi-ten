@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/native-select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { effectiveStatus } from "@/lib/billing/entitlements";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getBilling } from "@/lib/settings";
 import type { Prisma } from "@prisma/client";
@@ -18,6 +19,7 @@ const PAGE = 50;
 const STATUSES = ["TRIALING", "ACTIVE", "PAST_DUE", "EXPIRED", "suspended", "none"] as const;
 
 export default async function AdminWorkspacesPage({ searchParams }: PageProps<"/admin/workspaces">) {
+  await requireSuperAdmin();
   const t = await getTranslations("adminWorkspaces");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getBilling } from "@/lib/settings";
 import { CouponsManager } from "./coupons-manager";
@@ -6,6 +7,7 @@ import { CouponsManager } from "./coupons-manager";
 export const metadata: Metadata = { title: "Coupons" };
 
 export default async function AdminCouponsPage() {
+  await requireSuperAdmin();
   const [coupons, plans, billing] = await Promise.all([
     db.coupon.findMany({ orderBy: { createdAt: "desc" } }),
     db.plan.findMany({ orderBy: [{ sortOrder: "asc" }, { priceMonthly: "asc" }], select: { id: true, name: true } }),

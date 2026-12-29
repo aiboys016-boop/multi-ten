@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { effectiveStatus, usageAll } from "@/lib/billing/entitlements";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/billing/money";
 import { LIMIT_KEYS, UNLIMITED, readLimits } from "@/lib/billing/plans";
 import { db } from "@/lib/db";
@@ -15,6 +16,7 @@ import { WorkspaceActions } from "./workspace-actions";
 export const metadata: Metadata = { title: "Workspace" };
 
 export default async function AdminWorkspacePage({ params }: PageProps<"/admin/workspaces/[id]">) {
+  await requireSuperAdmin();
   const t = await getTranslations("adminWorkspaces");
   const { id } = await params;
   const org = await db.organization.findUnique({

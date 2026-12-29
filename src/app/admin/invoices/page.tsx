@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/billing/money";
+import { requireSuperAdmin } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { InvoiceActions } from "./invoice-actions";
@@ -18,6 +19,7 @@ const PAGE = 50;
 const FILTERS = ["review", "open", "paid", "void"] as const;
 
 export default async function AdminInvoicesPage({ searchParams }: PageProps<"/admin/invoices">) {
+  await requireSuperAdmin();
   const t = await getTranslations("adminInvoices");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
