@@ -24,7 +24,10 @@ export function startOfToday(timeZone = "Asia/Kolkata", now = new Date()): Date 
   return new Date(utcMidnight - offsetMs);
 }
 
-/** Everything the Store page of a workspace shows: the latest 100 orders, lifetime totals, and today's sales */
+/** Orders that count as real sales (excludes unconfirmed WhatsApp taps and cancelled orders). */
+export const CONFIRMED_ORDER_STATUSES = ["CONFIRMED", "COMPLETED"] as const;
+
+/** Everything the Store page of a workspace shows: the latest 100 orders, active order counts, and confirmed sales */
 export async function storeForDashboard(orgId: string, timeZone = "Asia/Kolkata") {
   const store = await db.store.findUnique({
     where: { orgId },
@@ -36,11 +39,12 @@ export async function storeForDashboard(orgId: string, timeZone = "Asia/Kolkata"
   });
   if (!store) return null;
   const todayStart = startOfToday(timeZone);
+  const confirmedWhere = { storeId: store.id, status: { in: [...CONFIRMED_ORDER_STATUSES] } };
   const [orderCount, value, todayCount, today] = await Promise.all([
-    db.storeOrder.count({ where: { storeId: store.id } }),
-    db.storeOrder.aggregate({ where: { storeId: store.id, status: { not: "CANCELLED" } }, _sum: { totalAmount: true } }),
-    db.storeOrder.count({ where: { storeId: store.id, status: { not: "CANCELLED" }, createdAt: { gte: todayStart } } }),
-    db.storeOrder.aggregate({ where: { storeId: store.id, status: { not: "CANCELLED" }, createdAt: { gte: todayStart } }, _sum: { totalAmount: true } }),
+    db.storeOrder.count({ where: { storeId: store.id, status: { not: "CANCELLED" } } }),
+    db.storeOrder.aggregate({ where: confirmedWhere, _sum: { totalAmount: true } }),
+    db.storeOrder.count({ where: { ...confirmedWhere, createdAt: { gte: todayStart } } }),
+    db.storeOrder.aggregate({ where: { ...confirmedWhere, createdAt: { gte: todayStart } }, _sum: { totalAmount: true } }),
   ]);
   return {
     ...store,

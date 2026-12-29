@@ -65,7 +65,7 @@ export default async function TermsPage() {
 
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <nav className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
+          <Link prefetch={false} href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
           <span className="mx-2 text-border">/</span>
           <strong className="text-primary">Terms of Service</strong>
         </nav>
@@ -83,8 +83,8 @@ export default async function TermsPage() {
         </div>
 
         <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
-          <Link href="/privacy" className="text-primary hover:underline">Privacy Policy →</Link>
-          <Link href="/contact" className="text-muted-foreground hover:text-foreground hover:underline">Contact Us →</Link>
+          <Link prefetch={false} href="/privacy" className="text-primary hover:underline">Privacy Policy →</Link>
+          <Link prefetch={false} href="/contact" className="text-muted-foreground hover:text-foreground hover:underline">Contact Us →</Link>
         </div>
       </main>
 

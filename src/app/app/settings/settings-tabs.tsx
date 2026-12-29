@@ -34,7 +34,7 @@ export function SettingsTabs({ isAdmin, billingEnabled }: { isAdmin: boolean; bi
   const renderTab = (tab: TabItem) => {
     const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
     return (
-      <Link
+      <Link prefetch={false}
         key={tab.href}
         href={tab.href}
         aria-current={active ? "page" : undefined}

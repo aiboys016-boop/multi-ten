@@ -212,10 +212,10 @@ export function Storefront({ store }: { store: PublicStore }) {
         className="group reveal card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white p-2 sm:rounded-[1.4rem] sm:p-3"
         style={{ animationDelay: `${Math.min(idx, 7) * 40}ms` }}
       >
-        <Link href={productHref(store.slug, p, store.products)} className="relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#f3ede3] sm:rounded-2xl">
+        <Link prefetch={false} href={productHref(store.slug, p, store.products)} className="relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-[#f3ede3] sm:rounded-2xl">
           {p.images[0] ? (
             // eslint-disable-next-line @next/next/no-img-element -- merchant photos from any host
-            <img src={p.images[0]} alt={p.name} loading={idx < 4 ? "eager" : "lazy"} data-photo className="img-zoom h-full w-full object-cover" />
+            <img src={p.images[0]} alt={p.name} loading={idx < 4 ? "eager" : "lazy"} fetchPriority={idx < 2 ? "high" : "auto"} decoding="async" data-photo className="img-zoom h-full w-full object-cover" />
           ) : (
             <span className="flex h-full items-center justify-center text-stone-400"><Package className="size-8" /></span>
           )}
@@ -232,7 +232,7 @@ export function Storefront({ store }: { store: PublicStore }) {
         </Link>
 
         <div className="flex flex-1 flex-col px-1 pt-2.5 pb-0.5 sm:px-1.5 sm:pt-3.5 sm:pb-1">
-          <Link href={productHref(store.slug, p, store.products)} className="line-clamp-2 font-serif text-[14px] leading-snug text-[#0c0a09] transition-colors group-hover:text-[#8a6f3f] sm:text-[17px]">
+          <Link prefetch={false} href={productHref(store.slug, p, store.products)} className="line-clamp-2 font-serif text-[14px] leading-snug text-[#0c0a09] transition-colors group-hover:text-[#8a6f3f] sm:text-[17px]">
             {p.name}
           </Link>
           <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed font-light text-stone-500 sm:text-xs">
@@ -263,7 +263,7 @@ export function Storefront({ store }: { store: PublicStore }) {
                 <Plus className="size-3.5" /> Add
               </button>
             ) : (
-              <Link
+              <Link prefetch={false}
                 href={productHref(store.slug, p, store.products)}
                 className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#0c0a09] bg-white px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0c0a09] transition-colors hover:bg-[#0c0a09] hover:text-[#fafaf9] sm:h-9 sm:px-3.5 sm:tracking-[0.14em]"
               >
@@ -344,7 +344,7 @@ export function Storefront({ store }: { store: PublicStore }) {
         {store.coverUrl && (
           <div className="relative h-36 w-full overflow-hidden bg-[#f3ede3] sm:h-52 lg:h-64">
             {/* eslint-disable-next-line @next/next/no-img-element -- store cover banner */}
-            <img src={store.coverUrl} alt={`${store.name} banner`} className="h-full w-full object-cover object-center" />
+            <img src={store.coverUrl} alt={`${store.name} banner`} loading="eager" fetchPriority="high" decoding="async" className="h-full w-full object-cover object-center" />
           </div>
         )}
         <div className="mx-auto flex max-w-6xl flex-col gap-3.5 px-4 pb-4 pt-3 sm:px-6 sm:pb-5 md:flex-row md:items-center md:justify-between md:gap-6">
@@ -563,7 +563,7 @@ export function Storefront({ store }: { store: PublicStore }) {
             <ul className="space-y-2.5 text-stone-400">
               <li><button type="button" onClick={copyShopLink} className="inline-flex items-center gap-1.5 hover:text-[#fafaf9]"><Copy className="size-3.5" /> Copy link</button></li>
               <li><button type="button" onClick={() => share()} className="inline-flex items-center gap-1.5 hover:text-[#fafaf9]"><Share2 className="size-3.5" /> Share store</button></li>
-              <li><Link href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="hover:text-[#fafaf9]">Local Bazaar</Link></li>
+              <li><Link prefetch={false} href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="hover:text-[#fafaf9]">Local Bazaar</Link></li>
             </ul>
           </div>
 
@@ -589,7 +589,7 @@ export function Storefront({ store }: { store: PublicStore }) {
             </div>
             <p className="text-[11px] tracking-wider text-stone-500">
               © {new Date().getFullYear()} {store.name}{store.city ? ` · ${store.city}` : ""} ·{" "}
-              <Link href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="text-[#d8c49a] hover:underline">
+              <Link prefetch={false} href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="text-[#d8c49a] hover:underline">
                 Powered by Dukzy
               </Link>
             </p>

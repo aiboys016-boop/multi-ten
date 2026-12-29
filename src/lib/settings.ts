@@ -1,3 +1,5 @@
+import { cache as reactCache } from "react";
+import { purgeEdgeCache, readEdgeCache, writeEdgeCache } from "./cf-cache";
 import { db } from "./db";
 import { decrypt, encrypt } from "./crypto";
 import type { Prisma } from "@prisma/client";
@@ -119,6 +121,11 @@ export const DEFAULT_BRANDING: BrandingSettings = {
   supportEmail: null,
 };
 
+// Only non-secret public settings enter Cloudflare's regional Cache API (`caches.default`)
+const EDGE_CACHE_KEYS = new Set<keyof SettingTypes>(["branding", "billing", "campaign", "storeFeatures"]);
+const EDGE_CACHE_TTL_S = 60;
+const settingEdgeKey = (key: keyof SettingTypes) => `settings/${key}`;
+
 // Short TTL: the worker is a separate process and won't see invalidations from the web app.
 // Kept on globalThis so every module instance in this process (pages, route handlers) shares it
 // and a save in one is immediately visible in the others.
@@ -132,9 +139,17 @@ function isEncrypted(v: unknown): v is { $enc: string } {
   return typeof v === "object" && v !== null && typeof (v as { $enc?: unknown }).$enc === "string";
 }
 
-export async function getSetting<K extends keyof SettingTypes>(key: K): Promise<SettingTypes[K] | null> {
+async function fetchSetting<K extends keyof SettingTypes>(key: K): Promise<SettingTypes[K] | null> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as SettingTypes[K] | null;
+
+  if (EDGE_CACHE_KEYS.has(key)) {
+    const edge = await readEdgeCache<{ value: SettingTypes[K] | null }>(settingEdgeKey(key));
+    if (edge && "value" in edge) {
+      cache.set(key, { value: edge.value, at: Date.now() });
+      return edge.value;
+    }
+  }
 
   const row = await db.setting.findUnique({ where: { key } });
   let value: SettingTypes[K] | null = null;
@@ -144,7 +159,15 @@ export async function getSetting<K extends keyof SettingTypes>(key: K): Promise<
     value = out as unknown as SettingTypes[K];
   }
   cache.set(key, { value, at: Date.now() });
+  if (EDGE_CACHE_KEYS.has(key)) await writeEdgeCache(settingEdgeKey(key), { value }, EDGE_CACHE_TTL_S);
   return value;
+}
+
+// Per-render dedupe so generateMetadata + RootLayout + page.tsx share one lookup on cold isolates
+const getSettingCached = reactCache((key: keyof SettingTypes) => fetchSetting(key));
+
+export async function getSetting<K extends keyof SettingTypes>(key: K): Promise<SettingTypes[K] | null> {
+  return (await getSettingCached(key)) as SettingTypes[K] | null;
 }
 
 export async function setSetting<K extends keyof SettingTypes>(key: K, value: SettingTypes[K]): Promise<void> {
@@ -158,6 +181,7 @@ export async function setSetting<K extends keyof SettingTypes>(key: K, value: Se
     update: { value: stored as Prisma.InputJsonValue },
   });
   cache.delete(key);
+  if (EDGE_CACHE_KEYS.has(key)) await purgeEdgeCache(settingEdgeKey(key));
 }
 
 export async function getBranding(): Promise<BrandingSettings> {

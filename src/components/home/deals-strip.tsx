@@ -27,7 +27,7 @@ export function DealsStrip({
             {hi ? "चर्चित सामान और ऑफ़र" : "Featured Pieces"}
           </h2>
         </div>
-        <Link href={href} className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground transition-colors hover:text-[#8a6f3f]">
+        <Link prefetch={false} href={href} className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground transition-colors hover:text-[#8a6f3f]">
           {hi ? "सब देखें" : "View all"} <ArrowRight className="size-3.5" />
         </Link>
       </div>
@@ -38,7 +38,7 @@ export function DealsStrip({
           const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
           const low = p.stock !== null && p.stock > 0 && p.stock <= 5;
           return (
-            <Link
+            <Link prefetch={false}
               key={p.id}
               data-reveal-item
               href={productHref(p.storeSlug, { id: p.id, name: p.name })}

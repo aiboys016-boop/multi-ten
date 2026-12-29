@@ -63,7 +63,7 @@ export function LoginForm({ demo }: { demo?: DemoLogin[] }) {
         <div className="grid gap-1.5">
           <Field id="password" type="password" label={t("password")} autoComplete="current-password" required />
           {!demo && (
-            <Link href="/forgot-password" className="justify-self-end text-xs text-muted-foreground hover:text-foreground">
+            <Link prefetch={false} href="/forgot-password" className="justify-self-end text-xs text-muted-foreground hover:text-foreground">
               {t("forgotPassword")}
             </Link>
           )}

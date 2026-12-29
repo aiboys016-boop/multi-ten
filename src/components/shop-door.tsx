@@ -10,10 +10,10 @@ export async function ShopDoor({ children, className }: { children: React.ReactN
   return (
     <main className="flex min-h-dvh flex-col bg-background">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="min-w-0 shrink-0">
+        <Link prefetch={false} href="/" className="min-w-0 shrink-0">
           <Brand appName={brand.appName} logoUrl={brand.logoUrl} className="text-base font-extrabold tracking-tight sm:text-lg" />
         </Link>
-        <Link href="/" className="inline-flex h-10 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+        <Link prefetch={false} href="/" className="inline-flex h-10 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
           <ArrowLeft className="size-4" /> Home
         </Link>
       </div>

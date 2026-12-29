@@ -82,7 +82,7 @@ export function PaySlip({ store, order, upi }: Props) {
           <div className="bg-white"><div className="slip-torn-bottom translate-y-[6px]" /></div>
         </div>
         <div className="mt-6 flex items-center justify-center gap-4">
-          <Link href={`/store/${store.slug}`} className="flex h-11 items-center px-2 text-base font-semibold underline-offset-4 hover:underline">{back}</Link>
+          <Link prefetch={false} href={`/store/${store.slug}`} className="flex h-11 items-center px-2 text-base font-semibold underline-offset-4 hover:underline">{back}</Link>
           <LanguageSwitch />
         </div>
       </main>

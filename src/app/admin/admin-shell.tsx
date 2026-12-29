@@ -24,7 +24,7 @@ export function AdminShell({ brand, user, badgeLabel, notice, children }: AdminS
       mobileTitle={`${brand.appName} · ${badgeLabel}`}
       notice={notice}
       headerActions={
-        <Link
+        <Link prefetch={false}
           href="/bazaar"
           className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground md:inline-flex"
         >
@@ -34,10 +34,10 @@ export function AdminShell({ brand, user, badgeLabel, notice, children }: AdminS
       nav={(onNavigate) => <AdminNav onNavigate={onNavigate} />}
       sidebarFooter={(onNavigate) => (
         <div className="grid gap-1 text-sm">
-          <Link href="/bazaar" onClick={onNavigate} className="flex items-center gap-2 rounded-md px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+          <Link prefetch={false} href="/bazaar" onClick={onNavigate} className="flex items-center gap-2 rounded-md px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
             <ExternalLink className="size-4" /> Public Bazaar
           </Link>
-          <Link href="/app/store" onClick={onNavigate} className="flex items-center gap-2 rounded-md px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+          <Link prefetch={false} href="/app/store" onClick={onNavigate} className="flex items-center gap-2 rounded-md px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
             <ArrowLeft className="size-4" /> Back to Seller App
           </Link>
         </div>

@@ -53,7 +53,7 @@ function SidebarNav({ role, badges, onNavigate }: { role: Role; badges?: Partial
               const Icon = item.icon;
               const count = item.badgeKey ? (badges?.[item.badgeKey] ?? 0) : 0;
               return (
-                <Link
+                <Link prefetch={false}
                   key={item.href}
                   href={item.href}
                   onClick={onNavigate}

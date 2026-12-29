@@ -204,7 +204,7 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
                   {campaign.subtitle && <p className="mt-0.5 line-clamp-1 text-xs text-stone-300">{campaign.subtitle}</p>}
                 </div>
               </div>
-              <Link
+              <Link prefetch={false}
                 href={campaign.ctaHref || "/bazaar"}
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#b49b67]/60 bg-white/10 px-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] transition-colors hover:bg-[#b49b67] hover:text-[#0c0a09]"
               >
@@ -234,14 +234,14 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
                   {hi ? "कैटेगरी" : "Shop by Category"}
                 </h2>
               </div>
-              <Link href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"} className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground transition-colors hover:text-[#8a6f3f]">
+              <Link prefetch={false} href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"} className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground transition-colors hover:text-[#8a6f3f]">
                 {hi ? "सभी देखें" : "All categories"} <ArrowRight className="size-3.5" />
               </Link>
             </div>
             <div data-reveal-rule className="mb-6 h-px w-full origin-left bg-border" />
             <div data-reveal-group className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0">
               {visibleCategories.slice(0, 10).map((cat) => (
-                <Link key={cat.slug} data-reveal-item href={city !== "ALL" ? `/bazaar/${cat.slug}?city=${encodeURIComponent(city)}` : `/bazaar/${cat.slug}`} className="group w-28 shrink-0 snap-start sm:w-auto">
+                <Link prefetch={false} key={cat.slug} data-reveal-item href={city !== "ALL" ? `/bazaar/${cat.slug}?city=${encodeURIComponent(city)}` : `/bazaar/${cat.slug}`} className="group w-28 shrink-0 snap-start sm:w-auto">
                   <div className="card-lift aspect-square w-full overflow-hidden rounded-2xl border border-border bg-[#f3ede3]">
                     {cat.image ? (
                       // eslint-disable-next-line @next/next/no-img-element -- clean category photo
@@ -287,7 +287,7 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
                     {hi ? "सभी शहर" : "All cities"}
                   </button>
                 )}
-                <Link
+                <Link prefetch={false}
                   href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"}
                   className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground transition-colors hover:text-[#8a6f3f]"
                 >
@@ -369,7 +369,7 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
                   {hi ? "लाइव लिंक:" : "Explore live:"}
                 </span>
                 {visibleStores.slice(0, 4).map((shop) => (
-                  <Link
+                  <Link prefetch={false}
                     key={shop.id}
                     href={`/store/${shop.slug}`}
                     className="group inline-flex items-center gap-1.5 rounded-full border border-border bg-[#faf7f0] px-3.5 py-1.5 text-xs font-medium text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:bg-white hover:text-[#8a6f3f]"
@@ -400,7 +400,7 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
                     : "No app installs, no platform markup. Browse live stock, send your order on WhatsApp, and pay the shop directly via UPI or cash."}
                 </p>
               </div>
-              <Link
+              <Link prefetch={false}
                 href={city !== "ALL" ? `/bazaar?city=${encodeURIComponent(city)}` : "/bazaar"}
                 className="mt-6 inline-flex h-11 w-fit items-center gap-2 rounded-full border border-[#d6cec2] bg-[#faf7f0] px-5 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:bg-white hover:text-[#8a6f3f]"
               >
@@ -441,7 +441,7 @@ export function HomeClient({ appName, logoUrl, supportEmail = null, displayHost,
                 </div>
 
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link
+                  <Link prefetch={false}
                     href="/sell"
                     className="inline-flex h-11 items-center gap-2 rounded-full bg-[#b49b67] px-6 text-[11px] font-bold uppercase tracking-[0.2em] text-[#0c0a09] transition-colors hover:bg-[#d8c49a]"
                   >

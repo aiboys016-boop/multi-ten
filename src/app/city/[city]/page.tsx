@@ -124,9 +124,9 @@ export default async function CityLandingPage({ params }: Props) {
       <section className="atelier-wash border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
           <nav className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-foreground">Home</Link>
+            <Link prefetch={false} href="/" className="hover:text-foreground">Home</Link>
             <span className="mx-2 text-stone-300">/</span>
-            <Link href="/bazaar" className="hover:text-foreground">Bazaar</Link>
+            <Link prefetch={false} href="/bazaar" className="hover:text-foreground">Bazaar</Link>
             <span className="mx-2 text-stone-300">/</span>
             <strong className="text-[#8a6f3f]">{cityName}</strong>
           </nav>
@@ -144,7 +144,7 @@ export default async function CityLandingPage({ params }: Props) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 lg:col-span-4 lg:justify-end">
-              <Link
+              <Link prefetch={false}
                 href="/sell"
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0c0a09] px-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] shadow-float transition-colors hover:bg-[#8a6f3f]"
               >
@@ -156,7 +156,7 @@ export default async function CityLandingPage({ params }: Props) {
           {cityCats.length > 0 && (
             <div className="mt-6 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
               {cityCats.map((cat) => (
-                <Link
+                <Link prefetch={false}
                   key={cat.slug}
                   href={`/bazaar/${cat.slug}?city=${encodeURIComponent(cityName)}`}
                   className="shrink-0 rounded-full border border-[#d6cec2] bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
@@ -173,7 +173,7 @@ export default async function CityLandingPage({ params }: Props) {
         <section>
           <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-3">
             <h2 className="font-serif text-2xl font-normal sm:text-3xl">{hi ? `${cityName} की दुकानें` : `Shops in ${cityName}`}</h2>
-            <Link href="/bazaar" className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f] hover:text-[#0c0a09]">
+            <Link prefetch={false} href="/bazaar" className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f] hover:text-[#0c0a09]">
               {hi ? "सभी शहर" : "All cities"} <ArrowRight className="size-3.5" />
             </Link>
           </div>
@@ -188,13 +188,13 @@ export default async function CityLandingPage({ params }: Props) {
           <section className="mt-14">
             <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-3">
               <h2 className="font-serif text-2xl font-normal sm:text-3xl">Featured Pieces in {cityName}</h2>
-              <Link href={`/bazaar?city=${encodeURIComponent(cityName)}`} className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f] hover:text-[#0c0a09]">
+              <Link prefetch={false} href={`/bazaar?city=${encodeURIComponent(cityName)}`} className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a6f3f] hover:text-[#0c0a09]">
                 View catalog <ArrowRight className="size-3.5" />
               </Link>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
               {cityProducts.slice(0, 12).map((p) => (
-                <Link
+                <Link prefetch={false}
                   key={p.id}
                   href={productHref(p.storeSlug, { id: p.id, name: p.name }, cityProducts.filter((x) => x.storeSlug === p.storeSlug))}
                   className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5"

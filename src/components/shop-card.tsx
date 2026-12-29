@@ -13,7 +13,7 @@ interface ShopCardProps {
 export function ShopCard({ shop, appName, hi = false, showCategories = false }: ShopCardProps) {
   return (
     <article className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5">
-      <Link href={`/store/${shop.slug}`} className="block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
+      <Link prefetch={false} href={`/store/${shop.slug}`} className="block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#f3ede3]">
         {shop.coverImage ? (
           // eslint-disable-next-line @next/next/no-img-element -- clean unfiltered full-bleed store photo
           <img src={shop.coverImage} alt={shop.name} loading="lazy" className="img-zoom h-full w-full object-cover object-center" />
@@ -31,7 +31,7 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
 
       <div className="flex flex-1 flex-col px-1.5 pt-3.5 pb-1">
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/store/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-2.5 text-[#0c0a09] transition-colors hover:text-[#8a6f3f]">
+          <Link prefetch={false} href={`/store/${shop.slug}`} className="flex min-w-0 flex-1 items-center gap-2.5 text-[#0c0a09] transition-colors hover:text-[#8a6f3f]">
             {shop.logoUrl && (
               // eslint-disable-next-line @next/next/no-img-element -- shop logo emblem
               <img src={shop.logoUrl} alt={`${shop.name} logo`} loading="lazy" className="size-9 shrink-0 rounded-full border border-border bg-white object-cover shadow-xs" />
@@ -75,7 +75,7 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
         {showCategories && shop.categories.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {shop.categories.slice(0, 3).map((cat) => (
-              <Link
+              <Link prefetch={false}
                 key={cat.slug}
                 href={`/bazaar/${cat.slug}`}
                 className="rounded-full border border-border bg-[#faf7f0] px-2.5 py-0.5 text-[10px] font-semibold text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
@@ -87,7 +87,7 @@ export function ShopCard({ shop, appName, hi = false, showCategories = false }: 
         )}
 
         <div className="mt-auto flex items-center gap-2 pt-4">
-          <Link
+          <Link prefetch={false}
             href={`/store/${shop.slug}`}
             className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#0c0a09] px-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] transition-colors hover:bg-[#8a6f3f]"
           >

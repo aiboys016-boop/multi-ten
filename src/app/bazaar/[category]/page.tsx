@@ -117,9 +117,9 @@ export default async function BazaarCategoryPage({ params, searchParams }: Props
       <section className="atelier-wash border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-11">
           <nav className="mb-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
+            <Link prefetch={false} href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
             <span className="mx-2 text-stone-300">/</span>
-            <Link href="/bazaar" className="hover:text-foreground">{hi ? "बाज़ार" : "Bazaar"}</Link>
+            <Link prefetch={false} href="/bazaar" className="hover:text-foreground">{hi ? "बाज़ार" : "Bazaar"}</Link>
             <span className="mx-2 text-stone-300">/</span>
             <strong className="text-[#8a6f3f]">{cat.name}</strong>
           </nav>
@@ -130,11 +130,11 @@ export default async function BazaarCategoryPage({ params, searchParams }: Props
             {catStores.length} {catStores.length === 1 ? "shop" : "shops"} · {catProducts.length} {catProducts.length === 1 ? "piece" : "pieces"} — direct WhatsApp & UPI orders, 0% commission.
           </p>
           <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            <Link href="/bazaar" className="shrink-0 rounded-full border border-[#d6cec2] bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]">
+            <Link prefetch={false} href="/bazaar" className="shrink-0 rounded-full border border-[#d6cec2] bg-white px-3.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]">
               All Categories
             </Link>
             {dir.categories.map((other) => (
-              <Link
+              <Link prefetch={false}
                 key={other.slug}
                 href={`/bazaar/${other.slug}`}
                 className={
@@ -159,7 +159,7 @@ export default async function BazaarCategoryPage({ params, searchParams }: Props
             {catProducts.map((p) => {
               const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
               return (
-                <Link
+                <Link prefetch={false}
                   key={p.id}
                   href={productHref(p.storeSlug, { id: p.id, name: p.name }, siblingsByStore.get(p.storeSlug))}
                   className="group card-lift flex flex-col overflow-hidden rounded-[1.4rem] border border-border bg-white p-2.5"

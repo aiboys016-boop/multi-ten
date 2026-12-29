@@ -88,7 +88,7 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps<"/
                 return (
                   <tr key={o.id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="max-w-64 px-4 py-2.5">
-                      <Link href={`/admin/workspaces/${o.id}`} className="block truncate font-medium text-primary hover:underline">
+                      <Link prefetch={false} href={`/admin/workspaces/${o.id}`} className="block truncate font-medium text-primary hover:underline">
                         {o.name}
                       </Link>
                       <div className="truncate text-xs text-muted-foreground">{o.memberships[0]?.user.email ?? o.slug}</div>
@@ -123,12 +123,12 @@ export default async function AdminWorkspacesPage({ searchParams }: PageProps<"/
           <span className="text-muted-foreground">{t("pageOf", { page, pages })}</span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Link href={link(page - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link prefetch={false} href={link(page - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 {t("previous")}
               </Link>
             )}
             {page < pages && (
-              <Link href={link(page + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link prefetch={false} href={link(page + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 {t("next")}
               </Link>
             )}

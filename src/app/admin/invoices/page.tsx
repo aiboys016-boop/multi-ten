@@ -84,7 +84,7 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
                 return (
                   <tr key={i.id} className="border-b last:border-0">
                     <td className="px-4 py-2.5">
-                      <Link href={`/admin/invoices/${i.id}`} className="font-medium text-primary hover:underline">
+                      <Link prefetch={false} href={`/admin/invoices/${i.id}`} className="font-medium text-primary hover:underline">
                         {i.number}
                       </Link>
                       <div className="text-xs text-muted-foreground">
@@ -92,7 +92,7 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
                       </div>
                     </td>
                     <td className="max-w-48 px-4 py-2.5">
-                      <Link href={`/admin/workspaces/${i.org.id}`} className="block truncate hover:underline">
+                      <Link prefetch={false} href={`/admin/workspaces/${i.org.id}`} className="block truncate hover:underline">
                         {i.org.name}
                       </Link>
                     </td>
@@ -124,12 +124,12 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
           <span className="text-muted-foreground">{t("pageOf", { page, pages })}</span>
           <div className="flex gap-2">
             {page > 1 && (
-              <Link href={link(page - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link prefetch={false} href={link(page - 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 {t("previous")}
               </Link>
             )}
             {page < pages && (
-              <Link href={link(page + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Link prefetch={false} href={link(page + 1)} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 {t("next")}
               </Link>
             )}

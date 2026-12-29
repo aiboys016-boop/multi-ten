@@ -82,7 +82,7 @@ export default async function BazaarPage() {
       <section className="atelier-wash border-b border-border">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
           <nav className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400" aria-label="Breadcrumb">
-            <Link href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
+            <Link prefetch={false} href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
             <span className="mx-2 text-stone-300">/</span>
             <strong className="text-[#8a6f3f]">{hi ? "बाज़ार" : "Bazaar"}</strong>
           </nav>
@@ -102,7 +102,7 @@ export default async function BazaarPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 lg:col-span-4 lg:justify-end">
-              <Link
+              <Link prefetch={false}
                 href="/sell"
                 className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0c0a09] px-6 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#fafaf9] shadow-float transition-colors hover:bg-[#8a6f3f]"
               >

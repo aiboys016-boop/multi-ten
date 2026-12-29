@@ -34,7 +34,7 @@ function ResetForm() {
     return (
       <div className="grid gap-4">
         <FormMessage type="success">{t("resetDone")}</FormMessage>
-        <Link href="/login" className={buttonVariants({ className: "w-full" })}>
+        <Link prefetch={false} href="/login" className={buttonVariants({ className: "w-full" })}>
           {t("signIn")}
         </Link>
       </div>

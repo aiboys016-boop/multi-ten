@@ -65,7 +65,7 @@ export default async function ContactPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <nav className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
+          <Link prefetch={false} href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
           <span className="mx-2 text-border">/</span>
           <strong className="text-primary">{hi ? "संपर्क करें" : "Contact"}</strong>
         </nav>
@@ -92,7 +92,7 @@ export default async function ContactPage() {
                   : "Create your storefront yourself, add products or boutique services, and go live with WhatsApp ordering."}
               </p>
             </div>
-            <Link href="/sell" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            <Link prefetch={false} href="/sell" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
               {hi ? "शुरू करें" : "Go to For Sellers"} <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -109,7 +109,7 @@ export default async function ContactPage() {
                   : "Every order goes straight to the independent shop. For delivery, exchange, or UPI payment questions, message that shop directly from its store page."}
               </p>
             </div>
-            <Link href="/bazaar" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline">
+            <Link prefetch={false} href="/bazaar" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline">
               {hi ? "दुकान खोजें" : "Find a shop"} <ArrowRight className="size-4" />
             </Link>
           </div>
@@ -138,7 +138,7 @@ export default async function ContactPage() {
                 {supportEmail} <ArrowRight className="size-4 shrink-0" />
               </a>
             ) : (
-              <Link href="/app/store" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
+              <Link prefetch={false} href="/app/store" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
                 {hi ? "डैशबोर्ड खोलें" : "Open Seller Dashboard"} <ArrowRight className="size-4" />
               </Link>
             )}

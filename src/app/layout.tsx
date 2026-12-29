@@ -50,7 +50,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {color && <style>{`:root{--primary:${color};--ring:${color}}`}</style>}
       </head>
       <body className="min-h-full">
-        <NextIntlClientProvider>
+        {/* Keep locale for useLocale() in LanguageSwitch without shipping 50 KB of unused messages to public pages */}
+        <NextIntlClientProvider locale={locale} messages={{}}>
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster richColors position="top-center" />
         </NextIntlClientProvider>

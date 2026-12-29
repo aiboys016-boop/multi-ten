@@ -45,10 +45,10 @@ export default async function InvitePage({ searchParams }: PageProps<"/invite">)
         {!session ? (
           <>
             <p className="text-sm text-muted-foreground">{t("signInFirst")}</p>
-            <Link href={`/login?next=${encodeURIComponent(here)}`} className={buttonVariants({ className: "w-full" })}>
+            <Link prefetch={false} href={`/login?next=${encodeURIComponent(here)}`} className={buttonVariants({ className: "w-full" })}>
               {t("signIn")}
             </Link>
-            <Link href="/register" className={buttonVariants({ variant: "outline", className: "w-full" })}>
+            <Link prefetch={false} href="/register" className={buttonVariants({ variant: "outline", className: "w-full" })}>
               {t("createAccount")}
             </Link>
             <p className="text-xs text-muted-foreground">{t("afterRegister")}</p>

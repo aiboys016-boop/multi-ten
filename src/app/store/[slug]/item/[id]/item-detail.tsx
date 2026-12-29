@@ -133,7 +133,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
       {/* Glass Store Navbar (matches storefront single clean row) */}
       <header className="sticky top-0 z-30 border-b border-border bg-[#fafaf9]/85 backdrop-blur-xl">
         <div className="mx-auto flex h-[60px] max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-          <Link href={`/store/${store.slug}`} className="inline-flex min-w-0 items-center gap-2">
+          <Link prefetch={false} href={`/store/${store.slug}`} className="inline-flex min-w-0 items-center gap-2">
             <ArrowLeft className="size-4 shrink-0 text-stone-500" />
             <span className="truncate font-serif text-xl font-semibold tracking-tight text-[#0c0a09] sm:text-2xl">
               {store.name}<span className="text-[#b49b67]">.</span>
@@ -163,7 +163,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
       <main className="mx-auto max-w-5xl px-4 pt-4 pb-14 sm:px-6 sm:pt-6">
         {/* Back Breadcrumb */}
         <nav className="mb-4 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-stone-400" aria-label="Breadcrumb">
-          <Link href={`/store/${store.slug}`} className="inline-flex items-center gap-1 hover:text-[#0c0a09]">
+          <Link prefetch={false} href={`/store/${store.slug}`} className="inline-flex items-center gap-1 hover:text-[#0c0a09]">
             <ChevronLeft className="size-3.5" /> {categoryName ?? store.name}
           </Link>
         </nav>
@@ -193,6 +193,8 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
                         src={src}
                         alt={i ? `${product.name} photo ${i + 1}` : product.name}
                         loading={i === 0 ? "eager" : "lazy"}
+                        fetchPriority={i === 0 ? "high" : "auto"}
+                        decoding="async"
                         className="h-full w-full shrink-0 snap-center object-cover"
                       />
                     ))}
@@ -439,7 +441,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
                   </p>
                 </div>
               </div>
-              <Link
+              <Link prefetch={false}
                 href={`/store/${store.slug}`}
                 className="inline-flex h-9 w-full shrink-0 items-center justify-center rounded-full border border-[#d6cec2] bg-white px-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f] sm:w-auto"
               >
@@ -497,7 +499,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
             <h2 className="mt-0.5 font-serif text-2xl font-normal text-[#0c0a09] sm:text-3xl">You may also like</h2>
             <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-5">
               {related.map((p) => (
-                <Link
+                <Link prefetch={false}
                   key={p.id}
                   href={productHref(store.slug, p, store.products)}
                   className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white p-2 sm:rounded-[1.4rem] sm:p-2.5"
@@ -550,7 +552,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
           <div>
             <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#b49b67]">Store</p>
             <ul className="space-y-2 text-xs text-stone-400 sm:text-sm">
-              <li><Link href={`/store/${store.slug}`} className="hover:text-[#fafaf9]">All Items</Link></li>
+              <li><Link prefetch={false} href={`/store/${store.slug}`} className="hover:text-[#fafaf9]">All Items</Link></li>
               <li><button type="button" onClick={sharePage} className="inline-flex items-center gap-1.5 hover:text-[#fafaf9]"><Copy className="size-3.5" /> Share product</button></li>
             </ul>
           </div>
@@ -565,7 +567,7 @@ export function ItemDetail({ store, product }: { store: PublicStore; product: St
         </div>
         <div className="border-t border-stone-800 px-4 py-5 text-center text-[11px] tracking-wider text-stone-500">
           © {new Date().getFullYear()} {store.name}{store.city ? ` · ${store.city}` : ""} ·{" "}
-          <Link href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="text-[#d8c49a] hover:underline">
+          <Link prefetch={false} href={store.city ? `/bazaar?city=${encodeURIComponent(store.city)}` : "/bazaar"} className="text-[#d8c49a] hover:underline">
             Dukzy
           </Link>
         </div>

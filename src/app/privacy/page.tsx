@@ -61,7 +61,7 @@ export default async function PrivacyPage() {
 
       <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
         <nav className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
+          <Link prefetch={false} href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
           <span className="mx-2 text-border">/</span>
           <strong className="text-primary">Privacy Policy</strong>
         </nav>
@@ -79,8 +79,8 @@ export default async function PrivacyPage() {
         </div>
 
         <div className="mt-6 flex flex-wrap gap-4 text-sm font-semibold">
-          <Link href="/terms" className="text-primary hover:underline">Terms of Service →</Link>
-          <Link href="/contact" className="text-muted-foreground hover:text-foreground hover:underline">Contact Us →</Link>
+          <Link prefetch={false} href="/terms" className="text-primary hover:underline">Terms of Service →</Link>
+          <Link prefetch={false} href="/contact" className="text-muted-foreground hover:text-foreground hover:underline">Contact Us →</Link>
         </div>
       </main>
 

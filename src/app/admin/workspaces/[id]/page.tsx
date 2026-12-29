@@ -35,7 +35,7 @@ export default async function AdminWorkspacePage({ params }: PageProps<"/admin/w
   return (
     <div className="grid gap-6">
       <div>
-        <Link href="/admin/workspaces" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link prefetch={false} href="/admin/workspaces" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" />
           {t("back")}
         </Link>
@@ -134,7 +134,7 @@ export default async function AdminWorkspacePage({ params }: PageProps<"/admin/w
             {!org.invoices.length && <p className="text-muted-foreground">{t("noInvoices")}</p>}
             {org.invoices.map((i) => (
               <div key={i.id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-                <Link href={`/admin/invoices/${i.id}`} className="font-medium text-primary hover:underline">
+                <Link prefetch={false} href={`/admin/invoices/${i.id}`} className="font-medium text-primary hover:underline">
                   {i.number}
                 </Link>
                 <span className="text-muted-foreground">{date(i.createdAt)}</span>

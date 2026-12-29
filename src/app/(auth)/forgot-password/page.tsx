@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
         )}
       </CardContent>
       <CardFooter className="justify-center text-sm">
-        <Link href="/login" className="text-muted-foreground hover:text-foreground">
+        <Link prefetch={false} href="/login" className="text-muted-foreground hover:text-foreground">
           {t("backToSignIn")}
         </Link>
       </CardFooter>

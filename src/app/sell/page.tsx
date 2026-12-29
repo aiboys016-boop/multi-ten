@@ -138,21 +138,21 @@ export default async function SellPage() {
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:gap-3">
-                <Link
+                <Link prefetch={false}
                   href={primaryHref}
                   className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0c0a09] px-6 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#fafaf9] shadow-float transition-colors hover:bg-[#8a6f3f]"
                 >
                   {primaryLabel} <ArrowRight className="size-3.5" />
                 </Link>
                 {session ? (
-                  <Link
+                  <Link prefetch={false}
                     href="/app/store"
                     className="inline-flex h-11 max-w-full items-center truncate rounded-full border border-[#d6cec2] bg-white px-5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
                   >
                     {hi ? "मेरा स्टोर खोलें" : `Open ${session.org?.name ?? "Dashboard"}`}
                   </Link>
                 ) : liveSample ? (
-                  <Link
+                  <Link prefetch={false}
                     href={`/store/${liveSample.slug}`}
                     className="inline-flex h-11 items-center gap-1.5 rounded-full border border-[#d6cec2] bg-white px-5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
                   >
@@ -173,7 +173,7 @@ export default async function SellPage() {
             {/* Real Live Storefront Proof Card (replaces abstract dark checklist box) */}
             <div className="min-w-0 lg:col-span-5">
               {liveSample ? (
-                <Link
+                <Link prefetch={false}
                   href={`/store/${liveSample.slug}`}
                   className="group block overflow-hidden rounded-[1.5rem] border border-border bg-white p-2.5 shadow-[0_24px_60px_-28px_rgba(12,10,9,0.3)] transition-transform duration-300 hover:-translate-y-0.5"
                 >
@@ -319,7 +319,7 @@ export default async function SellPage() {
                           </li>
                         ))}
                       </ul>
-                      <Link href={primaryHref} className={cn(buttonVariants({ variant: free ? "outline" : "default" }), "mt-6 h-11 rounded-full text-sm font-semibold")}>
+                      <Link prefetch={false} href={primaryHref} className={cn(buttonVariants({ variant: free ? "outline" : "default" }), "mt-6 h-11 rounded-full text-sm font-semibold")}>
                         {session ? (hi ? "नई दुकान बनाएँ" : "Create New Shop") : p.trialDays > 0 && !free ? t("startTrial", { days: p.trialDays }) : t("getStarted")}
                       </Link>
                     </div>
@@ -350,7 +350,7 @@ export default async function SellPage() {
                   : "No advance card, no hidden fees. Your standalone store link is ready right away."}
               </p>
             </div>
-            <Link
+            <Link prefetch={false}
               href={primaryHref}
               className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#b49b67] px-7 text-[11px] font-bold uppercase tracking-[0.2em] text-[#0c0a09] transition-colors hover:bg-[#d8c49a]"
             >

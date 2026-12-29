@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Check, Copy, ExternalLink, QrCode } from "lucide-react";
 import { toast } from "sonner";
@@ -31,7 +32,8 @@ type Tab = "orders" | "products" | "offers" | "finance" | "setup";
 type Pending = { kind: "product" | "category"; id: string; name: string };
 
 const isNew = (o: Order) => o.status === "PENDING" || o.status === "SENT_TO_WHATSAPP";
-const worth = (o: Order) => (o.status === "CANCELLED" ? 0 : o.totalAmount);
+const isConfirmedSale = (status: OrderStatus) => status === "CONFIRMED" || status === "COMPLETED";
+const worth = (o: Order) => (isConfirmedSale(o.status) ? o.totalAmount : 0);
 
 /** Slips slide from one pile to the next, where the browser can */
 function slide(update: () => void) {
@@ -41,6 +43,7 @@ function slide(update: () => void) {
 
 export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSetup = false }: { initialStore: StoreData | null; orgName: string; orgSlug: string; canEdit: boolean; openSetup?: boolean }) {
   const t = useTranslations("counter");
+  const router = useRouter();
   const [store, setStore] = useState<StoreData | null>(initialStore);
   // Orders waiting: that is what the shopkeeper came for
   const [tab, setTab] = useState<Tab>(!initialStore || (openSetup && canEdit) ? "setup" : initialStore.orders.some(isNew) || !canEdit ? "orders" : "products");
@@ -197,18 +200,22 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
     if (!res.data) return void toast.error(res.error);
     const { order } = res.data;
     const isToday = new Date(o.createdAt).toDateString() === new Date().toDateString();
-    const countDelta = (status === "CANCELLED" ? 0 : 1) - (o.status === "CANCELLED" ? 0 : 1);
+    const saleCountDelta = (isConfirmedSale(status) ? 1 : 0) - (isConfirmedSale(o.status) ? 1 : 0);
+    const activeCountDelta = (status === "CANCELLED" ? 0 : 1) - (o.status === "CANCELLED" ? 0 : 1);
     slide(() =>
       setStore((prev) =>
         prev && {
           ...prev,
           orders: prev.orders.map((x) => (x.id === o.id ? order : x)),
-          orderValue: prev.orderValue + worth(order) - worth(o),
-          todayCount: isToday ? Math.max(0, prev.todayCount + countDelta) : prev.todayCount,
+          orderCount: Math.max(0, prev.orderCount + activeCountDelta),
+          orderValue: Math.max(0, prev.orderValue + worth(order) - worth(o)),
+          todayCount: isToday ? Math.max(0, prev.todayCount + saleCountDelta) : prev.todayCount,
           todayValue: isToday ? Math.max(0, prev.todayValue + worth(order) - worth(o)) : prev.todayValue,
         },
       ),
     );
+    // Keep server-rendered sidebar `Store X pending` badge in sync immediately
+    router.refresh();
     if (undo || !store || !isMove(status)) return;
     toast.success(t(`moved.${status}`, { number: o.orderNumber }), {
       duration: 8000,
@@ -228,7 +235,10 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
     toast.success(t(payment === "PAID" ? "payment.markedPaid" : "payment.markedUnpaid", { number: o.orderNumber }), { duration: 8000, action: { label: t("undo"), onClick: () => void payOrder(order, o.payment, true) } });
   }
 
-  const waiting = store?.orders.filter(isNew).length ?? 0;
+  const waitingOrders = store?.orders.filter(isNew) ?? [];
+  const waiting = waitingOrders.length;
+  const waitingValue = waitingOrders.reduce((s, o) => s + o.totalAmount, 0);
+  const cancelledCount = store?.orders.filter((o) => o.status === "CANCELLED").length ?? 0;
   const liveProducts = store?.products.filter((p) => p.isAvailable && (p.stock === null || p.stock > 0)).length ?? 0;
   const lowStock = store?.products.filter((p) => p.isAvailable && p.stock !== null && p.stock > 0 && p.stock <= 5).length ?? 0;
   const storeType = store?.categories.map((c) => c.name).slice(0, 3).join(" · ");
@@ -318,18 +328,20 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
             <button type="button" onClick={() => setTab("orders")} className="col-span-2 min-w-0 bg-[#faf7f0]/70 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0] sm:col-span-1">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8a6f3f]">Today&apos;s Sales</span>
               <span className="mt-1 block truncate font-serif text-3xl leading-none font-normal text-[#0c0a09]">{price(store.todayValue)}</span>
-              <span className="mt-1 block text-[11px] text-stone-500">{store.todayCount} {store.todayCount === 1 ? "order" : "orders"} today</span>
+              <span className="mt-1 block text-[11px] text-stone-500">{store.todayCount > 0 ? `${store.todayCount} confirmed today` : "No confirmed orders"}</span>
             </button>
             <button type="button" onClick={() => setTab("orders")} className="min-w-0 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
               <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Pending</span>
               <span className={cn("mt-1 block font-serif text-3xl leading-none font-normal", waiting > 0 ? "text-[#8a6f3f]" : "text-[#0c0a09]")}>{waiting}</span>
+              {waiting > 0 && <span className="mt-1 block truncate text-[11px] text-stone-500">{price(waitingValue)} unconfirmed</span>}
             </button>
             <button type="button" onClick={() => setTab("orders")} className="min-w-0 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Total Orders</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Active Orders</span>
               <span className="mt-1 block font-serif text-3xl leading-none font-normal text-[#0c0a09]">{store.orderCount}</span>
+              {cancelledCount > 0 && <span className="mt-1 block text-[11px] text-stone-500">{cancelledCount} cancelled</span>}
             </button>
             <div className="min-w-0 px-4 py-3.5">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Order Value</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-500">Confirmed Sales</span>
               <span className="mt-1 block truncate font-serif text-3xl leading-none font-normal text-[#0c0a09]">{price(store.orderValue)}</span>
             </div>
             <button type="button" onClick={() => setTab("products")} className="min-w-0 px-4 py-3.5 text-start transition-colors hover:bg-[#faf7f0]/50">
@@ -456,6 +468,7 @@ export function StoreDashboard({ initialStore, orgName, orgSlug, canEdit, openSe
                   ),
                 },
             );
+            router.refresh();
           }}
         />
       )}

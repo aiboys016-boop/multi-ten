@@ -45,7 +45,7 @@ export function AdminNav({ onNavigate }: { onNavigate?: () => void }) {
             const active = href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
             const label = key === "workspaces" ? "Shops & Workspaces" : t(key);
             return (
-              <Link
+              <Link prefetch={false}
                 key={href}
                 href={href}
                 onClick={onNavigate}

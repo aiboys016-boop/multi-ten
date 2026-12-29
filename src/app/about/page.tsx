@@ -99,7 +99,7 @@ export default async function AboutPage() {
         <section className="atelier-wash border-b border-border">
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
             <nav className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-stone-400" aria-label="Breadcrumb">
-              <Link href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
+              <Link prefetch={false} href="/" className="hover:text-foreground">{hi ? "होम" : "Home"}</Link>
               <span className="mx-2 text-stone-300">/</span>
               <strong className="text-[#8a6f3f]">{hi ? "हमारे बारे में" : "About Us"}</strong>
             </nav>
@@ -166,7 +166,7 @@ export default async function AboutPage() {
               <h2 className="mt-1 text-xl font-bold">{hi ? "अभी यहाँ दुकानें लाइव हैं" : "Where shops are live today"}</h2>
               <div className="mt-4 flex flex-wrap gap-2">
                 {dir.cities.map((c) => (
-                  <Link
+                  <Link prefetch={false}
                     key={c}
                     href={`/bazaar?city=${encodeURIComponent(c)}`}
                     className="rounded-full border border-border bg-white px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary"
@@ -174,7 +174,7 @@ export default async function AboutPage() {
                     {c}
                   </Link>
                 ))}
-                <Link
+                <Link prefetch={false}
                   href="/contact"
                   className="rounded-full border border-dashed border-primary/50 bg-accent px-4 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10"
                 >
@@ -202,10 +202,10 @@ export default async function AboutPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link href="/bazaar" className="inline-flex h-11 items-center rounded-lg border border-white/20 px-4 text-sm font-semibold text-white hover:bg-white/10">
+              <Link prefetch={false} href="/bazaar" className="inline-flex h-11 items-center rounded-lg border border-white/20 px-4 text-sm font-semibold text-white hover:bg-white/10">
                 {hi ? "बाज़ार देखें" : "Explore Bazaar"}
               </Link>
-              <Link href="/sell" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90">
+              <Link prefetch={false} href="/sell" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90">
                 {hi ? "दुकान जोड़ें" : "Create your shop"} <ArrowRight className="size-4" />
               </Link>
             </div>

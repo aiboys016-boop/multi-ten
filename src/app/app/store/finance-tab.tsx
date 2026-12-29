@@ -81,9 +81,9 @@ export function FinanceTab({ orders, shopSlug, price }: { orders: Order[]; shopS
           <p className="text-xs text-muted-foreground">{summary.claimedCount} to verify</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Unpaid / COD</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pending / Unpaid</span>
           <p className="mt-1 text-2xl font-extrabold">{price(summary.unpaidTotal)}</p>
-          <p className="text-xs text-muted-foreground">{summary.unpaidCount} pending</p>
+          <p className="text-xs text-muted-foreground">{summary.unpaidCount} unconfirmed or COD</p>
         </div>
         <div className="rounded-lg border bg-card p-4">
           <span className="text-xs font-semibold uppercase tracking-wide text-rose-700">Cancelled / Return</span>

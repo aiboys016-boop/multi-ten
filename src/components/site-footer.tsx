@@ -58,14 +58,14 @@ export function SiteFooter({
             {cities.length > 0 ? (
               cities.slice(0, 6).map((c) => (
                 <li key={c}>
-                  <Link href={`/city/${categorySlug(c)}`} className="transition-colors hover:text-[#fafaf9]">
+                  <Link prefetch={false} href={`/city/${categorySlug(c)}`} className="transition-colors hover:text-[#fafaf9]">
                     {c}
                   </Link>
                 </li>
               ))
             ) : (
               <li>
-                <Link href="/bazaar" className="transition-colors hover:text-[#fafaf9]">
+                <Link prefetch={false} href="/bazaar" className="transition-colors hover:text-[#fafaf9]">
                   {hi ? "सभी शहर देखें" : "Explore all cities"}
                 </Link>
               </li>
@@ -76,27 +76,27 @@ export function SiteFooter({
         <div className="lg:col-span-3">
           <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#b49b67]">{hi ? "खोजें" : "Explore"}</p>
           <ul className="space-y-2.5 text-stone-400">
-            <li><Link href="/bazaar" className="transition-colors hover:text-[#fafaf9]">{hi ? "बाज़ार" : "Bazaar"}</Link></li>
-            <li><Link href="/bazaar?deal=1" className="transition-colors hover:text-[#fafaf9]">{hi ? "टॉप ऑफ़र" : "Top Deals"}</Link></li>
+            <li><Link prefetch={false} href="/bazaar" className="transition-colors hover:text-[#fafaf9]">{hi ? "बाज़ार" : "Bazaar"}</Link></li>
+            <li><Link prefetch={false} href="/bazaar?deal=1" className="transition-colors hover:text-[#fafaf9]">{hi ? "टॉप ऑफ़र" : "Top Deals"}</Link></li>
             {categories.slice(0, 4).map((cat) => (
               <li key={cat.slug}>
-                <Link href={`/bazaar/${cat.slug}`} className="transition-colors hover:text-[#fafaf9]">
+                <Link prefetch={false} href={`/bazaar/${cat.slug}`} className="transition-colors hover:text-[#fafaf9]">
                   {cat.name}
                 </Link>
               </li>
             ))}
-            <li><Link href="/sell" className="text-[#d8c49a] transition-colors hover:text-[#fafaf9]">{hi ? "दुकान जोड़ें" : "For Sellers"}</Link></li>
+            <li><Link prefetch={false} href="/sell" className="text-[#d8c49a] transition-colors hover:text-[#fafaf9]">{hi ? "दुकान जोड़ें" : "For Sellers"}</Link></li>
           </ul>
         </div>
 
         <div className="lg:col-span-3">
           <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#b49b67]">{hi ? "कंपनी और नीतियाँ" : "Company"}</p>
           <ul className="space-y-2.5 text-stone-400">
-            <li><Link href="/about" className="transition-colors hover:text-[#fafaf9]">{hi ? "हमारे बारे में" : "About Us"}</Link></li>
-            <li><Link href="/contact" className="transition-colors hover:text-[#fafaf9]">{hi ? "संपर्क करें" : "Contact"}</Link></li>
-            <li><Link href="/terms" className="transition-colors hover:text-[#fafaf9]">{hi ? "नियम और शर्तें" : "Terms of Service"}</Link></li>
-            <li><Link href="/privacy" className="transition-colors hover:text-[#fafaf9]">{hi ? "गोपनीयता नीति" : "Privacy Policy"}</Link></li>
-            <li><Link href="/login" className="transition-colors hover:text-[#fafaf9]">{hi ? "सेलर लॉगिन" : "Seller Sign In"}</Link></li>
+            <li><Link prefetch={false} href="/about" className="transition-colors hover:text-[#fafaf9]">{hi ? "हमारे बारे में" : "About Us"}</Link></li>
+            <li><Link prefetch={false} href="/contact" className="transition-colors hover:text-[#fafaf9]">{hi ? "संपर्क करें" : "Contact"}</Link></li>
+            <li><Link prefetch={false} href="/terms" className="transition-colors hover:text-[#fafaf9]">{hi ? "नियम और शर्तें" : "Terms of Service"}</Link></li>
+            <li><Link prefetch={false} href="/privacy" className="transition-colors hover:text-[#fafaf9]">{hi ? "गोपनीयता नीति" : "Privacy Policy"}</Link></li>
+            <li><Link prefetch={false} href="/login" className="transition-colors hover:text-[#fafaf9]">{hi ? "सेलर लॉगिन" : "Seller Sign In"}</Link></li>
           </ul>
         </div>
       </div>

@@ -5,7 +5,7 @@ import { pageTitle } from "@/i18n/page-title";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireOrg } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { startOfToday } from "@/lib/store/dashboard";
+import { CONFIRMED_ORDER_STATUSES, startOfToday } from "@/lib/store/dashboard";
 import { formatPrice } from "@/lib/store/format";
 import { cn } from "@/lib/utils";
 
@@ -40,13 +40,13 @@ export default async function DashboardPage() {
         },
       },
     }),
-    db.storeOrder.count({ where: { store: { orgId: session.org.id } } }),
+    db.storeOrder.count({ where: { store: { orgId: session.org.id }, status: { not: "CANCELLED" } } }),
     db.storeOrder.aggregate({
-      where: { store: { orgId: session.org.id }, status: { not: "CANCELLED" } },
+      where: { store: { orgId: session.org.id }, status: { in: [...CONFIRMED_ORDER_STATUSES] } },
       _sum: { totalAmount: true },
     }),
     db.storeOrder.aggregate({
-      where: { store: { orgId: session.org.id }, status: { not: "CANCELLED" }, createdAt: { gte: todayStart } },
+      where: { store: { orgId: session.org.id }, status: { in: [...CONFIRMED_ORDER_STATUSES] }, createdAt: { gte: todayStart } },
       _sum: { totalAmount: true },
       _count: { _all: true },
     }),
@@ -56,10 +56,10 @@ export default async function DashboardPage() {
   const currency = store?.currency ?? session.org.currency;
   const todayCount = todayAgg._count._all;
   const stats = [
-    { label: "Today's Sales", value: formatPrice(todayAgg._sum.totalAmount ?? 0, currency), hint: `${todayCount} ${todayCount === 1 ? "order" : "orders"} today`, href: "/app/store" },
+    { label: "Today's Sales", value: formatPrice(todayAgg._sum.totalAmount ?? 0, currency), hint: todayCount > 0 ? `${todayCount} confirmed today` : "No confirmed orders today", href: "/app/store" },
     { label: "Pending Orders", value: pendingOrders.toLocaleString("en-IN"), hint: pendingOrders > 0 ? "Needs confirmation" : "All caught up", href: "/app/store" },
-    { label: "Total Orders", value: totalStoreOrders.toLocaleString("en-IN"), hint: "WhatsApp storefront", href: "/app/store" },
-    { label: "Order Value", value: formatPrice(orderValue._sum.totalAmount ?? 0, currency), hint: "Excludes cancelled", href: "/app/store" },
+    { label: "Active Orders", value: totalStoreOrders.toLocaleString("en-IN"), hint: "Excludes cancelled", href: "/app/store" },
+    { label: "Confirmed Sales", value: formatPrice(orderValue._sum.totalAmount ?? 0, currency), hint: "Confirmed & delivered", href: "/app/store" },
     { label: "Live Products", value: (store?._count.products ?? 0).toLocaleString("en-IN"), hint: store?.currency === "INR" ? (store.upiId ? "UPI Ready" : "Add UPI ID") : "Catalog live", href: "/app/store" },
   ];
 
@@ -77,7 +77,7 @@ export default async function DashboardPage() {
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{dateTitle}</p>
           <h1 className="text-2xl font-semibold tracking-tight">{store?.name ?? session.org.name}</h1>
         </div>
-        <Link
+        <Link prefetch={false}
           href="/app/store"
           className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         >
@@ -89,7 +89,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="group min-w-0">
+          <Link prefetch={false} key={s.label} href={s.href} className="group min-w-0">
             <Card className="h-full transition-colors group-hover:border-primary/50">
               <CardHeader className="pb-2">
                 <CardDescription>{s.label}</CardDescription>
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
         </CardHeader>
         <CardContent className="grid gap-2">
           {shopChecklist.map((step) => (
-            <Link
+            <Link prefetch={false}
               key={step.label}
               href={step.href}
               className="flex items-center justify-between rounded-lg border px-3.5 py-2.5 text-sm transition-colors hover:bg-muted/50"

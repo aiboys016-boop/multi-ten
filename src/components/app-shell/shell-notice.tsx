@@ -54,7 +54,7 @@ export function ShellNoticeBar({ notice, canManageBilling }: { notice: ShellNoti
         {t("stopViewing")}
       </button>
     ) : notice.kind !== "suspended" && notice.kind !== "demo" && canManageBilling ? (
-      <Link href="/app/settings/billing" className="shrink-0 rounded bg-black/10 px-2 py-0.5 font-medium hover:bg-black/20 dark:bg-white/20">
+      <Link prefetch={false} href="/app/settings/billing" className="shrink-0 rounded bg-black/10 px-2 py-0.5 font-medium hover:bg-black/20 dark:bg-white/20">
         {notice.kind === "trial" ? t("choosePlan") : t("renew")}
       </Link>
     ) : null;

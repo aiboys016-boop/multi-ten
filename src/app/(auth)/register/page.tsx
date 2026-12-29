@@ -29,7 +29,7 @@ export default async function RegisterPage() {
       </CardContent>
       <CardFooter className="justify-center text-sm text-muted-foreground">
         {t("haveAccount")}&nbsp;
-        <Link href="/login" className="font-medium text-foreground hover:underline">
+        <Link prefetch={false} href="/login" className="font-medium text-foreground hover:underline">
           {t("signIn")}
         </Link>
       </CardFooter>

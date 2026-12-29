@@ -11,5 +11,10 @@
   "vars": {
     "APP_INSTALLED": "true",
     "NODE_ENV": "production"
+  },
+  // Pin Worker execution near Neon PostgreSQL (AWS ap-southeast-1, Singapore) to avoid EWR/MRS hops
+  "placement": {
+    "mode": "targeted",
+    "region": "aws:ap-southeast-1"
   }
 }

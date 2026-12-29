@@ -76,7 +76,7 @@ export default async function AdminOverviewPage() {
             </CardTitle>
             <CardDescription>Open and closed storefronts across cities</CardDescription>
           </div>
-          <Link href="/admin/workspaces" className="text-sm font-semibold text-primary hover:underline">
+          <Link prefetch={false} href="/admin/workspaces" className="text-sm font-semibold text-primary hover:underline">
             All Workspaces →
           </Link>
         </CardHeader>
@@ -97,7 +97,7 @@ export default async function AdminOverviewPage() {
               {stores.map((s) => (
                 <tr key={s.id} className="hover:bg-muted/30">
                   <td className="px-4 py-2.5">
-                    <Link href={`/admin/workspaces/${s.orgId}`} className="font-semibold text-foreground hover:underline">
+                    <Link prefetch={false} href={`/admin/workspaces/${s.orgId}`} className="font-semibold text-foreground hover:underline">
                       {s.name}
                     </Link>
                     <a href={`/store/${s.slug}`} target="_blank" rel="noreferrer" className="ms-2 text-xs text-primary hover:underline">
@@ -134,7 +134,7 @@ export default async function AdminOverviewPage() {
             <Card key={s.label}>
               <CardHeader>
                 <CardDescription>{s.label}</CardDescription>
-                <CardTitle className="truncate text-2xl">{s.href && s.value ? <Link href={s.href} className="text-primary hover:underline">{s.value}</Link> : s.value}</CardTitle>
+                <CardTitle className="truncate text-2xl">{s.href && s.value ? <Link prefetch={false} href={s.href} className="text-primary hover:underline">{s.value}</Link> : s.value}</CardTitle>
               </CardHeader>
             </Card>
           ))}
@@ -145,7 +145,7 @@ export default async function AdminOverviewPage() {
             <CardTitle className="text-base">{t("billingOff")}</CardTitle>
             <CardDescription>
               {t("billingOffText")}{" "}
-              <Link href="/admin/settings#billing" className="text-primary hover:underline">
+              <Link prefetch={false} href="/admin/settings#billing" className="text-primary hover:underline">
                 {t("billingOffLink")}
               </Link>
             </CardDescription>

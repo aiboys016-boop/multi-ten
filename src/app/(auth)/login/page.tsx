@@ -30,7 +30,7 @@ export default async function LoginPage() {
       {!demo && (
         <CardFooter className="justify-center text-sm text-muted-foreground">
           {t("noAccount")}&nbsp;
-          <Link href="/register" className="font-medium text-foreground hover:underline">
+          <Link prefetch={false} href="/register" className="font-medium text-foreground hover:underline">
             {t("createAccount")}
           </Link>
         </CardFooter>

@@ -215,6 +215,9 @@ export function HeroBanners({
         src="/demo/himalaya-day.jpg"
         alt=""
         aria-hidden
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
         className="pointer-events-none absolute inset-0 -top-[6%] h-[116%] w-full object-cover object-[50%_28%] opacity-48 will-change-transform"
       />
       <div
@@ -274,7 +277,7 @@ export function HeroBanners({
                 {hi ? `${shopCount} दुकानें देखें` : `Explore ${shopCount} Shops`}
                 <ArrowRight className="size-3.5" />
               </a>
-              <Link
+              <Link prefetch={false}
                 href={`/bazaar?deal=1${cityQs}`}
                 className="inline-flex h-10 items-center rounded-full border border-[#d6cec2] bg-white/95 px-4 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#0c0a09] transition-colors hover:border-[#b49b67] hover:text-[#8a6f3f]"
               >
@@ -316,7 +319,7 @@ export function HeroBanners({
                       }}
                       className="absolute w-[285px] cursor-pointer select-none will-change-transform"
                     >
-                      <Link
+                      <Link prefetch={false}
                         href={href}
                         tabIndex={isFront ? 0 : -1}
                         className="group relative block overflow-hidden rounded-[1.5rem] border border-[#d6cec2]/90 bg-white shadow-[0_28px_60px_-24px_rgba(12,10,9,0.42)]"
@@ -391,7 +394,7 @@ export function HeroBanners({
                   ? Math.round(((item.compareAtPrice - item.price) / item.compareAtPrice) * 100)
                   : 0;
               return (
-                <Link
+                <Link prefetch={false}
                   key={item.id}
                   href={productHref(item.storeSlug, { id: item.id, name: item.name })}
                   className="group relative block w-[78vw] max-w-[300px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border border-border bg-white sm:w-auto sm:max-w-none"
@@ -443,7 +446,7 @@ export function HeroBanners({
                 : "Launch your own refined storefront in 5 minutes — 0% commission."}
             </span>
           </p>
-          <Link
+          <Link prefetch={false}
             href="/sell"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#b49b67] px-3.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#0c0a09] transition-colors hover:bg-[#d8c49a] sm:h-9 sm:px-4 sm:tracking-[0.2em]"
           >

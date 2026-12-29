@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { LogOut, Menu } from "lucide-react";
+import { LogOut, Menu, ShieldCheck, Store } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -77,7 +77,7 @@ export function ConsoleShell({
   const sidebar = (onNavigate?: () => void) => (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-14 items-center border-b border-sidebar-border px-4 text-sidebar-accent-foreground">
-        <Link href={mode === "admin" ? "/admin" : "/app"} onClick={onNavigate}>
+        <Link prefetch={false} href={mode === "admin" ? "/admin" : "/app"} onClick={onNavigate}>
           <Brand appName={brand.appName} logoUrl={brand.logoUrl} tone="dark" />
         </Link>
       </div>
@@ -122,6 +122,18 @@ export function ConsoleShell({
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                {user.isSuperAdmin && mode === "seller" && (
+                  <DropdownMenuItem onClick={() => router.push("/admin")}>
+                    <ShieldCheck className="size-4" />
+                    Platform Admin
+                  </DropdownMenuItem>
+                )}
+                {mode === "admin" && (
+                  <DropdownMenuItem onClick={() => router.push("/app")}>
+                    <Store className="size-4" />
+                    Seller Dashboard
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={signOut}>
                   <LogOut className="size-4" />
                   {t("signOut")}

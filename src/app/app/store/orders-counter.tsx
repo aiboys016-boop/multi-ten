@@ -76,12 +76,15 @@ export function OrdersCounter({ orders, orderCount, shop, price, onMove, onPay, 
                           <p className="narrow text-2xl leading-none font-extrabold tabular-nums">{price(o.totalAmount)}</p>
                         </header>
                         <ul className="mt-3 border-t border-dashed pt-2 text-[15px]">
-                          {o.items.map((i) => (
-                            <li key={i.id} className="flex items-baseline gap-2">
-                              <span className="font-bold tabular-nums">{i.quantity}×</span>
-                              <span className="min-w-0">{i.productName}{i.variant && <span className="text-muted-foreground">, {i.variant}</span>}</span>
-                            </li>
-                          ))}
+                          {o.items.map((i) => {
+                            const showVariant = i.variant && !i.productName.toLowerCase().includes(i.variant.trim().toLowerCase());
+                            return (
+                              <li key={i.id} className="flex items-baseline gap-2">
+                                <span className="font-bold tabular-nums">{i.quantity}×</span>
+                                <span className="min-w-0">{i.productName}{showVariant && <span className="text-muted-foreground">, {i.variant}</span>}</span>
+                              </li>
+                            );
+                          })}
                         </ul>
                         {o.customerNote && <p className="mt-2 rounded bg-amber-100 px-2.5 py-1.5 text-[15px] text-amber-950">{o.customerNote}</p>}
                         <PaymentCheck order={o} currency={shop.currency} upi={!!shop.upiId} sameRef={sameRef(o)} busy={moving === o.id} onPay={(x, payment) => void change(x, () => onPay(x, payment))} />

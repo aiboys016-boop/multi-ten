@@ -129,6 +129,15 @@
   }
 }
 
+@keyframes dd-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+.dd-progress-bar {
+  animation: dd-progress 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 .reveal {
   animation: dd-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -170,7 +179,8 @@
   .card-lift,
   .img-zoom,
   .tag-pop,
-  .animate-marquee {
+  .animate-marquee,
+  .dd-progress-bar {
     animation: none !important;
     transition: none !important;
   }

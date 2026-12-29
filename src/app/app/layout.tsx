@@ -1,6 +1,9 @@
+import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import { AppShell } from "@/components/app-shell/app-shell";
 import type { ShellNotice } from "@/components/app-shell/shell-notice";
+import { DEFAULT_LOCALE, isLocale } from "@/i18n/config";
+import { loadScopedMessages } from "@/i18n/messages";
 import { requireOrg } from "@/lib/auth/session";
 import { getEntitlements, type Entitlements } from "@/lib/billing/entitlements";
 import { db } from "@/lib/db";
@@ -25,9 +28,12 @@ function billingNotice(e: Entitlements, locale: string, timeZone: string): Shell
   return null;
 }
 
+const APP_NAMESPACES = ["nav", "shell", "shellNotice", "counter", "board", "billing", "settings", "team"] as const;
+
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
-  const [session, brand, locale] = await Promise.all([requireOrg(), getBranding(), getLocale()]);
-  const [ent, pendingOrders] = await Promise.all([
+  const [session, brand, rawLocale] = await Promise.all([requireOrg(), getBranding(), getLocale()]);
+  const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const [ent, pendingOrders, messages] = await Promise.all([
     getEntitlements(session.org.id),
     db.storeOrder
       .count({ where: { store: { orgId: session.org.id }, status: { in: ["PENDING", "SENT_TO_WHATSAPP"] } } })
@@ -35,6 +41,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         console.error("[app/layout] pendingOrders count failed", err);
         return 0;
       }),
+    loadScopedMessages(locale, APP_NAMESPACES),
   ]);
   const notice: ShellNotice | null = session.impersonatorId
     ? { kind: "impersonating", name: session.user.name, email: session.user.email }
@@ -42,16 +49,18 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       ? { kind: "demo", hours: demoResetHours() }
       : billingNotice(ent, locale, session.org.timezone);
   return (
-    <AppShell
-      brand={{ appName: brand.appName, logoUrl: brand.logoUrl }}
-      user={{ name: session.user.name, email: session.user.email, isSuperAdmin: session.user.platformRole === "SUPER_ADMIN" }}
-      org={{ id: session.org.id, name: session.org.name }}
-      role={session.role}
-      orgs={session.memberships.map((m) => ({ id: m.org.id, name: m.org.name, role: m.role }))}
-      badges={{ store: pendingOrders }}
-      notice={notice}
-    >
-      {children}
-    </AppShell>
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <AppShell
+        brand={{ appName: brand.appName, logoUrl: brand.logoUrl }}
+        user={{ name: session.user.name, email: session.user.email, isSuperAdmin: session.user.platformRole === "SUPER_ADMIN" }}
+        org={{ id: session.org.id, name: session.org.name }}
+        role={session.role}
+        orgs={session.memberships.map((m) => ({ id: m.org.id, name: m.org.name, role: m.role }))}
+        badges={{ store: pendingOrders }}
+        notice={notice}
+      >
+        {children}
+      </AppShell>
+    </NextIntlClientProvider>
   );
 }

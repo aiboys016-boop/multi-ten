@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { effectiveStatus } from "@/lib/billing/entitlements";
 import { readEdgeCache, writeEdgeCache } from "@/lib/cf-cache";
@@ -222,13 +223,13 @@ const loadBazaarDirectory = unstable_cache(
   { revalidate: 60, tags: ["bazaar-directory"] },
 );
 
-export async function getBazaarDirectory(): Promise<BazaarDirectory> {
+export const getBazaarDirectory = cache(async (): Promise<BazaarDirectory> => {
   const cached = await readEdgeCache<BazaarDirectory>(BAZAAR_DIR_CACHE_KEY);
   if (cached) return cached;
   const data = await loadBazaarDirectory();
-  await writeEdgeCache(BAZAAR_DIR_CACHE_KEY, data, 60);
+  await writeEdgeCache(BAZAAR_DIR_CACHE_KEY, data, 120);
   return data;
-}
+});
 
 /** Escapes `<` so embedded JSON-LD cannot break out of `<script>` tags */
 export function safeJsonLd(data: unknown): string {

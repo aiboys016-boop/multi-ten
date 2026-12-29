@@ -39,7 +39,7 @@ export function ConfirmToken({ token, signedIn }: { token: string; signedIn: boo
     <div className="grid gap-4">
       <FormMessage type="success">{t("verified")}</FormMessage>
       {!signedIn && (
-        <Link href="/login" className={buttonVariants({ className: "w-full" })}>
+        <Link prefetch={false} href="/login" className={buttonVariants({ className: "w-full" })}>
           {t("signIn")}
         </Link>
       )}

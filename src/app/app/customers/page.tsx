@@ -60,7 +60,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
             <Users className="size-8 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">Set up your shop first to start receiving orders and customer history.</p>
-            <Link href="/app/store" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            <Link prefetch={false} href="/app/store" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
               Open Store Setup
             </Link>
           </CardContent>
@@ -127,7 +127,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             {!store.mapsUrl && (
               <>
                 {" "}
-                <Link href="/app/store?setup=1" className="font-medium text-primary underline-offset-4 hover:underline">
+                <Link prefetch={false} href="/app/store?setup=1" className="font-medium text-primary underline-offset-4 hover:underline">
                   Add your Google Maps link
                 </Link>{" "}
                 so Review buttons open it directly.
@@ -135,7 +135,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             )}
           </p>
         </div>
-        <Link
+        <Link prefetch={false}
           href="/app/store"
           className="inline-flex h-10 items-center gap-2 rounded-lg border bg-background px-4 text-sm font-medium hover:bg-muted"
         >
@@ -172,7 +172,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         </div>
         <Button type="submit" variant="outline">Search</Button>
         {rawQuery && (
-          <Link href="/app/customers" className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+          <Link prefetch={false} href="/app/customers" className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
             <X className="size-3.5" />
             Clear
           </Link>

@@ -147,7 +147,7 @@ export function BazaarBrowser({
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {categories.map((cat) => (
-              <Link
+              <Link prefetch={false}
                 key={cat.slug}
                 href={`/bazaar/${cat.slug}`}
                 className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
@@ -182,7 +182,7 @@ export function BazaarBrowser({
             {matchingProducts.map((p) => {
               const off = p.compareAtPrice && p.compareAtPrice > p.price ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100) : 0;
               return (
-                <Link
+                <Link prefetch={false}
                   key={p.id}
                   href={productHref(p.storeSlug, { id: p.id, name: p.name }, products.filter((x) => x.storeSlug === p.storeSlug))}
                   className="group card-lift flex flex-col overflow-hidden rounded-2xl border border-border bg-white"

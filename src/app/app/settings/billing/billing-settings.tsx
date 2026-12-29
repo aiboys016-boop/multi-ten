@@ -319,7 +319,7 @@ function InvoicesCard({ invoices, onChanged }: { invoices: InvoiceRow[]; onChang
                       {t("reportPayment")}
                     </Button>
                   )}
-                  <Link href={`/app/settings/billing/invoices/${i.id}`} className="text-primary hover:underline">
+                  <Link prefetch={false} href={`/app/settings/billing/invoices/${i.id}`} className="text-primary hover:underline">
                     {t("view")}
                   </Link>
                 </div>
